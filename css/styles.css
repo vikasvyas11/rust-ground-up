@@ -48,6 +48,8 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+code, pre, .CodeMirror, .plain-editor, .viz-code { font-variant-ligatures: none; font-feature-settings: 'calt' 0, 'liga' 0; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; font-family: var(--font); background: var(--bg); color: var(--ink);

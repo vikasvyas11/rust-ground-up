@@ -1,6 +1,6 @@
 // Offline support: cache the app shell so lessons open without a connection.
 // Running code still needs the internet (it compiles on the Rust Playground).
-const CACHE = 'rgu-v1';
+const CACHE = 'rgu-v2';
 const SHELL = [
   './', './index.html', './css/styles.css', './manifest.webmanifest', './assets/icon.svg',
   './js/app.js', './js/lesson.js', './js/editor.js', './js/runner.js', './js/runner-core.js', './js/planner.js',
