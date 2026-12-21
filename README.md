@@ -18,7 +18,7 @@ An interactive course that teaches Rust from zero: no programming knowledge assu
 - **Science page:** the research behind each feature (retrieval practice, spacing, interleaving, worked examples, feedback, dual coding).
 - XP, levels, streaks, an activity heatmap and confetti when you get things right.
 
-Progress saves automatically in your browser. To carry it to another device, use **Settings → Make a sync link** (the link holds your progress; opening it on the other device merges both, losing nothing) or download a backup file.
+Progress saves automatically in your browser. Once accounts are switched on (see [docs/accounts.html](docs/accounts.html)), you can also make a username and password account in **Settings → Account** and your progress follows you to every device. Without an account, use **Settings → Make a sync link** (the link holds your progress; opening it on the other device merges both, losing nothing) or download a backup file.
 
 ## Run locally
 

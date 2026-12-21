@@ -1,9 +1,9 @@
 // Offline support: cache the app shell so lessons open without a connection.
 // Running code still needs the internet (it compiles on the Rust Playground).
-const CACHE = 'rgu-v12';
+const CACHE = 'rgu-v13';
 const SHELL = [
   './', './index.html', './css/styles.css', './manifest.webmanifest', './assets/icon.svg',
-  './js/app.js', './js/lesson.js', './js/clip.js', './js/editor.js', './js/runner.js', './js/runner-core.js', './js/planner.js',
+  './js/app.js', './js/account.js', './js/firebase-config.js', './js/lesson.js', './js/clip.js', './js/editor.js', './js/runner.js', './js/runner-core.js', './js/planner.js',
   './js/srs.js', './js/store.js', './js/md.js', './js/viz.js', './js/fx.js', './js/ui.js',
   './js/content/index.js', './js/content/curriculum.js', './js/content/practice.js', './js/gym.js', './js/content/sources.js',
 ];

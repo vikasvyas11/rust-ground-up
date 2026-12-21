@@ -12,7 +12,7 @@ table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border-bottom:1
 .done{background:rgba(22,163,74,.15);color:var(--good)}.partial{background:rgba(217,119,6,.15);color:var(--warn)}.pending{background:rgba(100,116,139,.15);color:var(--todo)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem}code{font-family:ui-monospace,monospace;font-size:.88em}
 details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left:1.3rem}
-</style></head><body><nav class="top"><strong>🦀 rust-ground-up docs</strong><a href="index.html" class="on">Blueprint and PRD</a><a href="requirements.html" class="">Requirements log</a><a href="projects.html" class="">50 projects plan</a><a href="../index.html" class="">Open the app</a></nav><main>
+</style></head><body><nav class="top"><strong>🦀 rust-ground-up docs</strong><a href="index.html" class="on">Blueprint and PRD</a><a href="requirements.html" class="">Requirements log</a><a href="projects.html" class="">50 projects plan</a><a href="accounts.html" class="">Accounts</a><a href="../index.html" class="">Open the app</a></nav><main>
 <h1>rust-ground-up: blueprint and product requirements</h1>
 <p class="muted">A free web app that takes a Python-literate data scientist from zero Rust to job-ready, with original lessons, short videos, compiler-checked practice and portfolio projects in data and AI/ML.</p>
 
@@ -26,7 +26,7 @@ details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left
 
 <h2>Product requirements (PRD)</h2>
 <h3>Goal</h3><p>Help one learner (a data scientist who knows Python) reach the level of a junior Rust engineer in data and AI/ML in about a year at 20 minutes a day, with a portfolio that maps to UK and India job adverts.</p>
-<h3>Users and constraints</h3><ul><li>One learner, on phone and laptop, often in short sessions.</li><li>No server and no accounts: a static site on GitHub Pages; progress lives in the browser with a sync link and backup file.</li><li>Code runs on the official Rust Playground; nothing to install to start.</li><li>The repository is public, so personal details stay out of it.</li></ul>
+<h3>Users and constraints</h3><ul><li>One learner, on phone and laptop, often in short sessions.</li><li>No server of our own: a static site on GitHub Pages; progress lives in the browser with a sync link and backup file, plus optional username and password accounts on the free Firebase plan.</li><li>Code runs on the official Rust Playground; nothing to install to start.</li><li>The repository is public, so personal details stay out of it.</li></ul>
 <h3>Must have</h3><ol>
 <li>Original lessons for every module: explanation, worked example, diagrams, Python comparison, common mistakes, summary.</li>
 <li>Original short video lessons (2 to 6 minutes) made for this course, playing inside the app.</li>
@@ -34,7 +34,7 @@ details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left
 <li>50 projects with full guides, weighted to data and AI/ML with Rust components.</li>
 <li>Planner, progress saving and sync, light and dark themes, hideable sidebar, big video player.</li></ol>
 <h3>Success measures</h3><ul><li>Every exercise and project starter verified automatically in CI.</li><li>Lessons readable in under 10 minutes; videos under 6 minutes each.</li><li>Each project ends with a CV-ready write-up and a list of skills proven.</li></ul>
-<h3>Out of scope</h3><ul><li>Downloading or re-hosting other creators' videos.</li><li>Accounts, payments or a back-end server.</li></ul>
+<h3>Out of scope</h3><ul><li>Downloading or re-hosting other creators' videos.</li><li>Payments, email, or a back-end server of our own.</li></ul>
 
 <h2>How the best courses teach, and what we take from them</h2>
 <div class="card"><p><strong>Google's Data Analytics certificate</strong> (educator guide): five courses of 12 to 27 hours, each split into 3 to 5 modules; videos are typically 3 to 5 minutes; ungraded practice quizzes come before graded ones (pass mark 80%, three attempts a day); labs and hands-on activities in each module; self-review against an exemplar; a capstone that becomes portfolio work. Source: <a href="https://services.google.com/fh/files/misc/googlecloud-dataanalytics-certificate-educatorguide.pdf">Google Cloud educator guide (PDF)</a>.</p>
@@ -64,11 +64,12 @@ details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left
 <tr><td>Optional videos without a public chapter list are cut by time</td><td>YouTube blocked automated reading of video pages; cutting by time still keeps clips short.</td></tr>
 <tr><td>Personal and CV details stay out of the repo</td><td>The repo is public.</td></tr>
 <tr><td>Cloud writes the scripts; your PC renders the videos</td><td>Remotion and voice models cannot be downloaded in the cloud build; your PC has them, and a lesson links its video automatically once the MP4 and captions are pushed.</td></tr>
+<tr><td>Optional accounts use Firebase (Spark plan) with a username turned into a private sign-in address</td><td>Free with no card and no email service; Firebase handles password storage; see the Accounts page.</td></tr>
 <tr><td>Every code sample in lessons, guides and video scripts is compiled in CI</td><td>Samples marked rust,check must run; rust,check-fail must fail to compile, so the "common mistakes" really are mistakes.</td></tr></tbody></table>
 
 <h2>Repository map</h2>
 <ul><li><code>content/*.md</code> lessons and lesson exercises; <code>content/practice/*.md</code> practice problems; <code>content/90-projects.md</code> core projects and <code>content/91</code> to <code>94</code> the catalogue; <code>tools/video/lessons/*.json</code> narration scripts.</li>
 <li><code>tools/build-content.mjs</code> builds the course data; <code>tests/verify-exercises.mjs</code> compiles every answer with rustc.</li>
-<li><code>js/</code> the app; <code>docs/</code> these pages (built by <code>tools/docs/build_docs.py</code>).</li></ul>
+<li><code>js/</code> the app (<code>js/account.js</code> and <code>js/firebase-config.js</code> for accounts); <code>docs/</code> these pages (built by <code>tools/docs/build_docs.py</code>).</li></ul>
 
 <p class="muted small" style="margin-top:3rem">Updated 21 December 2026. Generated by <code>tools/docs/build_docs.py</code>.</p></main></body></html>

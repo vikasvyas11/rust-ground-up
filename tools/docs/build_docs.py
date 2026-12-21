@@ -26,7 +26,7 @@ details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left
 """
 
 def page(name, title, body):
-    links = [("index.html", "Blueprint and PRD"), ("requirements.html", "Requirements log"), ("projects.html", "50 projects plan"), ("../index.html", "Open the app")]
+    links = [("index.html", "Blueprint and PRD"), ("requirements.html", "Requirements log"), ("projects.html", "50 projects plan"), ("accounts.html", "Accounts"), ("../index.html", "Open the app")]
     nav = "".join(f'<a href="{h}" class="{"on" if h == name else ""}">{E(t)}</a>' for h, t in links)
     (OUT / name).write_text(f"""<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)} · rust-ground-up docs</title><style>{CSS}</style></head><body><nav class="top"><strong>🦀 rust-ground-up docs</strong>{nav}</nav><main>{body}
@@ -70,6 +70,9 @@ REQ = [
  ("7. Phase 2", "Lessons rewritten in my own words", "All 35 lessons: clearer text plus In real code, Common mistakes and Go deeper", "done", "254 code samples compiled in CI"),
  ("7. Phase 2", "A narration script per lesson for the PC to render", "34 new scripts in tools/video/lessons, checked for length and code", "done", "Videos appear in lessons once rendered and pushed"),
  ("7. Phase 2", "Render a 1080p video for every lesson", "PC render list handed over", "pending", "Needs the PC session"),
+ ("8. Accounts", "Simple username and password sign-in so progress follows you across devices, with no email verification", "Optional accounts in Settings on Firebase's free Spark plan; progress synced through Firestore", "partial", "Switched on once the Firebase config is added to js/firebase-config.js"),
+ ("8. Accounts", "Warn people that a forgotten password cannot be restored", "Warning on the sign-up form (with a tick box) and in Settings when signed in", "done", ""),
+ ("8. Accounts", "Everything free", "Firebase Spark plan, no card; the app works as before without an account", "done", ""),
 ]
 
 rows = "".join(f"<tr><td>{E(r)}</td><td>{E(q)}</td><td>{E(d)}</td><td>{tag(s)}</td><td class='muted'>{E(n)}</td></tr>" for r, q, d, s, n in REQ)
@@ -124,7 +127,7 @@ page("index.html", "Blueprint and PRD", f"""
 
 <h2>Product requirements (PRD)</h2>
 <h3>Goal</h3><p>Help one learner (a data scientist who knows Python) reach the level of a junior Rust engineer in data and AI/ML in about a year at 20 minutes a day, with a portfolio that maps to UK and India job adverts.</p>
-<h3>Users and constraints</h3><ul><li>One learner, on phone and laptop, often in short sessions.</li><li>No server and no accounts: a static site on GitHub Pages; progress lives in the browser with a sync link and backup file.</li><li>Code runs on the official Rust Playground; nothing to install to start.</li><li>The repository is public, so personal details stay out of it.</li></ul>
+<h3>Users and constraints</h3><ul><li>One learner, on phone and laptop, often in short sessions.</li><li>No server of our own: a static site on GitHub Pages; progress lives in the browser with a sync link and backup file, plus optional username and password accounts on the free Firebase plan.</li><li>Code runs on the official Rust Playground; nothing to install to start.</li><li>The repository is public, so personal details stay out of it.</li></ul>
 <h3>Must have</h3><ol>
 <li>Original lessons for every module: explanation, worked example, diagrams, Python comparison, common mistakes, summary.</li>
 <li>Original short video lessons (2 to 6 minutes) made for this course, playing inside the app.</li>
@@ -132,7 +135,7 @@ page("index.html", "Blueprint and PRD", f"""
 <li>50 projects with full guides, weighted to data and AI/ML with Rust components.</li>
 <li>Planner, progress saving and sync, light and dark themes, hideable sidebar, big video player.</li></ol>
 <h3>Success measures</h3><ul><li>Every exercise and project starter verified automatically in CI.</li><li>Lessons readable in under 10 minutes; videos under 6 minutes each.</li><li>Each project ends with a CV-ready write-up and a list of skills proven.</li></ul>
-<h3>Out of scope</h3><ul><li>Downloading or re-hosting other creators' videos.</li><li>Accounts, payments or a back-end server.</li></ul>
+<h3>Out of scope</h3><ul><li>Downloading or re-hosting other creators' videos.</li><li>Payments, email, or a back-end server of our own.</li></ul>
 
 <h2>How the best courses teach, and what we take from them</h2>
 <div class="card"><p><strong>Google's Data Analytics certificate</strong> (educator guide): five courses of 12 to 27 hours, each split into 3 to 5 modules; videos are typically 3 to 5 minutes; ungraded practice quizzes come before graded ones (pass mark 80%, three attempts a day); labs and hands-on activities in each module; self-review against an exemplar; a capstone that becomes portfolio work. Source: <a href="https://services.google.com/fh/files/misc/googlecloud-dataanalytics-certificate-educatorguide.pdf">Google Cloud educator guide (PDF)</a>.</p>
@@ -162,11 +165,64 @@ page("index.html", "Blueprint and PRD", f"""
 <tr><td>Optional videos without a public chapter list are cut by time</td><td>YouTube blocked automated reading of video pages; cutting by time still keeps clips short.</td></tr>
 <tr><td>Personal and CV details stay out of the repo</td><td>The repo is public.</td></tr>
 <tr><td>Cloud writes the scripts; your PC renders the videos</td><td>Remotion and voice models cannot be downloaded in the cloud build; your PC has them, and a lesson links its video automatically once the MP4 and captions are pushed.</td></tr>
+<tr><td>Optional accounts use Firebase (Spark plan) with a username turned into a private sign-in address</td><td>Free with no card and no email service; Firebase handles password storage; see the Accounts page.</td></tr>
 <tr><td>Every code sample in lessons, guides and video scripts is compiled in CI</td><td>Samples marked rust,check must run; rust,check-fail must fail to compile, so the "common mistakes" really are mistakes.</td></tr></tbody></table>
 
 <h2>Repository map</h2>
 <ul><li><code>content/*.md</code> lessons and lesson exercises; <code>content/practice/*.md</code> practice problems; <code>content/90-projects.md</code> core projects and <code>content/91</code> to <code>94</code> the catalogue; <code>tools/video/lessons/*.json</code> narration scripts.</li>
 <li><code>tools/build-content.mjs</code> builds the course data; <code>tests/verify-exercises.mjs</code> compiles every answer with rustc.</li>
-<li><code>js/</code> the app; <code>docs/</code> these pages (built by <code>tools/docs/build_docs.py</code>).</li></ul>
+<li><code>js/</code> the app (<code>js/account.js</code> and <code>js/firebase-config.js</code> for accounts); <code>docs/</code> these pages (built by <code>tools/docs/build_docs.py</code>).</li></ul>
 """)
+# ---------------- Accounts ----------------
+page("accounts.html", "Accounts", """
+<h1>Accounts: username and password sync</h1>
+<p class="muted">Optional accounts so a learner's progress follows them to any device. Free, with no email address and no verification emails.</p>
+
+<h2>How it works for learners</h2>
+<ul>
+<li>Settings has an <strong>Account</strong> section with <em>Create account</em> and <em>Sign in</em>. A 👤 button in the top bar leads there.</li>
+<li>Usernames are 3 to 24 characters: letters, numbers, <code>_</code> and <code>-</code>, not case-sensitive. Passwords are at least 8 characters and typed twice on sign-up.</li>
+<li><strong>There is no way to recover or reset a forgotten password.</strong> No email is attached to an account, so nobody can send a reset link, not even the site owner. The sign-up form says this and asks the learner to tick a box confirming they understand; Settings repeats it while signed in.</li>
+<li>On sign-in, the progress already on the device is merged into the account (nothing finished on either side is lost), then kept in sync: a few seconds after each change, when the app comes back into view, and when the connection returns.</li>
+<li>Plan settings follow the most recent edit: a device that changed its plan since the last sync pushes it; otherwise it takes the account's plan.</li>
+<li>Signing out keeps a copy of the progress on that device. Using the app without an account works exactly as before, and the sync link and backup file still work for everyone.</li>
+</ul>
+
+<h2>How it works inside</h2>
+<ul>
+<li><strong>Firebase Authentication</strong> (Email/Password provider). Each username becomes a private sign-in address, <code>username@users.rust-ground-up.app</code>, that is never shown or mailed. Firebase stores the password hashed; this app does not keep it.</li>
+<li><strong>Cloud Firestore</strong> keeps one document per account at <code>progress/{uid}</code> with fields <code>data</code> (the progress as JSON text), <code>username</code>, <code>app</code>, <code>v</code> and <code>updatedAt</code>. If progress ever grows past about 900 KB, saved exercise code is left out of the upload; results are kept.</li>
+<li>The Firebase web SDK loads from Google's CDN (<code>www.gstatic.com/firebasejs</code>) only when accounts are switched on. Code: <code>js/account.js</code>; settings: <code>js/firebase-config.js</code>.</li>
+<li>While <code>apiKey</code> in <code>js/firebase-config.js</code> still starts with <code>PASTE</code>, all account UI is hidden and no Firebase code loads.</li>
+</ul>
+
+<h2>Setting up Firebase (free Spark plan)</h2>
+<ol>
+<li>In the <a href="https://console.firebase.google.com/">Firebase console</a>, create a project. Google Analytics is not needed. Stay on the Spark (no-cost) plan.</li>
+<li><strong>Authentication</strong> &gt; Get started &gt; Sign-in method: enable <strong>Email/Password</strong> (leave "Email link" off).</li>
+<li><strong>Authentication</strong> &gt; Settings &gt; Authorized domains: add <code>vikasvyas11.github.io</code>.</li>
+<li><strong>Firestore Database</strong> &gt; Create database (production mode, any nearby location), then set these rules and publish:
+<pre><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /progress/{uid} {
+      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+    }
+  }
+}</code></pre></li>
+<li>Project settings &gt; General &gt; Your apps: add a <strong>Web</strong> app (no Hosting needed) and copy its <code>firebaseConfig</code> object into <code>js/firebase-config.js</code>. These values are public by design; the rules above are what protect each account's data.</li>
+<li>Push. The Account section appears in Settings.</li>
+</ol>
+
+<h2>Free-plan limits</h2>
+<p>The Spark plan's daily Firestore allowance (tens of thousands of reads and writes) is far more than one learner needs: a handful of reads and a few dozen writes a day. If a limit is ever reached, sync pauses until the next day and progress keeps saving in the browser.</p>
+
+<h2>Known limits</h2>
+<ul>
+<li>No password reset or recovery, by design (no email).</li>
+<li>No change-password or delete-account button yet; an account can be deleted in the Firebase console (Authentication &gt; Users, and its <code>progress</code> document).</li>
+<li>Usernames cannot be changed.</li>
+</ul>
+""")
+
 print("docs written:", ", ".join(sorted(p.name for p in OUT.glob("*.html"))))

@@ -10,6 +10,7 @@ import { mountClip } from './clip.js';
 import { createEditor } from './editor.js';
 import { runRust, playgroundUrl } from './runner.js';
 import { confetti, toast, floatXP } from './fx.js';
+import { enabled as accountsOn, account, initAccount, onAccountChange, signUp, signIn, signOutAccount, syncNow, checkUsername, normaliseUsername, MIN_PASSWORD } from './account.js';
 import { esc, ytEmbed, ytLink, fmtDate, fmtMin, ring, toSec } from './ui.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -589,6 +590,7 @@ function settingsView() {
     <div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map((t) => `<button class="${s.settings.theme === t ? 'on' : ''}" data-theme-set="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     <label class="switch"><input type="checkbox" id="sound" ${s.settings.sound ? 'checked' : ''}><span></span> Play a soft chime on success</label>
   </section>
+  ${accountsOn ? '<section class="card" id="account"><div id="account-box"></div></section>' : ''}
   <section class="card" id="progress">
     <h2>💾 Your progress</h2>
     <p class="saved-line">✓ Saved automatically in this browser after every step. ${s.lastBackup ? `Last backup: ${new Date(s.lastBackup).toLocaleDateString()}.` : 'No backup made yet.'} <span id="persist-note" class="muted small"></span></p>
@@ -626,7 +628,83 @@ function settingsView() {
     try { importProgress(await f.text()); toast('Backup merged into this device', 'good'); applyTheme(); route(); } catch (err) { toast(err.message, 'bad'); }
   };
   $('#reset').onclick = () => { if (confirm('Reset all progress? This cannot be undone.')) { resetProgress(); toast('Progress reset'); route(); } };
+  renderAccount();
 }
+
+// ---------- account (optional; only shown once js/firebase-config.js is filled in) ----------
+const NO_RECOVERY = `<div class="callout warn" role="note"><strong>⚠️ There is no way to recover or reset a forgotten password.</strong> Accounts have no email address attached, so nobody can send you a reset link or get you back in, not even the site owner. Write your password down somewhere safe or keep it in a password manager. If you do lose it, the progress on this device stays here, and backup files still work.</div>`;
+let accountTab = 'signup';
+
+function renderAccount() {
+  const box = $('#account-box');
+  if (!box) return;
+  const a = account();
+  if (!a.ready) { box.innerHTML = '<h2>👤 Account</h2><p class="muted">Checking whether you are signed in…</p>'; return; }
+  if (a.signedIn) {
+    const st = a.status;
+    const line = st.state === 'syncing' ? 'Syncing…' : st.state === 'error' ? `⚠️ ${esc(st.error)}` : st.at ? `✓ Synced ${new Date(st.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
+    box.innerHTML = `<h2>👤 Account</h2>
+      <p>Signed in as <strong>${esc(a.username)}</strong>. Your progress is saved to your account and follows you to any device where you sign in.</p>
+      <p class="small ${st.state === 'error' ? 'bad-text' : 'muted'}" id="account-status">${line}</p>
+      <div class="ex-actions"><button class="btn btn-secondary" id="acc-sync">🔄 Sync now</button><button class="btn btn-ghost" id="acc-out">Sign out</button></div>
+      <p class="small muted">Signing out keeps a copy of your progress on this device. Reminder: a forgotten password cannot be recovered or reset, so keep it written down or in a password manager.</p>`;
+    $('#acc-sync').onclick = () => syncNow();
+    $('#acc-out').onclick = async () => { await signOutAccount(); toast('Signed out'); };
+    return;
+  }
+  if (a.status.state === 'error' && a.status.error) { box.innerHTML = `<h2>👤 Account</h2><p class="bad-text">${esc(a.status.error)}</p>`; return; }
+  const up = accountTab === 'signup';
+  box.innerHTML = `<h2>👤 Account</h2>
+    <p class="muted">Optional. Make an account with a username and password to keep your progress on all your devices. No email needed. The progress already on this device is added to your account when you sign in.</p>
+    <div class="seg" role="tablist" aria-label="Account"><button role="tab" aria-selected="${up}" class="${up ? 'on' : ''}" data-acc-tab="signup">Create account</button><button role="tab" aria-selected="${!up}" class="${up ? '' : 'on'}" data-acc-tab="signin">Sign in</button></div>
+    <form id="acc-form" class="acc-form" novalidate>
+      <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24"></label>
+      ${up ? '<p class="small muted">3 to 24 characters: letters, numbers, _ and -. Not case-sensitive. Avoid using your full name.</p>' : ''}
+      <label>Password<input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required minlength="${up ? MIN_PASSWORD : 1}"></label>
+      ${up ? `<label>Password again<input name="password2" type="password" autocomplete="new-password" required></label>
+      ${NO_RECOVERY}
+      <label class="check"><input type="checkbox" name="ack" required> I understand that a forgotten password cannot be recovered or reset.</label>` : ''}
+      <p class="small bad-text" id="acc-err" role="alert"></p>
+      <button class="btn btn-primary" type="submit">${up ? 'Create account' : 'Sign in'}</button>
+    </form>
+    ${up ? '' : '<p class="small muted">Forgot your password? It cannot be reset. You can make a new account with a different username, and the progress on this device comes with you.</p>'}`;
+  box.querySelectorAll('[data-acc-tab]').forEach((b) => b.onclick = () => { accountTab = b.dataset.accTab; renderAccount(); });
+  $('#acc-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, err = $('#acc-err'), btn = f.querySelector('[type=submit]');
+    const name = f.username.value, pw = f.password.value;
+    err.textContent = '';
+    if (up) {
+      const bad = checkUsername(name);
+      if (bad) return (err.textContent = bad);
+      if (pw.length < MIN_PASSWORD) return (err.textContent = `Use a password of at least ${MIN_PASSWORD} characters.`);
+      if (pw !== f.password2.value) return (err.textContent = 'The two passwords do not match.');
+      if (!f.ack.checked) return (err.textContent = 'Please tick the box to confirm you have read the warning about passwords.');
+    } else if (!name || !pw) return (err.textContent = 'Enter your username and password.');
+    btn.disabled = true;
+    try {
+      await (up ? signUp(name, pw) : signIn(name, pw));
+      toast(up ? `Account ${normaliseUsername(name)} created` : `Signed in as ${normaliseUsername(name)}`, 'good');
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
+  };
+}
+
+function updateAccountChrome() {
+  const pill = $('#hud-account');
+  if (!pill || !accountsOn) return;
+  const a = account();
+  pill.hidden = !a.ready;
+  pill.textContent = a.signedIn ? `👤 ${a.username}${a.status.state === 'error' ? ' ⚠️' : ''}` : '👤 Sign in';
+  pill.title = a.signedIn ? `Signed in as ${a.username}` : 'Make an account or sign in to sync your progress';
+}
+
+onAccountChange(() => {
+  updateAccountChrome();
+  const box = $('#account-box');
+  // Do not wipe a form the learner is typing into.
+  const typing = box?.contains(document.activeElement) && document.activeElement.matches('input');
+  if (box && !typing) renderAccount();
+});
 
 async function syncView(code) {
   let incoming;
@@ -658,6 +736,7 @@ async function syncView(code) {
 onChange(updateChrome);
 applyTheme();
 route();
+initAccount();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

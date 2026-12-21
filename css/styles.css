@@ -525,3 +525,18 @@ body.big-video { overflow: hidden; }
 .video-frame.own.big::before { padding-top: 56.25%; }
 .own-big { position: absolute; top: .5rem; left: .5rem; z-index: 2; }
 .own-card { border: 1px solid var(--accent); margin-bottom: 1.1rem; }
+
+/* ---------- account ---------- */
+.pill-link { color: var(--ink); text-decoration: none; }
+.pill-link:hover { border-color: var(--accent); }
+.acc-form { display: grid; gap: .7rem; max-width: 26rem; }
+.acc-form label { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; }
+.acc-form input:not([type='checkbox']) { font: inherit; font-weight: 400; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: .55rem .7rem; }
+.acc-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.acc-form label.check { display: flex; gap: .55rem; align-items: flex-start; font-weight: 500; }
+.acc-form label.check input { margin-top: .25rem; accent-color: var(--accent); }
+.acc-form p { margin: 0; }
+.callout { border-radius: 12px; padding: .8rem 1rem; font-size: .92rem; line-height: 1.5; }
+.callout.warn { background: rgba(217, 119, 6, .12); border: 1px solid rgba(217, 119, 6, .45); color: var(--ink); }
+.bad-text { color: var(--bad); }
+.bad-text:empty { display: none; }

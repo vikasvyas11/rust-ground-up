@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accounts · rust-ground-up docs</title><style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1d1b26;--muted:#6b6878;--line:#e8e1d7;--accent:#e8541b;--good:#16a34a;--warn:#d97706;--todo:#64748b}
+@media (prefers-color-scheme:dark){:root{--bg:#14131a;--card:#1d1c25;--ink:#eceaf4;--muted:#a19eb2;--line:#2e2c3a}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:2rem clamp(1rem,4vw,3rem)}nav.top{display:flex;gap:1rem;flex-wrap:wrap;padding:.8rem clamp(1rem,4vw,3rem);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg)}
+nav.top a{color:var(--ink);text-decoration:none;font-weight:600}nav.top a.on{color:var(--accent)}
+h1{font-size:2rem;margin:.2rem 0 .4rem}h2{margin-top:2.2rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}h3{margin-top:1.4rem}
+.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;margin:.8rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border-bottom:1px solid var(--line);padding:.45rem .5rem;text-align:left;vertical-align:top}th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tag{display:inline-block;font-size:.74rem;font-weight:700;padding:.1rem .5rem;border-radius:99px;white-space:nowrap}
+.done{background:rgba(22,163,74,.15);color:var(--good)}.partial{background:rgba(217,119,6,.15);color:var(--warn)}.pending{background:rgba(100,116,139,.15);color:var(--todo)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem}code{font-family:ui-monospace,monospace;font-size:.88em}
+details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left:1.3rem}
+</style></head><body><nav class="top"><strong>🦀 rust-ground-up docs</strong><a href="index.html" class="">Blueprint and PRD</a><a href="requirements.html" class="">Requirements log</a><a href="projects.html" class="">50 projects plan</a><a href="accounts.html" class="on">Accounts</a><a href="../index.html" class="">Open the app</a></nav><main>
+<h1>Accounts: username and password sync</h1>
+<p class="muted">Optional accounts so a learner's progress follows them to any device. Free, with no email address and no verification emails.</p>
+
+<h2>How it works for learners</h2>
+<ul>
+<li>Settings has an <strong>Account</strong> section with <em>Create account</em> and <em>Sign in</em>. A 👤 button in the top bar leads there.</li>
+<li>Usernames are 3 to 24 characters: letters, numbers, <code>_</code> and <code>-</code>, not case-sensitive. Passwords are at least 8 characters and typed twice on sign-up.</li>
+<li><strong>There is no way to recover or reset a forgotten password.</strong> No email is attached to an account, so nobody can send a reset link, not even the site owner. The sign-up form says this and asks the learner to tick a box confirming they understand; Settings repeats it while signed in.</li>
+<li>On sign-in, the progress already on the device is merged into the account (nothing finished on either side is lost), then kept in sync: a few seconds after each change, when the app comes back into view, and when the connection returns.</li>
+<li>Plan settings follow the most recent edit: a device that changed its plan since the last sync pushes it; otherwise it takes the account's plan.</li>
+<li>Signing out keeps a copy of the progress on that device. Using the app without an account works exactly as before, and the sync link and backup file still work for everyone.</li>
+</ul>
+
+<h2>How it works inside</h2>
+<ul>
+<li><strong>Firebase Authentication</strong> (Email/Password provider). Each username becomes a private sign-in address, <code>username@users.rust-ground-up.app</code>, that is never shown or mailed. Firebase stores the password hashed; this app does not keep it.</li>
+<li><strong>Cloud Firestore</strong> keeps one document per account at <code>progress/{uid}</code> with fields <code>data</code> (the progress as JSON text), <code>username</code>, <code>app</code>, <code>v</code> and <code>updatedAt</code>. If progress ever grows past about 900 KB, saved exercise code is left out of the upload; results are kept.</li>
+<li>The Firebase web SDK loads from Google's CDN (<code>www.gstatic.com/firebasejs</code>) only when accounts are switched on. Code: <code>js/account.js</code>; settings: <code>js/firebase-config.js</code>.</li>
+<li>While <code>apiKey</code> in <code>js/firebase-config.js</code> still starts with <code>PASTE</code>, all account UI is hidden and no Firebase code loads.</li>
+</ul>
+
+<h2>Setting up Firebase (free Spark plan)</h2>
+<ol>
+<li>In the <a href="https://console.firebase.google.com/">Firebase console</a>, create a project. Google Analytics is not needed. Stay on the Spark (no-cost) plan.</li>
+<li><strong>Authentication</strong> &gt; Get started &gt; Sign-in method: enable <strong>Email/Password</strong> (leave "Email link" off).</li>
+<li><strong>Authentication</strong> &gt; Settings &gt; Authorized domains: add <code>vikasvyas11.github.io</code>.</li>
+<li><strong>Firestore Database</strong> &gt; Create database (production mode, any nearby location), then set these rules and publish:
+<pre><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /progress/{uid} {
+      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+    }
+  }
+}</code></pre></li>
+<li>Project settings &gt; General &gt; Your apps: add a <strong>Web</strong> app (no Hosting needed) and copy its <code>firebaseConfig</code> object into <code>js/firebase-config.js</code>. These values are public by design; the rules above are what protect each account's data.</li>
+<li>Push. The Account section appears in Settings.</li>
+</ol>
+
+<h2>Free-plan limits</h2>
+<p>The Spark plan's daily Firestore allowance (tens of thousands of reads and writes) is far more than one learner needs: a handful of reads and a few dozen writes a day. If a limit is ever reached, sync pauses until the next day and progress keeps saving in the browser.</p>
+
+<h2>Known limits</h2>
+<ul>
+<li>No password reset or recovery, by design (no email).</li>
+<li>No change-password or delete-account button yet; an account can be deleted in the Firebase console (Authentication &gt; Users, and its <code>progress</code> document).</li>
+<li>Usernames cannot be changed.</li>
+</ul>
+
+<p class="muted small" style="margin-top:3rem">Updated 21 December 2026. Generated by <code>tools/docs/build_docs.py</code>.</p></main></body></html>
