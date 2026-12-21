@@ -2,8 +2,11 @@
 Every lesson is a list of scenes in tools/video/lessons/<name>.py. Run:
     python3 tools/video/render.py move-clone-copy
 Output: videos/<name>.mp4, videos/<name>.vtt (captions) and videos/<name>.jpg (poster).
-No network and no third-party footage: everything on screen is drawn here."""
-import importlib.util, math, pathlib, subprocess, sys
+No network and no third-party footage: everything on screen is drawn here.
+
+Voiceover: pass --voice path/to/voice.onnx (a Piper voice, e.g. en_GB-alan-medium or en_US-ryan-high).
+Each scene's caption is spoken; scenes stretch to fit their narration, and captions stay in sync."""
+import importlib.util, math, pathlib, subprocess, sys, tempfile, wave
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -69,16 +72,48 @@ def load_lesson(name):
 def ts(sec):
     return f"{int(sec // 3600):02d}:{int(sec % 3600 // 60):02d}:{sec % 60:06.3f}"
 
-def render(name):
+LEAD, TAIL = 0.35, 0.6  # seconds of quiet before and after each spoken caption
+
+def narrate(scenes, voice_path, tmp):
+    """Speaks each caption with Piper, stretches scenes to fit, and writes one WAV track. Returns its path."""
+    from piper import PiperVoice
+    voice = PiperVoice.load(voice_path)
+    rate, chunks = None, []
+    for k, s in enumerate(scenes):
+        pcm = b""
+        if s.get("say"):
+            f = tmp / f"s{k}.wav"
+            with wave.open(str(f), "wb") as wf: voice.synthesize_wav(s["say"], wf)
+            with wave.open(str(f), "rb") as wf:
+                rate = rate or wf.getframerate(); pcm = wf.readframes(wf.getnframes())
+            s["dur"] = max(s["dur"], LEAD + len(pcm) / 2 / rate + TAIL)
+        chunks.append(pcm)
+    rate = rate or 22050
+    track = tmp / "voice.wav"
+    with wave.open(str(track), "wb") as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(rate)
+        for s, pcm in zip(scenes, chunks):
+            n = int(round(s["dur"] * FPS)) / FPS  # match the frame count exactly
+            lead = b"\0\0" * int(LEAD * rate) if pcm else b""
+            body = lead + pcm
+            wf.writeframes(body + b"\0\0" * max(0, int(n * rate) - len(body) // 2))
+    return track
+
+def render(name, voice_path=None):
     lesson = load_lesson(name)
     out = ROOT / "videos"; out.mkdir(exist_ok=True)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="rgu-video-"))
+    audio = narrate(lesson.SCENES, voice_path, tmp) if voice_path else None
+    for s in lesson.SCENES: s["dur"] = int(round(s["dur"] * FPS)) / FPS
     total = sum(s["dur"] for s in lesson.SCENES)
     mp4 = out / f"{name}.mp4"
-    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                           "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)], stdin=subprocess.PIPE)
+    inputs = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"] + (["-i", str(audio)] if audio else [])
+    acodec = ["-c:a", "aac", "-b:a", "96k", "-shortest"] if audio else []
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", *inputs,
+                           "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", *acodec, "-movflags", "+faststart", str(mp4)], stdin=subprocess.PIPE)
     vtt, t0, poster = ["WEBVTT", ""], 0.0, None
     for k, s in enumerate(lesson.SCENES):
-        n = int(s["dur"] * FPS)
+        n = int(round(s["dur"] * FPS))
         for i in range(n):
             im = Image.new("RGB", (W, H), C["bg"]); d = ImageDraw.Draw(im)
             s["draw"](d, i / max(1, n - 1), dict(C=C, W=W, H=H, font=font, SANS=SANS, BOLD=BOLD, MONO=MONO, code_line=code_line, box=box, arrow=arrow, ease=ease))
@@ -91,7 +126,11 @@ def render(name):
     ff.stdin.close(); ff.wait()
     (out / f"{name}.vtt").write_text("\n".join(vtt), encoding="utf-8")
     poster.save(out / f"{name}.jpg", quality=82)
-    print(f"{mp4.name}: {total:.0f} s, {mp4.stat().st_size / 1e6:.1f} MB")
+    print(f"{mp4.name}: {total:.0f} s, {mp4.stat().st_size / 1e6:.1f} MB{', with voiceover' if audio else ''}")
 
 if __name__ == "__main__":
-    for n in sys.argv[1:]: render(n)
+    args = sys.argv[1:]
+    voice = None
+    if "--voice" in args:
+        i = args.index("--voice"); voice = args[i + 1]; del args[i:i + 2]
+    for n in args: render(n, voice)
