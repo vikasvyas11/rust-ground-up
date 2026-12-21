@@ -48,7 +48,7 @@ export function renderMarkdown(src) {
   while (i < lines.length) {
     const line = lines[i];
     if (/^```/.test(line)) {
-      const lang = line.slice(3).trim() || 'rust';
+      const lang = (line.slice(3).trim() || 'rust').split(',')[0]; // "rust,check" blocks are compiled in CI
       const buf = [];
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);

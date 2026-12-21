@@ -43,7 +43,7 @@ export function buildActivities(modules, projects, settings) {
       );
     }
     if (settings.includeProjects) {
-      for (const p of projects.filter((p) => p.after === m.id)) {
+      for (const p of projects.filter((p) => p.after === m.id && !p.optional)) {
         acts.push({
           id: `proj:${p.id}`, kind: 'project', moduleId: m.id, projectId: p.id,
           label: `Project: ${p.title}`, min: Math.round(p.hours * 60), splittable: true,

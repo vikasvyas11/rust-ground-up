@@ -1,0 +1,39 @@
+VIDEO SCRIPT FORMAT (rust-ground-up original lessons)
+=====================================================
+One file per lesson: tools/video/lessons/<lesson id>.json, e.g. m05-l1.json. The PC renders it at 1080p with a
+human-sounding male voice (Kokoro). Check: node tests/check-video-scripts.mjs tools/video/lessons/m05-l1.json
+                                     and  node tests/check-code-blocks.mjs tools/video/lessons/m05-l1.json
+{
+ "name": "m05-l1",                 // same as the file name
+ "lesson": "m05-l1",               // the lesson it belongs to (it appears there once rendered)
+ "title": "References and borrowing",
+ "scenes": [
+  {"id": "title", "kind": "title", "data": {"title": "...", "subtitle": "...", "tag": "Module 5 · Borrowing"},
+   "sentences": [{"c": "Spoken and shown as the caption."}]},
+  {"id": "first-borrow", "kind": "code", "data": {"file": "main.rs", "lines": ["let s = String::from(\"hi\");", "let r = &s;"],
+     "highlight": [1], "note": "r borrows s: nothing is copied", "tone": "good"},
+   "program": "fn main() { let s = String::from(\"hi\"); let r = &s; println!(\"{r}\"); }",
+   "sentences": [{"c": "..."}, {"c": "Error E0382.", "s": "Error E, zero, three, eight, two."}]}
+ ]
+}
+Scene kinds and their data (see tools/video/remotion/src/generic.tsx):
+  title    { title (<=40 chars), subtitle? (<=70), tag? }
+  code     { file?, lines (<=9 lines, <=60 chars each), highlight? [line indexes], note? (<=70), tone? good|bad|teal|violet }
+  compare  { left: {label, lines}, right: {label, lines} }   (<=9 lines, <=40 chars each; great for Python vs Rust)
+  output   { command?, lines (<=8, <=56 chars), ok? false for error output }
+  error    { lines (<=7, <=60 chars), error (<=60, the rustc error line), detail? (<=70) }
+  memory   { stack: [[name, value, "moved"?]] (<=4), heap: [[id, text]] (<=3), arrows: [[from, to, colour?]] }
+  bullets  { heading, items (<=5, <=60 chars) }
+  flow     { heading?, steps (<=5, <=40 chars) }         (pipelines, cycles, request flows)
+Optional per scene: "program": a complete std-only Rust program that the scene's code comes from; CI compiles
+and runs it ("programFails": true when the scene shows a compile error on purpose).
+
+Writing the narration (this is what makes it sound human):
+- 6 to 10 scenes, 90 to 240 seconds of speech (about 150 words a minute). 1 to 4 sentences per scene, each <=170 chars.
+- Talk like a friendly senior engineer explaining at a whiteboard: contractions, short sentences, a question now
+  and then ("So what happens if we use a again?"), a bit of energy, no filler, no reading code aloud symbol by symbol.
+- One idea per scene. Show, then say why it matters in real work (data pipelines, services, ML tooling).
+- Include one common mistake with its compiler error, and end with a 3-point recap and a nudge to the exercises.
+- Use "s" for a phonetic version where the voice would stumble: error codes (E0382 -> "E, zero, three, eight, two"),
+  symbols (&mut -> "ampersand mut"), names like Vec ("vec"), i32 ("i thirty-two"), usize ("u-size"), "::" ("path").
+- Original wording only: do not copy from books, tutorials or videos.

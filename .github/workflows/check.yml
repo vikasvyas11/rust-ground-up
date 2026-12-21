@@ -14,3 +14,7 @@ jobs:
         run: node tests/verify-exercises.mjs
       - name: Planner
         run: node tests/planner.test.mjs
+      - name: Code shown in lessons and videos compiles
+        run: node tests/check-code-blocks.mjs
+      - name: Video scripts are render-ready
+        run: node tests/check-video-scripts.mjs

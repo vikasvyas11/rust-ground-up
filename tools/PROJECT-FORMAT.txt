@@ -1,0 +1,39 @@
+PROJECT GUIDE FORMAT (rust-ground-up)
+=====================================
+Files: content/9N-projects-<topic>.md (top-level content/ files are read by tools/build-content.mjs).
+Check: node tools/build-content.mjs --no-write      (parses everything, writes nothing; an error in someone
+       else's file that is being edited at the same time is not yours: run it again)
+       node tests/check-code-blocks.mjs content/9N-projects-<topic>.md   (compiles every ```rust,check block)
+
+Header (one line):
+# PROJECT <id> | <title> | after=<module id m00..m16> | hours=<n> | level=<1-5> | tier=<tier> | optional
+  tier is one of: foundations, data-eng, stats-ml, deep-learning, llm, mlops, python, capstone
+  "optional" keeps catalogue projects out of the learner's daily plan (all new projects are optional).
+
+Fields (@name at the start of a line; Markdown below it):
+@summary    2-3 sentences: what you build, for whom.
+@usecase    The real-world problem: who has it (industry, team, job title), what it costs them, how this
+            project would be used at work. 3-6 sentences. Name real kinds of employers (NHS trusts, fintechs,
+            retailers, logistics firms, Indian IT services, UK public sector) without naming private people.
+@why        Why it is worth building: skills, what it proves to an employer.
+@data       The dataset: name, publisher, URL, licence, size, how to download, which columns matter.
+            ONLY give a URL you opened yourself and that shows the dataset and its licence. If a dataset needs
+            an account (e.g. Kaggle), say so and give a no-account alternative where one exists.
+@layout     A fenced ```text block showing the starting repo layout (Cargo.toml, src/..., data/, tests/).
+            Then the exact dependencies with versions, e.g. `cargo add polars@0.46 --features lazy`.
+@steps      5 to 9 milestones, as a Markdown list. Each item: **Milestone N: name.** what to do, the key Rust
+            idea, a hint, and *Done when:* a concrete check (a test passing, a number printed, a file written).
+            Include short code where it unblocks the learner; for a complete runnable std-only example use
+            ```rust,check (it must compile and run with std only, in a fn main). Code that needs crates
+            uses plain ```rust (not compiled in CI).
+@checks     Markdown list: the final acceptance checks (tests, performance numbers, outputs).
+@stretch    Markdown list: 2-4 harder extensions.
+@skills     Markdown list: job skills this proves, phrased as in job adverts (UK and India Rust/data roles).
+@interview  Markdown list: 3-5 interview questions this project prepares you for.
+@cv         One CV bullet the learner can adapt, with a measurable result placeholder, e.g.
+            "Built a Rust CSV-to-Parquet converter that processed 1.2 GB in 9 s (6x faster than pandas)".
+@readme     What the project README must show (screenshots, tables, benchmarks, how to run).
+
+Style: plain British English, second person, friendly, concrete numbers. Assume the learner finished the
+"after" module and knows Python. Never copy text from tutorials or books; write it yourself.
+Existing guides in content/90-projects.md show the tone (they lack the newer fields).

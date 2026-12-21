@@ -2,12 +2,15 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, SANS, ease } from "./kit";
 import { SCENES } from "./scenes";
+import { GENERIC } from "./generic";
 
-export type Timeline = { name: string; title: string; fps: number; frames: number; scenes: { id: string; from: number; frames: number; sentences: { c: string; f0: number; f1: number }[] }[] };
+export type Timeline = { name: string; title: string; fps: number; frames: number; scenes: { id: string; kind?: string; data?: any; from: number; frames: number; sentences: { c: string; f0: number; f1: number }[] }[] };
 
-const SceneView: React.FC<{ id: string; frames: number }> = ({ id, frames }) => {
-  const frame = useCurrentFrame(); const S = SCENES[id];
-  return <svg viewBox="0 0 1280 720" width={1920} height={1080} style={{ position: "absolute", inset: 0 }}><S t={frame / Math.max(1, frames - 1)} /></svg>;
+// A scene with a "kind" is drawn by the data-driven kit in generic.tsx; otherwise by its own drawing in scenes.tsx.
+const SceneView: React.FC<{ id: string; kind?: string; data?: any; frames: number }> = ({ id, kind, data, frames }) => {
+  const frame = useCurrentFrame(); const t = frame / Math.max(1, frames - 1);
+  const G = kind ? GENERIC[kind] : undefined; const S = SCENES[id];
+  return <svg viewBox="0 0 1280 720" width={1920} height={1080} style={{ position: "absolute", inset: 0 }}>{G ? <G t={t} data={data || {}} /> : S ? <S t={t} /> : null}</svg>;
 };
 
 /** Shows the sentence being spoken; it stays up until the next one starts (or the scene ends). */
@@ -25,7 +28,7 @@ const Caption: React.FC<{ tl: Timeline }> = ({ tl }) => {
 export const Lesson: React.FC<{ lesson: string; timeline: Timeline | null }> = ({ lesson, timeline }) => {
   if (!timeline) return null;
   return (<AbsoluteFill style={{ background: C.bg }}>
-    {timeline.scenes.map((s) => <Sequence key={s.id} from={s.from} durationInFrames={s.frames}><SceneView id={s.id} frames={s.frames} /></Sequence>)}
+    {timeline.scenes.map((s) => <Sequence key={s.id} from={s.from} durationInFrames={s.frames}><SceneView id={s.id} kind={s.kind} data={s.data} frames={s.frames} /></Sequence>)}
     <div style={{ position: "absolute", top: 30, right: 36, fontFamily: SANS, fontWeight: 700, fontSize: 27, color: C.muted }}>rust-ground-up</div>
     <Caption tl={timeline} />
     <Audio src={staticFile(`${lesson}/voice.wav`)} />

@@ -435,17 +435,24 @@ function deckBoxes() {
   return `<section class="card"><h2>Your deck</h2><div class="boxes">${counts.map((n, b) => `<div class="box"><div class="box-bar" style="height:${(n / max) * 100}%"></div><strong>${n}</strong><span class="small muted">${b === 0 ? 'new' : `${INTERVALS[b]}d`}</span></div>`).join('')}</div><p class="muted small">Cards move right each time you remember them, and back to the start when you forget.</p></section>`;
 }
 
-function projectsView() {
-  view.innerHTML = `<header class="page-head"><h1>Portfolio projects</h1><p class="muted">Seven projects that build on each other, using real open data. Each one unlocks after a module and ends with a GitHub repo you can show employers.</p></header>
-  <div class="projects">${PROJECTS.map((p, i) => {
-    const st = get().projects[p.id]?.steps || {};
-    const done = p.steps.filter((_, k) => st[k]).length;
-    return `<a class="card project-card" href="#/project/${p.id}">
-      <div class="eyebrow">Project ${i + 1} · after module ${MODULES.find((m) => m.id === p.after)?.index} · ${p.hours} h</div>
+const TIERS = { foundations: 'First programs with real data', 'data-eng': 'Data engineering', 'stats-ml': 'Statistics and classic machine learning', 'deep-learning': 'Deep learning and inference', 'llm': 'LLM and retrieval systems', 'mlops': 'Production, services and MLOps', 'python': 'Python interop for data scientists', 'capstone': 'Portfolio capstones' };
+function projectCard(p, label) {
+  const st = get().projects[p.id]?.steps || {};
+  const done = p.steps.filter((_, k) => st[k]).length;
+  return `<a class="card project-card" href="#/project/${p.id}">
+      <div class="eyebrow">${label} · after module ${MODULES.find((m) => m.id === p.after)?.index} · ${p.hours} h${p.level ? ` · level ${p.level}/5` : ''}</div>
       <h2>${esc(p.title)}</h2><p class="muted">${esc(p.summary)}</p>
       <div class="bar"><div class="fill" style="width:${(done / p.steps.length) * 100}%"></div></div><span class="small muted">${done}/${p.steps.length} steps</span>
     </a>`;
-  }).join('')}</div>`;
+}
+function projectsView() {
+  const core = PROJECTS.filter((p) => !p.optional), extra = PROJECTS.filter((p) => p.optional);
+  const tiers = Object.entries(TIERS).map(([k, label]) => [label, extra.filter((p) => p.tier === k)]).filter(([, l]) => l.length);
+  const untiered = extra.filter((p) => !TIERS[p.tier]);
+  view.innerHTML = `<header class="page-head"><h1>Portfolio projects</h1><p class="muted">${PROJECTS.length} projects using real open data. The ${core.length} core projects are in your plan; the rest form a catalogue weighted to data, AI and ML work with Rust components. Each one ends with a GitHub repo you can show employers.</p></header>
+  <h2>Core path</h2><div class="projects">${core.map((p, i) => projectCard(p, `Project ${i + 1}`)).join('')}</div>
+  ${tiers.map(([label, list]) => `<h2>${esc(label)}</h2><div class="projects">${list.map((p) => projectCard(p, 'Catalogue')).join('')}</div>`).join('')}
+  ${untiered.length ? `<h2>More projects</h2><div class="projects">${untiered.map((p) => projectCard(p, 'Catalogue')).join('')}</div>` : ''}`;
 }
 
 function projectView(id) {
@@ -456,17 +463,25 @@ function projectView(id) {
     <a class="crumb" href="#/projects">← All projects</a>
     <h1>${esc(p.title)}</h1>
     <p class="lead">${renderMarkdown(p.summary)}</p>
+    <p class="muted small">${p.hours} hours · after module ${MODULES.find((m) => m.id === p.after)?.index}${p.level ? ` · level ${p.level}/5` : ''}${p.optional ? ' · catalogue project (not in your plan)' : ''}</p>
+    ${p.usecase ? `<section class="card"><h2>🏢 The real-world problem</h2>${renderMarkdown(p.usecase)}</section>` : ''}
     <div class="grid-2">
       <div class="card"><h2>Why it matters</h2>${renderMarkdown(p.why || '')}</div>
       <div class="card"><h2>Data</h2>${renderMarkdown(p.data || '')}</div>
     </div>
+    ${p.layout ? `<section class="card"><h2>📁 Starting layout</h2>${renderMarkdown(p.layout)}</section>` : ''}
     <section class="card"><h2>Steps</h2><p class="muted small">Tick each step as you finish it. The planner counts your progress.</p>
       <ol class="steps">${p.steps.map((s, k) => `<li><label><input type="checkbox" data-step="${k}" ${st[k] ? 'checked' : ''}><span>${renderMarkdown(s).replace(/^<p>|<\/p>$/g, '')}</span></label></li>`).join('')}</ol>
     </section>
+    ${p.checks?.length ? `<section class="card"><h2>✅ You are done when</h2><ul>${p.checks.map((c) => `<li>${renderMarkdown(c).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul></section>` : ''}
     <div class="grid-2">
       <div class="card"><h2>Stretch goals</h2><ul>${(p.stretch || []).map((s) => `<li>${renderMarkdown(s).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul></div>
       <div class="card"><h2>💼 Skills it proves</h2><ul>${(p.skills || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ul><h3>README checklist</h3>${renderMarkdown(p.readme || '')}</div>
     </div>
+    ${p.interview?.length || p.cv ? `<div class="grid-2">
+      ${p.interview?.length ? `<div class="card"><h2>🎤 Interview questions it prepares you for</h2><ul>${p.interview.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
+      ${p.cv ? `<div class="card"><h2>📄 CV line</h2>${renderMarkdown(p.cv)}</div>` : ''}
+    </div>` : ''}
   </article>`;
   view.querySelectorAll('[data-step]').forEach((cb) => cb.addEventListener('change', () => {
     update((s) => { ((s.projects[p.id] ||= { steps: {} }).steps)[cb.dataset.step] = cb.checked; });

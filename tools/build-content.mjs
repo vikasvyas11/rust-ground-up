@@ -36,7 +36,7 @@ function finishField() {
   target.__buf = [];
   switch (field) {
     case 'starter': case 'solution': case 'expected': case 'example': case 'code': target[field] = fence(raw); break;
-    case 'goals': case 'skills': case 'hints': case 'stretch': case 'steps': case 'practice': case 'evidence': target[field] = list(raw); break;
+    case 'goals': case 'skills': case 'hints': case 'stretch': case 'steps': case 'practice': case 'evidence': case 'checks': case 'interview': target[field] = list(raw); break;
     case 'tests':
       target.tests = raw.split('\n').filter((l) => l.includes('::')).map((l) => {
         const i = l.indexOf('::');
@@ -109,7 +109,12 @@ for (const f of files) {
         finishField(); mod = { id: m[1], title: m[2], summary: m[3], lessons: [] }; modules.push(mod); lesson = null; open(mod); continue;
       }
       if ((m = line.match(/^# PROJECT\s+(\S+)\s*\|\s*(.+?)\s*\|\s*after=(\S+)\s*\|\s*hours=([\d.]+)/))) {
-        finishField(); proj = { id: m[1], title: m[2], after: m[3], hours: +m[4] }; projects.push(proj); mod = null; lesson = null; open(proj); continue;
+        finishField(); proj = { id: m[1], title: m[2], after: m[3], hours: +m[4] };
+        const extra = line.slice(m[0].length);
+        const lv = extra.match(/level=(\d)/); if (lv) proj.level = +lv[1];
+        const tier = extra.match(/tier=([\w-]+)/); if (tier) proj.tier = tier[1];
+        if (/\boptional\b/.test(extra)) proj.optional = true;
+        projects.push(proj); mod = null; lesson = null; open(proj); continue;
       }
       if ((m = line.match(/^## LESSON\s+(\S+)\s*\|\s*(.+)$/))) {
         finishField(); lesson = { id: m[1], title: m[2], videos: [], exercises: [] }; mod.lessons.push(lesson); open(lesson); continue;
@@ -138,6 +143,34 @@ for (const f of files) {
     if (target && field) target.__buf.push(line);
   }
   finishField();
+}
+
+// Project guides need the parts the app shows.
+const pIds = new Set();
+for (const p of projects) {
+  if (pIds.has(p.id)) throw new Error(`Duplicate project id ${p.id}`);
+  pIds.add(p.id);
+  for (const k of ['summary', 'why', 'data', 'steps', 'skills']) if (!p[k] || (Array.isArray(p[k]) && !p[k].length)) throw new Error(`Project ${p.id} has no @${k}`);
+  if (!modules.some((m) => m.id === p.after)) throw new Error(`Project ${p.id}: after=${p.after} is not a module`);
+}
+
+// Our own video lessons: a script in tools/video/lessons/<name>.json with "lesson": "<lesson id>" is shown in that
+// lesson as soon as its rendered videos/<name>.mp4 exists (the PC renderer writes it with a .vtt and a .jpg).
+{
+  const vdir = join(root, 'tools/video/lessons');
+  let scripts = [];
+  try { scripts = readdirSync(vdir).filter((f) => f.endsWith('.json')); } catch {}
+  const byId = Object.fromEntries(modules.flatMap((m) => m.lessons.map((l) => [l.id, l])));
+  for (const f of scripts) {
+    const j = JSON.parse(readFileSync(join(vdir, f), 'utf8'));
+    const name = f.replace(/\.json$/, '');
+    if (!j.lesson) continue;
+    if (!byId[j.lesson]) throw new Error(`Video script ${f}: unknown lesson ${j.lesson}`);
+    let vtt = '';
+    try { vtt = readFileSync(join(root, 'videos', `${name}.vtt`), 'utf8'); readFileSync(join(root, 'videos', `${name}.mp4`)); } catch { continue; }
+    const ends = [...vtt.matchAll(/--> (\d+):(\d+):([\d.]+)/g)].map((m) => +m[1] * 3600 + +m[2] * 60 + +m[3]);
+    byId[j.lesson].ownvideo = `videos/${name} | ${j.title} | ${Math.round(Math.max(0, ...ends))}`;
+  }
 }
 
 // Attach practice blocks to their lessons.

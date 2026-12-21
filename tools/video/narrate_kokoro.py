@@ -32,7 +32,7 @@ def main():
             gap = np.zeros(int((GAP if i < len(sc["sentences"]) - 1 else TAIL) * SR), np.float32); parts.append(gap); pos += gap.size
         n_frames = int(np.ceil(pos / SR * FPS)); total = int(n_frames / FPS * SR)   # pad so a scene is a whole number of frames
         parts.append(np.zeros(total - pos, np.float32)); audio.extend(parts)
-        scenes.append(dict(id=sc["id"], from_=start * FPS // SR, frames=n_frames, sentences=sents)); cursor += total
+        scenes.append(dict(id=sc["id"], kind=sc.get("kind"), data=sc.get("data"), from_=start * FPS // SR, frames=n_frames, sentences=sents)); cursor += total
     for sc in scenes:
         sc["from"] = sc.pop("from_")
         for s in sc["sentences"]: s["f0"] = int(round(s["f0"])); s["f1"] = int(round(s["f1"]))
