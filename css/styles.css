@@ -495,3 +495,8 @@ th { font-weight: 700; color: var(--ink-2); background: var(--bg-2); }
   .gym-row { grid-template-columns: 20px 1fr auto; }
   .gym-row .lvl, .gym-row .gym-min { display: none; }
 }
+
+/* ---------- Optional clips ---------- */
+.opt-head { margin: 22px 0 8px; }
+.opt-head h3 { margin: 0 0 4px; }
+.video-card.optional { border-style: dashed; }

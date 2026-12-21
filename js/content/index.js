@@ -2,15 +2,20 @@
 import { MODULES as RAW, PROJECTS } from './curriculum.js';
 import { fcc, VIDEOS, READING } from './sources.js';
 
+// Optional videos are clipped too. A video with known chapter times (from its public chapter list)
+// becomes one short clip run per topic section; any other optional video is "auto": the clip player
+// cuts it into 8-minute parts once it knows the video's length.
 function resolveVideos(spec) {
   if (!spec) return [];
-  return spec.split(/,\s*(?=fcc:|v:)/).map((tok) => {
+  return spec.split(/,\s*(?=fcc:|v:)/).flatMap((tok) => {
     tok = tok.trim();
-    if (tok.startsWith('fcc:')) return fcc(tok.slice(4));
+    if (tok.startsWith('fcc:')) return [fcc(tok.slice(4))];
     if (tok.startsWith('v:')) {
-      const v = VIDEOS[tok.slice(2)];
+      const key = tok.slice(2);
+      const v = VIDEOS[key];
       if (!v) throw new Error(`Unknown video key ${tok}`);
-      return { ...v };
+      if (v.sections) return v.sections.map(([label, start, end]) => ({ ...v, key, series: v.title, title: label, start, end, sections: undefined }));
+      return [{ ...v, key, series: v.title, auto: true, start: '0:00' }];
     }
     throw new Error(`Bad video token ${tok}`);
   });
@@ -71,6 +76,15 @@ for (const [key, lessons] of users) {
     l.videos = [...others.slice(0, at), ...mine, ...others.slice(at)];
   });
 }
+
+// An auto-clipped video used by several lessons is shared out: lesson k of n gets the k-th share of its parts.
+const autoUsers = new Map();
+for (const m of MODULES) for (const l of m.lessons) for (const v of l.videos) {
+  if (!v.auto) continue;
+  if (!autoUsers.has(v.yt)) autoUsers.set(v.yt, []);
+  autoUsers.get(v.yt).push(v);
+}
+for (const list of autoUsers.values()) list.forEach((v, k) => { v.shareN = list.length; v.shareK = k; });
 
 export { PROJECTS };
 export const LESSONS = MODULES.flatMap((m) => m.lessons);

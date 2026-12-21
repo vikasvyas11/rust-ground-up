@@ -7,8 +7,8 @@ An interactive course that teaches Rust from zero: no programming knowledge assu
 ## What's inside
 
 - **17 modules, 35 lessons**, from "what is a program" to async web services and Python extensions in Rust.
-- **Each lesson:** a predict-first question, a short read with worked examples, short video clips (8 minutes or less, played by a clip player that stops at the end), a quiz with instant feedback, and coding exercises.
-- **45 graded exercises** you write in the browser. Code compiles on the official [Rust Playground](https://play.rust-lang.org); hidden assertions tell you exactly which check failed, and common compiler errors are explained in plain English.
+- **Each lesson:** a predict-first question, a short read with worked examples, short video clips (8 minutes or less, played by a clip player that stops at the end), optional "go deeper" clips from other teachers cut to the same topic, a quiz with instant feedback, and coding exercises.
+- **45 lesson exercises plus 388 practice problems** at five levels (warm-up to challenge): write it, fix the code, predict the output, fill the gaps, make it idiomatic, and challenges that mix topics. Practice lives in its own **Practice gym** page. Code compiles on the official [Rust Playground](https://play.rust-lang.org); hidden assertions tell you exactly which check failed, and common compiler errors are explained in plain English.
 - **Method checks:** every exercise also checks *how* you wrote it (for example one `println!` per line, a `for` loop instead of `.sum()`, `?` instead of `unwrap`). Right output with the wrong method gets a specific hint, hints unlock automatically after repeated misses, and missed methods become review cards.
 - **Step-through memory diagrams** for the stack, heap, moves, clones and borrows.
 - **Spaced-repetition review deck** (Leitner boxes: 1, 3, 7, 16, 35, 80 days), interleaved across topics.
@@ -35,7 +35,8 @@ Lessons live in Markdown in `content/`. After editing, rebuild and verify:
 
 ```bash
 node tools/build-content.mjs        # content/*.md -> js/content/curriculum.js
-node tests/verify-exercises.mjs     # compiles every solution with rustc; starters must fail
+node tests/verify-exercises.mjs     # compiles every solution with rustc; starters must fail; predict answers must match
+# practice problems are written in content/practice/*.md (format: content/practice/FORMAT.txt)
 node tests/planner.test.mjs
 ```
 

@@ -1,4 +1,4 @@
-import { LESSONS, LESSON_BY_ID, MODULE_BY_ID, PROJECTS } from './content/index.js';
+import { LESSONS, LESSON_BY_ID, MODULE_BY_ID, PROJECTS, MAX_CLIP } from './content/index.js';
 import { renderMarkdown } from './md.js';
 import { mountViz } from './viz.js';
 import { createEditor } from './editor.js';
@@ -88,8 +88,8 @@ export function renderLesson(root, id) {
     </section>` : ''}
 
     ${l.videos.length ? `<section class="videos">
-      ${clipGroups(l).map((g) => clipCard(l, g)).join('')}
-      ${extrasList(l)}
+      ${clipGroups(l).filter((g) => g.core).map((g) => clipCard(l, g)).join('')}
+      ${optionalVideos(l)}
     </section>` : ''}
 
     <section class="card prose" data-read>
@@ -152,6 +152,7 @@ export function renderLesson(root, id) {
   });
 
   root.querySelectorAll('[data-clipcard]').forEach((card) => wireClipCard(l, card, root));
+  root.querySelectorAll('[data-autocard]').forEach((card) => wireAutoCard(l, card));
 
   wireQuiz(l, root);
   l.exercises.forEach((x) => wireExercise(l, x, root));
@@ -166,10 +167,10 @@ function renderInline(s) {
 function clipGroups(l) {
   const groups = [];
   l.videos.forEach((v, i) => {
-    if (!v.core) return;
+    if (v.auto || !v.end) return;
     const last = groups[groups.length - 1];
     if (last && last.key === `${v.yt}#${v.group}`) last.items.push({ v, i });
-    else groups.push({ key: `${v.yt}#${v.group}`, items: [{ v, i }] });
+    else groups.push({ key: `${v.yt}#${v.group}`, core: !!v.core, items: [{ v, i }] });
   });
   return groups;
 }
@@ -179,10 +180,10 @@ function clipCard(l, g) {
   const v = first.v;
   const total = g.items.reduce((t, { v }) => t + (toSec(v.end) - toSec(v.start)), 0);
   const many = g.items.length > 1;
-  return `<div class="video-card card core" data-clipcard data-items="${g.items.map(({ i }) => i).join(',')}" data-current="${first.i}">
+  return `<div class="video-card card ${v.core ? 'core' : 'optional'}" data-clipcard data-items="${g.items.map(({ i }) => i).join(',')}" data-current="${first.i}">
     <div class="video-frame"><button class="video-poster" data-start-clip style="background-image:url(https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg)"><span class="play">▶</span><span class="clip-badge"></span></button></div>
     <div class="video-info">
-      <div class="video-tag">${many ? `${g.items.length} short clips · ${fmtMin(total / 60)} in all` : 'Short clip'}</div>
+      <div class="video-tag">${v.core ? '' : 'Optional · '}${many ? `${g.items.length} short clips · ${fmtMin(total / 60)} in all` : `Short clip · ${fmtMin(total / 60)}`}</div>
       <strong>${esc(`${v.series}: ${v.group}`)}</strong>
       <div class="muted small">by ${esc(v.creator)}</div>
       ${many ? `<div class="part-chips" role="tablist">${g.items.map(({ v: p, i }) => `<button class="part-chip ${actDone(`${l.id}:video:${i}`) ? 'done' : ''}" data-part="${i}" title="${fmtTime(toSec(p.start))} → ${fmtTime(toSec(p.end))}">${actDone(`${l.id}:video:${i}`) ? '✓ ' : ''}Part ${p.part}<small>${fmtMin((toSec(p.end) - toSec(p.start)) / 60)}</small></button>`).join('')}</div>` : ''}
@@ -195,10 +196,97 @@ function clipCard(l, g) {
   </div>`;
 }
 
-function extrasList(l) {
-  const extras = l.videos.filter((v) => !v.core);
-  if (!extras.length) return '';
-  return `<details class="card extras"><summary>📺 Go deeper: full videos on YouTube (optional, not in your plan)</summary><ul>${extras.map((v) => `<li><a href="${ytLink(v)}" target="_blank" rel="noopener">${esc(v.title)}</a> <span class="muted small">by ${esc(v.creator)}</span><div class="small">${esc(v.why || '')}</div></li>`).join('')}</ul></details>`;
+// Optional videos are clipped as well: topic sections where the video's chapter list is known,
+// and 8-minute parts worked out from the video's length for the rest. None of them is in the plan.
+function optionalVideos(l) {
+  const groups = clipGroups(l).filter((g) => !g.core);
+  const autos = l.videos.filter((v) => v.auto);
+  if (!groups.length && !autos.length) return '';
+  return `<div class="opt-head"><h3>📺 Go deeper (optional)</h3><p class="muted small">Short clips from other teachers, cut to this lesson's topic. They are extra, so they are not in your plan.</p></div>
+    ${groups.map((g) => clipCard(l, g)).join('')}
+    ${autos.map((v) => autoCard(l, v)).join('')}`;
+}
+
+const DUR_KEY = 'rust-ground-up:durations';
+const durations = () => { try { return JSON.parse(localStorage.getItem(DUR_KEY) || '{}'); } catch { return {}; } };
+const saveDuration = (yt, d) => { try { localStorage.setItem(DUR_KEY, JSON.stringify({ ...durations(), [yt]: Math.floor(d) })); } catch {} };
+
+/** This lesson's parts of an auto-clipped video, or null until its length is known. */
+function autoParts(v) {
+  const dur = durations()[v.yt];
+  if (!dur) return null;
+  const start = toSec(v.start), total = dur - start;
+  const n = Math.max(1, Math.ceil(total / MAX_CLIP));
+  const all = Array.from({ length: n }, (_, k) => ({ part: k + 1, of: n, from: Math.round(start + (total * k) / n), to: Math.round(start + (total * (k + 1)) / n) }));
+  const per = Math.ceil(n / (v.shareN || 1));
+  const mine = all.slice((v.shareK || 0) * per, ((v.shareK || 0) + 1) * per);
+  return mine.length ? mine : all.slice(-1);
+}
+const autoId = (l, v, p) => `${l.id}:extra:${v.yt}:${p.part}`;
+
+function autoCard(l, v) {
+  return `<div class="video-card card optional" data-autocard data-yt="${v.yt}">
+    <div class="video-frame"><button class="video-poster" data-start-clip style="background-image:url(https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg)"><span class="play">▶</span><span class="clip-badge"></span></button></div>
+    <div class="video-info">
+      <div class="video-tag" data-auto-tag>Optional · short clips</div>
+      <strong>${esc(v.series || v.title)}</strong>
+      <div class="muted small">by ${esc(v.creator)}</div>
+      <div class="small">${esc(v.why || '')}</div>
+      <div class="part-chips" role="tablist" data-auto-chips></div>
+      <p class="small clip-range"></p>
+      <div class="video-actions">
+        <button class="btn btn-sm btn-secondary" data-watched>Mark this clip watched</button>
+        <a class="btn btn-ghost btn-sm" data-yt target="_blank" rel="noopener">Open on YouTube ↗</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+function wireAutoCard(l, card) {
+  const v = l.videos.find((x) => x.auto && x.yt === card.dataset.yt);
+  let player = null, cur = 0;
+  // Until the length is known, the first part is a plain 8-minute window from the start.
+  const guess = () => [{ part: 1, of: 0, from: toSec(v.start), to: toSec(v.start) + MAX_CLIP }];
+  const parts = () => autoParts(v) || guess();
+  const draw = () => {
+    const ps = parts();
+    cur = Math.min(cur, ps.length - 1);
+    const p = ps[cur];
+    const known = !!autoParts(v);
+    card.querySelector('[data-auto-tag]').textContent = known ? `Optional · ${ps.length} short clip${ps.length > 1 ? 's' : ''} · ${fmtMin(ps.reduce((t, q) => t + q.to - q.from, 0) / 60)} in all` : 'Optional · short clips';
+    card.querySelector('[data-auto-chips]').innerHTML = known && ps.length > 1 ? ps.map((q, k) => `<button class="part-chip ${k === cur ? 'on' : ''} ${actDone(autoId(l, v, q)) ? 'done' : ''}" data-k="${k}" title="${fmtTime(q.from)} → ${fmtTime(q.to)}">${actDone(autoId(l, v, q)) ? '✓ ' : ''}Part ${q.part}<small>${fmtMin((q.to - q.from) / 60)}</small></button>`).join('') : '';
+    card.querySelector('.clip-range').textContent = known ? `Plays ${fmtTime(p.from)} → ${fmtTime(p.to)} of the full video, then stops (${fmtMin((p.to - p.from) / 60)}).` : 'Press play: the video is cut into clips of 8 minutes or less as soon as it loads.';
+    const badge = card.querySelector('.clip-badge'); if (badge) badge.textContent = known ? `Part ${p.part} · ${fmtTime(p.to - p.from)}` : 'Part 1';
+    card.querySelector('[data-yt]').href = ytLink(v, p.from);
+    const done = actDone(autoId(l, v, p));
+    const b = card.querySelector('[data-watched]');
+    b.textContent = done ? '✓ Watched' : 'Mark this clip watched';
+    b.className = `btn btn-sm ${done ? 'btn-done' : 'btn-secondary'}`;
+    card.querySelectorAll('[data-k]').forEach((c) => c.addEventListener('click', () => { cur = +c.dataset.k; draw(); if (player) play(); }));
+  };
+  const mark = (auto) => {
+    const p = parts()[cur];
+    if (markAct(autoId(l, v, p), (p.to - p.from) / 60, 15)) floatXP(card.querySelector('[data-watched]'), '+15 XP');
+    draw();
+    if (auto && parts()[cur + 1]) toast(`Clip done. Part ${parts()[cur + 1].part} is next when you're ready.`, 'good');
+  };
+  const play = () => {
+    const p = parts()[cur];
+    player?.destroy();
+    player = mountClip(card.querySelector('.video-frame'), {
+      yt: v.yt, from: p.from, to: p.to, title: v.series || v.title, autoplay: true, onEnd: () => mark(true),
+      onDuration: (d) => {
+        const first = !durations()[v.yt];
+        saveDuration(v.yt, d);
+        if (!first) return;
+        // Now the real parts are known: switch to this lesson's first part with its exact end.
+        cur = 0; draw(); play();
+      },
+    });
+  };
+  card.querySelector('[data-start-clip]')?.addEventListener('click', play);
+  card.querySelector('[data-watched]').addEventListener('click', () => mark(false));
+  draw();
 }
 
 function wireClipCard(l, card, root) {
@@ -207,7 +295,7 @@ function wireClipCard(l, card, root) {
     card.dataset.current = i;
     const v = l.videos[i];
     const s = toSec(v.start), e = toSec(v.end);
-    card.querySelector('.clip-range').textContent = `Plays ${fmtTime(s)} → ${fmtTime(e)} of the full course video, then stops (${fmtMin((e - s) / 60)}).`;
+    card.querySelector('.clip-range').textContent = `Plays ${fmtTime(s)} → ${fmtTime(e)} of the full ${v.core ? 'course ' : ''}video, then stops (${fmtMin((e - s) / 60)}).`;
     card.querySelector('.clip-badge') && (card.querySelector('.clip-badge').textContent = `Part ${v.part} · ${fmtTime(e - s)}`);
     card.querySelector('[data-yt]').href = ytLink(v);
     const done = actDone(`${l.id}:video:${i}`);

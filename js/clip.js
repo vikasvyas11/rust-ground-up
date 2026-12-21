@@ -90,7 +90,7 @@ export function mountClip(host, opts) {
         videoId: yt,
         playerVars: { start: Math.floor(from), end: Math.ceil(to), controls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, disablekb: 1, autoplay: opts.autoplay ? 1 : 0 },
         events: {
-          onReady: () => clearTimeout(readyTimer),
+          onReady: () => { clearTimeout(readyTimer); try { const d = player.getDuration(); if (d > 0) opts.onDuration?.(d); } catch {} },
           // A video that refuses the controlled player (error 101/150, region or
           // network blocks) gets YouTube's plain embed, which still stops at `to`.
           onError: () => { clearTimeout(readyTimer); clearInterval(timer); try { player.destroy(); } catch {} fallback(); },
