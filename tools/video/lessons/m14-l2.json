@@ -1,0 +1,213 @@
+{
+ "name": "m14-l2",
+ "lesson": "m14-l2",
+ "title": "Threads, channels and shared state",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Threads and channels",
+    "subtitle": "Using every core, with the compiler guarding against data races",
+    "tag": "Module 14 · Concurrency"
+   },
+   "sentences": [
+    {
+     "c": "Okay, this one's exciting: doing many things at once, on every core of your machine."
+    },
+    {
+     "c": "In Python the GIL usually pushes you to multiprocessing. In Rust, threads run truly in parallel, and the compiler keeps them safe."
+    }
+   ]
+  },
+  {
+   "id": "spawn",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "use std::thread;",
+     "",
+     "let handles: Vec<_> = (0..4)",
+     "    .map(|i| thread::spawn(move || i * i))",
+     "    .collect();",
+     "let results: Vec<i32> = handles",
+     "    .into_iter()",
+     "    .map(|h| h.join().unwrap())",
+     "    .collect(); // [0, 1, 4, 9]"
+    ],
+    "highlight": [
+     3
+    ],
+    "note": "move: each thread owns the data it uses",
+    "tone": "teal"
+   },
+   "program": "use std::thread;\n\nfn main() {\n    let handles: Vec<_> = (0..4)\n        .map(|i| thread::spawn(move || i * i))\n        .collect();\n    let results: Vec<i32> = handles\n        .into_iter()\n        .map(|h| h.join().unwrap())\n        .collect();\n    println!(\"{results:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "thread spawn runs a closure on a brand new OS thread and hands you a handle. join waits for it and gives back the result."
+    },
+    {
+     "c": "Notice the move. A spawned thread might outlive the function that started it, so it has to own everything it touches."
+    }
+   ]
+  },
+  {
+   "id": "spawn-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let rows = vec![1, 2, 3];",
+     "let h = thread::spawn(|| rows.len());"
+    ],
+    "error": "error[E0373]: closure may outlive the current function",
+    "detail": "it borrows `rows`: add move, or use thread::scope"
+   },
+   "program": "use std::thread;\n\nfn main() {\n    let rows = vec![1, 2, 3];\n    let h = thread::spawn(|| rows.len());\n    println!(\"{}\", h.join().unwrap());\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Forget it, and you'll see error E0373: closure may outlive the current function.",
+     "s": "Forget it, and you'll see error E, zero, three, seven, three: closure may outlive the current function."
+    },
+    {
+     "c": "The thread borrows rows, but main could finish and free rows first. So Rust says no, before it ever runs."
+    }
+   ]
+  },
+  {
+   "id": "scope",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let (left, right) = data.split_at(3);",
+     "let total = thread::scope(|s| {",
+     "    let a = s.spawn(|| left.iter().sum::<i32>());",
+     "    let b = s.spawn(|| right.iter().sum::<i32>());",
+     "    a.join().unwrap() + b.join().unwrap()",
+     "});"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Scoped threads may borrow: they all finish before the scope ends",
+    "tone": "good"
+   },
+   "program": "use std::thread;\n\nfn main() {\n    let data = vec![1, 2, 3, 4, 5, 6];\n    let (left, right) = data.split_at(3);\n    let total = thread::scope(|s| {\n        let a = s.spawn(|| left.iter().sum::<i32>());\n        let b = s.spawn(|| right.iter().sum::<i32>());\n        a.join().unwrap() + b.join().unwrap()\n    });\n    println!(\"{total}\");\n}\n",
+   "sentences": [
+    {
+     "c": "But for splitting up a dataset, there's something nicer: scoped threads."
+    },
+    {
+     "c": "Every thread inside the scope must finish before it ends, so they're allowed to borrow. No copying, no Arc, just slices."
+    }
+   ]
+  },
+  {
+   "id": "channel-flow",
+   "kind": "flow",
+   "data": {
+    "heading": "Share by sending",
+    "steps": [
+     "Split the file into chunks",
+     "Each worker parses its chunk",
+     "Send a partial result on tx",
+     "Main receives on rx",
+     "Combine into one summary"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Now, how do workers report back? Channels. Each worker gets a clone of the sender, tx, and main keeps the receiver, rx."
+    },
+    {
+     "c": "Sending moves the value, so once it's sent, the worker can't touch it. Ownership travels with the message."
+    },
+    {
+     "c": "This map, then reduce shape is exactly what Spark and Polars do under the hood."
+    }
+   ]
+  },
+  {
+   "id": "mutex",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let counter = Arc::new(Mutex::new(0));",
+     "for _ in 0..8 {",
+     "    let c = Arc::clone(&counter);",
+     "    hs.push(thread::spawn(move || {",
+     "        *c.lock().unwrap() += 1;",
+     "    }));",
+     "}"
+    ],
+    "highlight": [
+     0,
+     4
+    ],
+    "note": "Arc shares it across threads, Mutex lets one in at a time",
+    "tone": "violet"
+   },
+   "program": "use std::sync::{Arc, Mutex};\nuse std::thread;\n\nfn main() {\n    let counter = Arc::new(Mutex::new(0));\n    let mut hs = Vec::new();\n    for _ in 0..8 {\n        let c = Arc::clone(&counter);\n        hs.push(thread::spawn(move || {\n            *c.lock().unwrap() += 1;\n        }));\n    }\n    for h in hs {\n        h.join().unwrap();\n    }\n    println!(\"{}\", *counter.lock().unwrap());\n}\n",
+   "sentences": [
+    {
+     "c": "And when threads really must share one value? Arc of Mutex.",
+     "s": "And when threads really must share one value? Arc of mutex."
+    },
+    {
+     "c": "Arc is the thread-safe Rc. Mutex makes sure only one thread at a time gets in, and the lock opens again when the guard is dropped.",
+     "s": "Arc is the thread-safe R-C. Mutex makes sure only one thread at a time gets in, and the lock opens again when the guard is dropped."
+    }
+   ]
+  },
+  {
+   "id": "send-sync",
+   "kind": "bullets",
+   "data": {
+    "heading": "Send and Sync",
+    "items": [
+     "Send: safe to move to another thread",
+     "Sync: safe to share by reference between threads",
+     "Rc is neither, so sending it will not compile",
+     "Arc and Mutex are both"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "What stops you using plain Rc across threads? Two marker traits, Send and Sync.",
+     "s": "What stops you using plain R-C across threads? Two marker traits, Send and Sync."
+    },
+    {
+     "c": "Rc isn't Send, so trying it is error E0277 at compile time. That's fearless concurrency: data races simply don't compile.",
+     "s": "R-C isn't Send, so trying it is error E, zero, two, seven, seven at compile time. That's fearless concurrency: data races simply don't compile."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "spawn plus move, or thread::scope to borrow",
+     "Channels move results back to one receiver",
+     "Arc<Mutex<T>> when threads must share a value"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap time. Spawn with move, or use a scope when you want to borrow."
+    },
+    {
+     "c": "Channels carry results home, and Arc of Mutex is there when sharing can't be avoided.",
+     "s": "Channels carry results home, and Arc of mutex is there when sharing can't be avoided."
+    },
+    {
+     "c": "Now try the parallel sum exercise. Watch all your cores light up!"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,214 @@
+{
+ "name": "m16-l1",
+ "lesson": "m16-l1",
+ "title": "Polars and the Arrow ecosystem",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Polars and the Arrow ecosystem",
+    "subtitle": "Why the Python data world is quietly turning into Rust",
+    "tag": "Module 16 · Rust for data"
+   },
+   "sentences": [
+    {
+     "c": "Hey! This lesson connects everything you've learned to the tools you use every day as a data scientist."
+    },
+    {
+     "c": "Because a surprising number of them are Rust underneath."
+    }
+   ]
+  },
+  {
+   "id": "tools",
+   "kind": "bullets",
+   "data": {
+    "heading": "Rust inside your Python stack",
+    "items": [
+     "Polars: DataFrames, often many times faster than pandas",
+     "Arrow and DataFusion: columnar memory and SQL",
+     "Ruff and uv: Python linting and packaging",
+     "pydantic-core, tokenizers, orjson, delta-rs"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Polars, Ruff, uv, pydantic, Hugging Face tokenizers. All Rust cores with a friendly Python wrapper."
+    },
+    {
+     "c": "Same pattern every time: Rust does the heavy lifting on every core, Python stays the nice interface. Knowing both sides is a real career edge."
+    }
+   ]
+  },
+  {
+   "id": "columnar",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Row layout",
+     "lines": [
+      "[RJ1, Type 1, 1200]",
+      "[RJ1, Type 3,  340]",
+      "[R1H, Type 1,  980]",
+      "",
+      "sum attendances:",
+      "hop over every other field"
+     ]
+    },
+    "right": {
+     "label": "Columnar (Arrow)",
+     "lines": [
+      "org:  [RJ1, RJ1, R1H]",
+      "type: [Type 1, Type 3, Type 1]",
+      "att:  [1200, 340, 980]",
+      "",
+      "sum attendances:",
+      "one straight run of memory"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Reason one Polars is fast: it's columnar. Each column is one long array in memory, in the Apache Arrow format."
+    },
+    {
+     "c": "To sum a column, the CPU just streams straight through it. Caches love that, and so do SIMD instructions that add many numbers at once.",
+     "s": "To sum a column, the CPU just streams straight through it. Caches love that, and so do SIMD instructions that add many numbers at once."
+    }
+   ]
+  },
+  {
+   "id": "lazy-plan",
+   "kind": "flow",
+   "data": {
+    "heading": "A lazy query plan",
+    "steps": [
+     "scan_csv: nothing read yet",
+     "filter: pushed into the scan",
+     "group_by + agg",
+     "sort by total",
+     "collect: optimise, then run"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Reason two: it's lazy, just like Rust iterators. You describe the whole query first."
+    },
+    {
+     "c": "Polars then optimises the plan. Filters get pushed down into the file read, and only the columns you use are loaded."
+    },
+    {
+     "c": "Reason three: it runs on all your cores, with no GIL in the way. Nothing happens until collect."
+    }
+   ]
+  },
+  {
+   "id": "rust-polars",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let out = LazyCsvReader::new(PlRefPath::new(path))",
+     "    .with_has_header(true)",
+     "    .finish()?",
+     "    .filter(col(\"type\").eq(lit(\"Type 1\")))",
+     "    .group_by([col(\"org_code\")])",
+     "    .agg([col(\"attendances\").sum().alias(\"total\")])",
+     "    .collect()?;"
+    ],
+    "highlight": [
+     3
+    ],
+    "note": "Same verbs as Python Polars: the Python package wraps this crate",
+    "tone": "teal"
+   },
+   "sentences": [
+    {
+     "c": "Here's the Rust version. If you know Python Polars, you can read this already: filter, group_by, agg, collect.",
+     "s": "Here's the Rust version. If you know Python Polars, you can read this already: filter, group-by, ag, collect."
+    },
+    {
+     "c": "col and lit build expressions, and every step that can fail returns a Result, so the question mark passes errors up."
+    }
+   ]
+  },
+  {
+   "id": "mini-engine",
+   "kind": "code",
+   "data": {
+    "file": "mini.rs",
+    "lines": [
+     "let mask: Vec<bool> = (0..n)",
+     "    .map(|i| preds.iter().all(|p| p.keep(&t, i)))",
+     "    .collect();",
+     "for ((org, att), keep) in",
+     "    t.org.iter().zip(&t.att).zip(&mask) {",
+     "    if *keep { *totals.entry(org).or_default() += att; }",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Build one row mask, then aggregate in a single pass",
+    "tone": "violet"
+   },
+   "program": "use std::collections::BTreeMap;\n\nstruct Table { org: Vec<&'static str>, att: Vec<u32> }\n\nstruct AtLeast(u32);\nimpl AtLeast {\n    fn keep(&self, t: &Table, i: usize) -> bool { t.att[i] >= self.0 }\n}\n\nfn main() {\n    let t = Table { org: vec![\"RJ1\", \"R1H\", \"RJ1\", \"R1H\"], att: vec![1200, 15, 1100, 980] };\n    let preds = vec![AtLeast(100)];\n    let n = t.org.len();\n    let mut totals: BTreeMap<&str, u32> = BTreeMap::new();\n    let mask: Vec<bool> = (0..n)\n        .map(|i| preds.iter().all(|p| p.keep(&t, i)))\n        .collect();\n    for ((org, att), keep) in\n        t.org.iter().zip(&t.att).zip(&mask) {\n        if *keep { *totals.entry(org).or_default() += att; }\n    }\n    println!(\"{totals:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "And to really understand it, the lesson builds a tiny lazy engine with no crates at all."
+    },
+    {
+     "c": "Columns are plain vectors. Filters are only recorded. Then collect builds one mask of rows to keep and sums everything in a single pass."
+    }
+   ]
+  },
+  {
+   "id": "sum-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let attendances: Vec<u32> = vec![1200, 980];",
+     "let total: f64 = attendances.iter().sum();"
+    ],
+    "error": "error[E0277]: a value of type `f64` cannot be made by",
+    "detail": "summing an iterator over elements of type `&u32`"
+   },
+   "program": "fn main() {\n    let attendances: Vec<u32> = vec![1200, 980];\n    let total: f64 = attendances.iter().sum();\n    println!(\"{total}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Coming from pandas, this one bites: summing an integer column straight into a float. Error E0277.",
+     "s": "Coming from pandas, this one bites: summing an integer column straight into a float. Error E, zero, two, seven, seven."
+    },
+    {
+     "c": "Rust never converts number types behind your back. Map each value with as f64 first, then sum.",
+     "s": "Rust never converts number types behind your back. Map each value with as f sixty-four first, then sum."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Columnar Arrow memory: scans fly through one column",
+     "Lazy plans: filters and columns pushed into the read",
+     "Python for exploring, Rust for proven bottlenecks"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap! Polars is fast because it's columnar, lazy, and parallel."
+    },
+    {
+     "c": "Use Python to explore and train, and reach for Rust when a step is a proven bottleneck or needs to run as a fast service."
+    },
+    {
+     "c": "Now build the core of a group-by yourself in the exercise below. You'll see it's not magic!"
+    }
+   ]
+  }
+ ]
+}

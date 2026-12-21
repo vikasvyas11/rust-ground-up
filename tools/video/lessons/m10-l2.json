@@ -1,0 +1,262 @@
+{
+ "name": "m10-l2",
+ "lesson": "m10-l2",
+ "title": "Tests, Debug and Display",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Tests, Debug and Display",
+    "subtitle": "Prove your code works, and make it print nicely",
+    "tag": "Module 10 · Testing"
+   },
+   "sentences": [
+    {
+     "c": "Welcome back! Two everyday skills today: writing tests, and printing your own types."
+    }
+   ]
+  },
+  {
+   "id": "unit-test",
+   "kind": "code",
+   "data": {
+    "file": "lib.rs",
+    "lines": [
+     "pub fn add(a: i32, b: i32) -> i32 { a + b }",
+     "",
+     "#[cfg(test)]",
+     "mod tests {",
+     "    use super::*;",
+     "    #[test]",
+     "    fn adds_two_numbers() {",
+     "        assert_eq!(add(2, 2), 4);",
+     "    }"
+    ],
+    "highlight": [
+     2,
+     5
+    ],
+    "note": "Tests live right next to the code they check",
+    "tone": "good"
+   },
+   "program": "pub fn add(a: i32, b: i32) -> i32 { a + b }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn adds_two_numbers() {\n        assert_eq!(add(2, 2), 4);\n    }\n}\n\nfn main() {\n    println!(\"{}\", add(2, 2));\n}\n",
+   "sentences": [
+    {
+     "c": "In Rust, unit tests usually live in the same file as the code. Right underneath it."
+    },
+    {
+     "c": "The hash test attribute marks a test, and cfg test means: only compile this when testing.",
+     "s": "The hash, test, attribute marks a test, and c-f-g test means: only compile this when testing."
+    },
+    {
+     "c": "A test passes if it doesn't panic. assert_eq! panics with both values when they differ.",
+     "s": "A test passes if it doesn't panic. Assert-equal panics with both values when they differ."
+    }
+   ]
+  },
+  {
+   "id": "run",
+   "kind": "output",
+   "data": {
+    "command": "cargo test",
+    "lines": [
+     "running 2 tests",
+     "test tests::adds_two_numbers ... ok",
+     "test tests::parses_header ... ok",
+     "",
+     "test result: ok. 2 passed; 0 failed"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Then you just run cargo test. Every test runs, in parallel, and you get a tidy report."
+    },
+    {
+     "c": "Want only some of them? cargo test parse runs the tests with parse in their name."
+    }
+   ]
+  },
+  {
+   "id": "pytest",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "pytest",
+     "lines": [
+      "# tests/test_math.py",
+      "def test_adds():",
+      "    assert add(2, 2) == 4",
+      "",
+      "pytest -k adds",
+      "pytest -s"
+     ]
+    },
+    "right": {
+     "label": "cargo test",
+     "lines": [
+      "#[test]",
+      "fn adds() {",
+      "    assert_eq!(add(2, 2), 4);",
+      "}",
+      "cargo test adds",
+      "cargo test -- --nocapture"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Used pytest? You already know most of this."
+    },
+    {
+     "c": "pytest finds tests by their names. Rust finds them by the attribute, so the name is up to you.",
+     "s": "Pie-test finds tests by their names. Rust finds them by the attribute, so the name is up to you."
+    },
+    {
+     "c": "And because the tests module sits inside your file, it can even test private helpers."
+    }
+   ]
+  },
+  {
+   "id": "kinds",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three kinds of test",
+    "items": [
+     "Unit tests: next to the code, see private items",
+     "Integration tests: tests/ folder, public API only",
+     "Doc tests: examples in /// comments are run"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "There are three kinds of test, and real projects use all three."
+    },
+    {
+     "c": "Integration tests sit in a tests folder and use your crate like a stranger would."
+    },
+    {
+     "c": "And doc tests run the examples in your documentation, so your docs can't quietly go stale."
+    }
+   ]
+  },
+  {
+   "id": "debug",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "#[derive(Debug, PartialEq)]",
+     "struct Run { id: u32, loss: f64 }",
+     "",
+     "let run = Run { id: 7, loss: 0.23 };",
+     "println!(\"{:?}\", run);   // Run { id: 7, loss: 0.23 }",
+     "println!(\"{:#?}\", run);  // pretty, over lines"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Debug is for developers, like Python's __repr__",
+    "tone": "teal"
+   },
+   "program": "#[derive(Debug, PartialEq)]\nstruct Run { id: u32, loss: f64 }\n\nfn main() {\n    let run = Run { id: 7, loss: 0.23 };\n    println!(\"{:?}\", run);\n    println!(\"{:#?}\", run);\n    assert_eq!(run, Run { id: 7, loss: 0.23 });\n}\n",
+   "sentences": [
+    {
+     "c": "Now printing. Curly braces with a question mark use the Debug trait. That's your developer view, like Python's repr."
+    },
+    {
+     "c": "You almost never write it by hand. You just derive it, and Rust prints every field."
+    }
+   ]
+  },
+  {
+   "id": "display",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "impl fmt::Display for Elapsed {",
+     "    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {",
+     "        if self.ms < 1_000 {",
+     "            write!(f, \"{} ms\", self.ms)",
+     "        } else {",
+     "            write!(f, \"{:.1} s\", self.ms as f64 / 1000.0)",
+     "        }",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     3,
+     5
+    ],
+    "note": "Display is for users, like __str__: 250 ms, 1.5 s",
+    "tone": "good"
+   },
+   "program": "use std::fmt;\n\nstruct Elapsed { ms: u64 }\n\nimpl fmt::Display for Elapsed {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        if self.ms < 1_000 {\n            write!(f, \"{} ms\", self.ms)\n        } else {\n            write!(f, \"{:.1} s\", self.ms as f64 / 1000.0)\n        }\n    }\n}\n\nfn main() {\n    println!(\"{}\", Elapsed { ms: 250 });\n    println!(\"{}\", Elapsed { ms: 1_500 });\n    assert_eq!(Elapsed { ms: 1_500 }.to_string(), \"1.5 s\");\n}\n",
+   "sentences": [
+    {
+     "c": "Plain curly braces use Display, the user-facing version, like Python's str."
+    },
+    {
+     "c": "This one you write yourself, because only you know how a duration should read: 250 milliseconds, or 1.5 seconds.",
+     "s": "This one you write yourself, because only you know how a duration should read: two hundred and fifty milliseconds, or one point five seconds."
+    },
+    {
+     "c": "And the bonus: once you have Display, to_string comes for free.",
+     "s": "And the bonus: once you have Display, to-string comes for free."
+    }
+   ]
+  },
+  {
+   "id": "error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "struct Point { x: f64, y: f64 }",
+     "",
+     "let p = Point { x: 1.0, y: 2.0 };",
+     "println!(\"{}\", p);"
+    ],
+    "error": "error[E0277]: `Point` doesn't implement `Display`",
+    "detail": "fix: use {:?} with #[derive(Debug)], or write Display"
+   },
+   "program": "struct Point { x: f64, y: f64 }\n\nfn main() {\n    let p = Point { x: 1.0, y: 2.0 };\n    println!(\"{}\", p);\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Here's the classic mistake: printing your own struct with plain braces."
+    },
+    {
+     "c": "Error E0277: Point doesn't implement Display. Rust won't guess how your type should look.",
+     "s": "Error E, zero, two, seven, seven: Point doesn't implement Display. Rust won't guess how your type should look."
+    },
+    {
+     "c": "Use the question mark with a derived Debug while you're developing, or write Display yourself."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "#[test] functions pass unless they panic",
+     "Derive Debug, write Display",
+     "Unit, integration and doc tests: all via cargo test"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "To sum up: a test passes unless it panics, and cargo test runs them all."
+    },
+    {
+     "c": "Derive Debug for yourself, write Display for your users."
+    },
+    {
+     "c": "Next up, the money exercise. Watch out for negative amounts!"
+    }
+   ]
+  }
+ ]
+}

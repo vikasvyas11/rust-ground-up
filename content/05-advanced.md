@@ -23,7 +23,9 @@ let square = |x| x * x;              // types usually inferred
 println!("{}", add_one(square(3)));  // 10
 ```
 
-`|args| body` is a **closure**. Unlike a normal `fn`, a closure can use variables from where it was created:
+`|args| body` is a **closure**: a small function you can write inline, store in a variable and pass around like any other value. The bars hold the parameters (where Python's `lambda` puts them before a colon), and the body is one expression or a whole `{ ... }` block. Types are usually inferred from the first call, so after `square(3)` the compiler has decided that `square` takes and returns an `i32`; calling it with `2.5` later would be a type error.
+
+The real difference from a normal `fn` is that a closure can use variables from the place where it was created. We say it **captures its environment**:
 
 ```rust
 let threshold = 37.5;
@@ -32,9 +34,11 @@ let readings = vec![36.6, 38.1, 37.0];
 let fevers: Vec<f64> = readings.into_iter().filter(|&t| is_fever(t)).collect();
 ```
 
+A plain `fn is_fever(t: f64)` could not see `threshold`; you would have to pass it in on every call. That is why closures are everywhere in Rust: sort keys (`v.sort_by_key(|p| p.age)`), iterator steps (`map`, `filter`), callbacks, retry policies and thread bodies.
+
 ## Three ways to capture: Fn, FnMut, FnOnce
 
-The compiler picks the least powerful one that works:
+How a closure captures a variable depends on what its body does with it. The compiler picks the least powerful option that works, and the result decides which of three traits the closure implements:
 
 | Trait | Captures by | Can be called |
 |---|---|---|
@@ -48,7 +52,9 @@ let mut tick = || count += 1;   // FnMut
 tick(); tick();
 ```
 
-`move` forces a closure to take ownership of what it uses. You need it when the closure outlives the current function, for example when it runs on another thread.
+Notice that `tick` itself must be declared `mut`: calling it changes something it holds. While `tick` is alive it has the mutable borrow of `count`, so you can only read `count` again after the last call. The three traits nest: every `Fn` closure can also be used where an `FnMut` or `FnOnce` is wanted, but not the other way round. Since the 2021 edition a closure captures only the fields it actually uses (`|| p.age` borrows `p.age`, not the whole `p`), which avoids many surprising borrow errors.
+
+`move` forces a closure to take ownership of what it uses, even if the body only reads it. You need it when the closure outlives the current function, for example when it runs on another thread or is returned to the caller. Copy values such as numbers are copied in; a `String` or `Vec` moves in and can no longer be used outside. Note that `move` changes how values are captured, not which trait is implemented: a `move` closure that only reads is still `Fn`.
 
 ## Taking and returning closures
 
@@ -62,6 +68,100 @@ fn make_multiplier(k: i32) -> impl Fn(i32) -> i32 {
 let triple = make_multiplier(3);
 apply_twice(triple, 2); // 18
 ```
+
+Every closure has its own unique type that you cannot write down, so functions talk about closures through the traits. In argument position, `f: F` with `F: Fn(i32) -> i32` (or the shorter `f: impl Fn(i32) -> i32`) means "any closure with this shape"; the compiler makes a specialised copy for each closure you pass, so the call is as fast as calling a normal function. In return position, `impl Fn(i32) -> i32` means "some closure of this shape, chosen by me". Ask for the weakest trait you can: take `FnMut` if you will call it many times and do not mind it changing its state, `FnOnce` if you call it only once.
+
+When you need to store *different* closures together, say a list of feature transforms, their types differ, so you put each one behind a pointer: `Vec<Box<dyn Fn(f64) -> f64>>`. That costs one heap allocation and an indirect call, which is negligible next to real work.
+
+### In real code
+
+A typical preprocessing step in an ML pipeline: fit statistics on training data once, then apply the same transforms to new rows later. Each transform is a closure that carries its own fitted numbers.
+
+```rust,check
+// Fit simple transforms on training data, then apply them to new rows.
+struct Stats {
+    min: f64,
+    max: f64,
+    mean: f64,
+}
+
+fn fit(col: &[f64]) -> Stats {
+    let min = col.iter().copied().fold(f64::INFINITY, f64::min);
+    let max = col.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let mean = col.iter().sum::<f64>() / col.len() as f64;
+    Stats { min, max, mean }
+}
+
+// Each transform is a closure that has captured its own fitted numbers.
+fn min_max(s: &Stats) -> Box<dyn Fn(f64) -> f64> {
+    let (lo, span) = (s.min, s.max - s.min);
+    Box::new(move |x| (x - lo) / span)
+}
+
+fn centre(s: &Stats) -> Box<dyn Fn(f64) -> f64> {
+    let mean = s.mean;
+    Box::new(move |x| x - mean)
+}
+
+fn apply_all(rows: &[f64], steps: &[(&str, Box<dyn Fn(f64) -> f64>)]) {
+    for (name, f) in steps {
+        let out: Vec<String> = rows.iter().map(|&x| format!("{:.2}", f(x))).collect();
+        println!("{name:>8}: {}", out.join(", "));
+    }
+}
+
+fn main() {
+    let train_age = [23.0, 35.0, 47.0, 59.0, 71.0];
+    let stats = fit(&train_age);
+
+    let steps: Vec<(&str, Box<dyn Fn(f64) -> f64>)> = vec![
+        ("min-max", min_max(&stats)),
+        ("centred", centre(&stats)),
+        ("decade", Box::new(|x| (x / 10.0).floor())),
+    ];
+
+    // New patients arrive after training: same transforms, no refitting.
+    let new_ages = [30.0, 64.0, 80.0];
+    apply_all(&new_ages, &steps);
+
+    // FnMut: a closure that keeps a running count of out-of-range values.
+    let mut out_of_range = 0;
+    let mut check = |x: f64| {
+        if x < stats.min || x > stats.max {
+            out_of_range += 1;
+        }
+    };
+    new_ages.iter().for_each(|&x| check(x));
+    println!("{out_of_range} of {} new values fall outside the training range", new_ages.len());
+}
+```
+
+`min_max` and `centre` return boxed `move` closures, so each one owns copies of the numbers it was fitted with and stays valid after `stats` is gone; that is the same idea as a fitted scikit-learn scaler. Because the three closures have different types, the list stores them as `Box<dyn Fn(f64) -> f64>`. The last part shows an `FnMut` closure that changes a captured counter, which is why both `out_of_range` and `check` are declared `mut`.
+
+### Common mistakes
+
+**Calling an `FnMut` closure that is not `mut`.** A closure that changes captured state mutates itself when called, so its variable must be `mut`:
+
+```rust,check-fail
+fn main() {
+    let mut count = 0;
+    let tick = || count += 1; // E0596: cannot borrow `tick` as mutable
+    tick();
+    println!("{count}");
+}
+```
+
+Fix: `let mut tick = || count += 1;`.
+
+**Returning a closure that borrows a local.** Writing `fn make_multiplier(k: i32) -> impl Fn(i32) -> i32 { |x| x * k }` fails with E0373 ("closure may outlive the current function, but it borrows `k`"): `k` dies when the function returns. Fix: add `move` so the closure owns its copy of `k`.
+
+**Calling an `FnOnce` closure twice.** A closure that gives away something it captured, such as `move || name` returning a `String`, can only run once; a second call is E0382 ("use of moved value"). Return a clone (`move || name.clone()`) or restructure so it is only called once.
+
+### Go deeper
+
+- [The Rust Programming Language, 13.1 Closures](https://doc.rust-lang.org/book/ch13-01-closures.html): capturing, type inference and the three Fn traits.
+- [The Rust Programming Language, 16.1 Using move closures with threads](https://doc.rust-lang.org/book/ch16-01-threads.html): why threads need `move`.
+- [std::ops::FnMut](https://doc.rust-lang.org/std/ops/trait.FnMut.html): how `Fn`, `FnMut` and `FnOnce` relate, and which bound to ask for.
 @python
 > 🐍 Closures are Python lambdas that can contain whole blocks, and `make_multiplier` is the same closure pattern as in Python. The capture traits are new: Python closures always capture by reference.
 @quiz
@@ -163,13 +263,17 @@ let tall_m: Vec<f64> = heights_cm
 // [1.755, 1.81, 1.903]
 ```
 
-Adapters like `map` and `filter` are **lazy**: nothing happens until a **consumer** (`collect`, `sum`, `count`, `for`) pulls items through. The compiler fuses the chain into one tight loop with no temporary arrays, as fast as a hand-written `for` loop.
+An **iterator** is anything that can hand you the next item, one at a time, until it runs out. Under the hood every iterator has a single method, `next()`, which returns `Some(item)` or `None` at the end. Everything else is built on top of that.
+
+Adapters like `map` and `filter` are **lazy**: calling them only wraps the iterator in another iterator and returns immediately. Nothing happens until a **consumer** (`collect`, `sum`, `count`, `max`, a `for` loop) starts asking for items; then each item flows through the whole chain before the next one is pulled. The compiler fuses the chain into one tight loop with no temporary arrays in between, so it runs as fast as a hand-written `for` loop, and often faster, because there are no bounds checks on indexes. If you build a chain and forget the consumer, the compiler warns you that "iterators are lazy and do nothing unless consumed".
 
 ## Three ways to start
 
-- `v.iter()` yields `&T` (borrow).
-- `v.iter_mut()` yields `&mut T` (change in place).
-- `v.into_iter()` yields `T` (consumes the collection).
+- `v.iter()` yields `&T`: borrow each item, `v` is still usable afterwards.
+- `v.iter_mut()` yields `&mut T`: change items in place, e.g. `for x in v.iter_mut() { *x += 1.0; }`.
+- `v.into_iter()` yields `T`: take ownership of the items; `v` is used up.
+
+A `for` loop calls these for you: `for x in &v` is `v.iter()`, `for x in &mut v` is `v.iter_mut()`, and `for x in v` is `v.into_iter()`. Ranges (`0..n`), `s.chars()`, `s.lines()`, `s.split(',')` and a `HashMap`'s `.keys()` and `.values()` are iterators too, so the same toolkit works on all of them.
 
 ## The toolkit
 
@@ -188,6 +292,8 @@ v.windows(3);                                 // sliding windows (on slices)
 v.chunks(2);                                  // fixed-size batches
 ```
 
+A few more that earn their place in data code: `filter_map` (transform and drop failures in one step, perfect for parsing), `flat_map` (each item becomes several), `take_while` and `skip_while`, `step_by(n)` (every nth item), `rev()`, `copied()` (turn `&i32` into `i32`), and `max_by(|a, b| a.total_cmp(b))` for floats, which have no plain `max` because `NaN` breaks ordering. `min`, `max` and `position` return an `Option`, because an empty input has no answer.
+
 Collecting into other types:
 
 ```rust
@@ -197,9 +303,98 @@ let joined: String = words.iter().map(|w| w.to_uppercase()).collect::<Vec<_>>().
 let parsed: Result<Vec<i32>, _> = ["1", "2", "x"].iter().map(|s| s.parse::<i32>()).collect(); // Err: stops at "x"
 ```
 
-That last line is a favourite: collecting an iterator of `Result`s into a `Result<Vec<_>>` gives the first error, or all the values.
+`collect` can build almost any collection: a `Vec`, `HashSet`, `HashMap` (from `(key, value)` pairs), `String` or `BTreeMap`. It needs to know which one you want, from a type on the variable or the "turbofish" `collect::<Vec<_>>()`. That last line is a favourite: collecting an iterator of `Result`s into a `Result<Vec<_>>` gives the first error, or all the values. The same works with `Option`.
 
 > 💡 The `|&&x|` patterns appear because `iter()` gives `&i32` and `filter` passes a reference to that. If the ampersands confuse you, write `|x| **x > 2` or use `.copied()` first: `v.iter().copied().filter(|x| x % 2 == 0)`.
+
+You can make your own types iterable too: implement the `Iterator` trait (one `type Item` and one `fn next(&mut self) -> Option<Self::Item>`) and every adapter above works on it for free.
+
+### In real code
+
+Cleaning and summarising a raw sensor export: skip the header, drop broken rows, group by station and look at hour-on-hour changes. This is the kind of job you would do in pandas with `dropna`, `groupby` and `diff`.
+
+```rust,check
+use std::collections::BTreeMap;
+
+// Raw sensor export: station, hour, PM2.5 in µg/m³. Some rows are broken.
+const RAW: &str = "\
+station,hour,pm25
+LDN-01,0,12.5
+LDN-01,1,14.0
+MAN-02,0,30.1
+LDN-01,2,n/a
+MAN-02,1,28.4
+BHM-03,0,9.8
+MAN-02,2,41.7
+BHM-03,1,
+BHM-03,2,11.2";
+
+fn parse(line: &str) -> Option<(&str, u32, f64)> {
+    let mut parts = line.split(',');
+    let station = parts.next()?;
+    let hour = parts.next()?.parse().ok()?;
+    let pm25 = parts.next()?.parse().ok()?;
+    Some((station, hour, pm25))
+}
+
+fn main() {
+    let lines: Vec<&str> = RAW.lines().skip(1).collect(); // skip the header
+    let rows: Vec<(&str, u32, f64)> = lines.iter().filter_map(|l| parse(l)).collect();
+    println!("kept {} of {} rows", rows.len(), lines.len());
+
+    // Group by station: (sum, count, max), in one pass with fold.
+    let by_station = rows.iter().fold(BTreeMap::new(), |mut acc, &(st, _, v)| {
+        let e = acc.entry(st).or_insert((0.0, 0, f64::MIN));
+        e.0 += v;
+        e.1 += 1;
+        e.2 = e.2.max(v);
+        acc
+    });
+
+    let mut summary: Vec<(&str, f64, f64)> = by_station
+        .into_iter()
+        .map(|(st, (sum, n, max))| (st, sum / n as f64, max))
+        .collect();
+    summary.sort_by(|a, b| b.1.total_cmp(&a.1)); // worst air first
+
+    for (st, mean, max) in &summary {
+        println!("{st}: mean {mean:.1}, max {max:.1}");
+    }
+
+    // Hour-on-hour change for one station, using windows over its values.
+    let man: Vec<f64> = rows.iter().filter(|r| r.0 == "MAN-02").map(|r| r.2).collect();
+    let jumps: Vec<String> = man.windows(2).map(|w| format!("{:+.1}", w[1] - w[0])).collect();
+    println!("MAN-02 changes: {}", jumps.join(" "));
+    let alert = rows.iter().any(|&(_, _, v)| v > 35.0);
+    println!("any reading above 35? {alert}");
+}
+```
+
+`parse` uses `?` on `Option` so any missing or non-numeric field makes it return `None`, and `filter_map` quietly drops those rows (a real tool would also count or log them). `fold` builds the per-station `(sum, count, max)` in one pass, and the `BTreeMap` keeps keys sorted so the output is stable. `sort_by` with `total_cmp` sorts floats safely, and `windows(2)` gives each pair of neighbours, the Rust spelling of `diff()`.
+
+### Common mistakes
+
+**`collect` without a target type.** `collect` can build many collections, so it must be told which:
+
+```rust,check-fail
+fn main() {
+    let v = vec![1, 2, 3];
+    let doubled = v.iter().map(|x| x * 2).collect(); // E0283: type annotations needed
+    println!("{:?}", doubled);
+}
+```
+
+Fix: `let doubled: Vec<i32> = ...` or `.collect::<Vec<_>>()`.
+
+**Comparing a reference with a number.** `v.iter().filter(|x| x > 2)` fails with E0308 (mismatched types), because `x` is a `&&i32` there. Write `|&&x| x > 2`, `|x| **x > 2`, or add `.copied()` before `filter`.
+
+**Using a collection after `into_iter`.** `for r in rows { ... }` moves `rows` into the loop; touching `rows.len()` afterwards is E0382 ("borrow of moved value"). Loop over `&rows` if you still need it.
+
+### Go deeper
+
+- [The Rust Programming Language, 13.2 Processing a series of items with iterators](https://doc.rust-lang.org/book/ch13-02-iterators.html): the `Iterator` trait, consuming and producing adapters.
+- [The Rust Programming Language, 13.4 Performance in loops vs. iterators](https://doc.rust-lang.org/book/ch13-04-performance.html): why iterator chains are a zero-cost abstraction.
+- [std::iter::Iterator](https://doc.rust-lang.org/std/iter/trait.Iterator.html): the full list of adapters and consumers, each with an example.
 @python
 > 🐍 Iterator chains are generator expressions and itertools, or a pandas method chain, compiled to a single loop. `.collect()` is like `list(...)`, and `.sum()` is `sum(...)`.
 @quiz
@@ -334,6 +529,8 @@ let b = Box::new(5);       // the 5 lives on the heap
 println!("{}", *b + 1);    // 6
 ```
 
+A **smart pointer** is a value that owns some data somewhere else and acts like a reference to it. `Box<T>` is the simplest: it puts one value on the heap and keeps a pointer to it on the stack. Ownership works exactly as for any other value: one owner, and when the box goes out of scope the heap memory is freed. You can use a `Box<T>` almost as if it were the `T` (`*b` reads the value, and methods are found automatically), so there is very little ceremony.
+
 You need `Box` for **recursive types**, whose size would otherwise be infinite:
 
 ```rust
@@ -352,7 +549,9 @@ fn eval(e: &Expr) -> f64 {
 }
 ```
 
-and for trait objects (`Box<dyn Trait>`, module 11).
+Rust must know the size of every type at compile time. An `Expr` that held an `Expr` directly would contain itself forever. A `Box<Expr>` is always one pointer wide, whatever it points to, so the nesting stops. The same trick gives you trees: parsed formulas, JSON values, decision trees, abstract syntax trees.
+
+Box is also used for trait objects (`Box<dyn Trait>`, module 11), where you store values of different types behind one interface, and occasionally to move a very large value off the stack.
 
 ## Rc<T>: several owners
 
@@ -365,7 +564,9 @@ let a = Rc::clone(&shared);   // cheap: only bumps the count
 println!("{}", Rc::strong_count(&shared)); // 2
 ```
 
-`Rc` only gives shared (read-only) access, and only works within one thread. The thread-safe version is `Arc`.
+Writing `Rc::clone(&shared)` instead of `shared.clone()` is a convention: it tells the reader "this only adds an owner", not "this copies the data". `Rc` only gives shared (read-only) access, and only works within one thread, because its counter is a plain integer. The thread-safe version is `Arc` ("atomically reference counted"), which you will meet in the next lesson.
+
+If two `Rc` values point at each other, neither count ever reaches zero and the memory leaks. Back-pointers (a child pointing to its parent) use `Weak<T>`, a non-owning pointer made with `Rc::downgrade`, which you turn back into an `Rc` with `upgrade()` when you need it.
 
 ## RefCell<T>: borrow rules checked while running
 
@@ -378,7 +579,114 @@ log.borrow_mut().push("started");
 println!("{}", log.borrow().len());
 ```
 
-`Rc<RefCell<T>>` is a common pattern for shared, changeable data in single-threaded code. Reach for it only after simpler ownership has failed: it moves error detection from compile time to run time.
+`borrow()` hands out a read guard and `borrow_mut()` a write guard; the borrow lasts until the guard is dropped, usually at the end of the statement or the block. `try_borrow_mut()` returns a `Result` instead of panicking, which is handy when you are not sure. For small `Copy` values such as a counter, `Cell<T>` is even simpler: `get()` and `set()`, with no guards at all.
+
+`Rc<RefCell<T>>` is a common pattern for shared, changeable data in single-threaded code: `Rc` gives several owners, `RefCell` lets any of them change the value. Reach for it only after simpler ownership has failed: it moves error detection from compile time to run time.
+
+| You need | Use |
+|---|---|
+| One owner, value on the heap (recursion, trait objects) | `Box<T>` |
+| Several owners, read-only, one thread | `Rc<T>` |
+| Change through a shared reference, one thread | `RefCell<T>` (or `Cell<T>` for small Copy values) |
+| Several owners that can change it, one thread | `Rc<RefCell<T>>` |
+| The same across threads | `Arc<T>`, `Arc<Mutex<T>>` (next lesson) |
+
+### In real code
+
+A trained decision tree is a recursive data structure, and in a real service several model handles (a nightly batch scorer and a live endpoint) often share one tree and one monitoring log.
+
+```rust,check
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+// A trained decision tree is a recursive type, so the children are boxed.
+enum Node {
+    Leaf { label: &'static str },
+    Split { feature: usize, threshold: f64, left: Box<Node>, right: Box<Node> },
+}
+
+// Several model handles share one log of which leaves fired.
+type HitLog = Rc<RefCell<BTreeMap<&'static str, u32>>>;
+
+struct Model {
+    name: &'static str,
+    root: Rc<Node>, // the tree itself is shared read-only
+    hits: HitLog,   // the log is shared and mutable
+}
+
+impl Model {
+    fn predict(&self, x: &[f64]) -> &'static str {
+        let mut node = self.root.as_ref();
+        loop {
+            match node {
+                Node::Leaf { label } => {
+                    *self.hits.borrow_mut().entry(*label).or_insert(0) += 1;
+                    return label;
+                }
+                Node::Split { feature, threshold, left, right } => {
+                    node = if x[*feature] <= *threshold { left } else { right };
+                }
+            }
+        }
+    }
+}
+
+fn main() {
+    // features: [age, systolic blood pressure]
+    let tree = Rc::new(Node::Split {
+        feature: 1,
+        threshold: 140.0,
+        left: Box::new(Node::Leaf { label: "low risk" }),
+        right: Box::new(Node::Split {
+            feature: 0,
+            threshold: 60.0,
+            left: Box::new(Node::Leaf { label: "review" }),
+            right: Box::new(Node::Leaf { label: "high risk" }),
+        }),
+    });
+    let hits: HitLog = Rc::new(RefCell::new(BTreeMap::new()));
+
+    let batch = Model { name: "batch", root: Rc::clone(&tree), hits: Rc::clone(&hits) };
+    let live = Model { name: "live", root: Rc::clone(&tree), hits: Rc::clone(&hits) };
+
+    for (m, x) in [(&batch, [45.0, 128.0]), (&live, [72.0, 155.0]), (&batch, [50.0, 150.0])] {
+        println!("{:>5} -> {}", m.name, m.predict(&x));
+    }
+    println!("tree owners: {}, log owners: {}", Rc::strong_count(&tree), Rc::strong_count(&hits));
+    println!("leaf hits: {:?}", hits.borrow());
+}
+```
+
+`Node::Split` holds its children in `Box`es, which is what makes the recursive enum possible. Both handles share the same tree through `Rc<Node>` without copying it, and share the hit log through `Rc<RefCell<...>>`, so `predict` can update the counts even though it only takes `&self`. The guard from `borrow_mut()` lives only for that one line, so there is never a second borrow active at the same time.
+
+### Common mistakes
+
+**A recursive type without indirection.**
+
+```rust,check-fail
+enum Node {
+    Leaf(f64),
+    Split { feature: usize, threshold: f64, left: Node, right: Node }, // E0072
+}
+
+fn main() {
+    let _n = Node::Leaf(1.0);
+}
+```
+
+E0072 says "recursive type `Node` has infinite size". Fix: `left: Box<Node>, right: Box<Node>`.
+
+**Trying to change data inside an `Rc`.** `let v = Rc::new(vec![1]); v.push(2);` is E0596 ("cannot borrow data in an `Rc` as mutable"): `Rc` hands out shared access only. If several owners really must change it, use `Rc<RefCell<Vec<i32>>>` and `v.borrow_mut().push(2)`.
+
+**Two live borrows of one `RefCell`.** Keeping a guard in a variable (`let first = log.borrow_mut();`) and then calling `log.borrow()` compiles, but panics at run time with "RefCell already mutably borrowed". Keep guards short-lived: do the work in one expression, or put the guard in its own `{ }` block so it is dropped before the next borrow.
+
+### Go deeper
+
+- [The Rust Programming Language, 15.1 Using Box<T> to point to data on the heap](https://doc.rust-lang.org/book/ch15-01-box.html): recursive types and why a box has a known size.
+- [The Rust Programming Language, 15.4 Rc<T>, the reference counted smart pointer](https://doc.rust-lang.org/book/ch15-04-rc.html)
+- [The Rust Programming Language, 15.5 RefCell<T> and the interior mutability pattern](https://doc.rust-lang.org/book/ch15-05-interior-mutability.html)
+- [The Rust Programming Language, 15.6 Reference cycles can leak memory](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html): `Weak<T>` for back-pointers.
 @python
 > 🐍 Every Python object is effectively an `Rc<RefCell<...>>`: shared, mutable, reference-counted. Rust makes you opt in to that and pay for it only where you use it.
 @quiz
@@ -476,7 +784,9 @@ let results: Vec<i32> = handles.into_iter().map(|h| h.join().unwrap()).collect()
 // [0, 1, 4, 9]
 ```
 
-`thread::spawn` runs a closure on a new operating-system thread. `join()` waits for it and gives back its result.
+`thread::spawn` runs a closure on a new operating-system thread and immediately returns a `JoinHandle`. `join()` waits for that thread to finish and gives back its result, wrapped in a `Result` that is `Err` if the thread panicked. Because a spawned thread might outlive the function that started it, its closure must own everything it uses: that is why you see `move` on almost every `spawn`, and why `spawn` cannot borrow local variables.
+
+The `collect` in the middle matters: it starts all four threads before we wait for any of them. Joining inside the same chain would run them one after another.
 
 For simple "split the work" jobs, `std::thread::scope` lets threads borrow local data safely, because all of them must finish before the scope ends:
 
@@ -489,6 +799,8 @@ let total = std::thread::scope(|s| {
     a.join().unwrap() + b.join().unwrap()
 });
 ```
+
+Scoped threads (stable since Rust 1.63) are the modern default for data-parallel work in plain std: no `Arc`, no cloning, just borrow the slices. `std::thread::available_parallelism()` tells you how many cores you can sensibly use.
 
 ## Channels: share by sending
 
@@ -503,7 +815,9 @@ drop(tx);                              // close our copy so rx knows when all ar
 for msg in rx { println!("{msg}"); }
 ```
 
-`mpsc` means multiple producers, single consumer.
+`mpsc` means multiple producers, single consumer: clone the sender (`tx`) once per worker, and keep the single receiver (`rx`). Sending a value **moves** it into the channel, so once a worker has sent something it cannot touch it again; ownership travels with the message. That rules out the classic bug of two threads changing the same object.
+
+Looping over `rx` ends only when every sender has been dropped, which is why we `drop(tx)` our own copy. Messages from different threads arrive in whatever order the threads finish, so sort the results if the order matters. `mpsc::sync_channel(n)` makes a bounded channel whose `send` waits when `n` messages are queued, which stops a fast reader from flooding memory ahead of slow workers.
 
 ## Shared state: Arc<Mutex<T>>
 
@@ -519,7 +833,9 @@ for h in hs { h.join().unwrap(); }
 println!("{}", *counter.lock().unwrap()); // 8
 ```
 
-`Arc` shares ownership across threads; `Mutex` makes sure only one thread at a time touches the value.
+`Arc` shares ownership across threads; `Mutex` makes sure only one thread at a time touches the value. `lock()` waits until the mutex is free and returns a guard; the lock is released when the guard is dropped, so keep the work inside it short. It returns a `Result` because a thread that panicked while holding the lock "poisons" it; most code simply `unwrap`s.
+
+Related tools: `RwLock<T>` allows many readers or one writer (good for a config or a model that is read constantly and replaced rarely), and the atomic types such as `AtomicUsize` give lock-free counters and flags.
 
 ## Send and Sync
 
@@ -528,7 +844,102 @@ Two marker traits make this safe:
 - **Send**: a value may be moved to another thread.
 - **Sync**: a value may be referenced from several threads at once.
 
-`Rc` is neither, so trying to send an `Rc` to a thread is a **compile** error. This is what "fearless concurrency" means: a whole class of bugs (data races) cannot compile.
+The compiler works these out for your types automatically: a struct is `Send` if all its fields are. `Rc` is neither, so trying to send an `Rc` to a thread is a **compile** error. `RefCell` is `Send` but not `Sync`. `Arc` and `Mutex` are both. This is what "fearless concurrency" means: a whole class of bugs (data races) cannot compile, so a mistake shows up in your editor rather than as a wrong number in production at 3 a.m.
+
+### In real code
+
+Summarising a large file in parallel: split the lines into chunks, let one scoped thread parse each chunk, send the partial results back over a channel, and combine them. The same map-then-reduce shape powers Spark, Polars and rayon under the hood.
+
+```rust,check
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc;
+use std::thread;
+
+// One partial result per chunk of the file.
+struct Partial {
+    chunk: usize,
+    rows: usize,
+    sum: f64,
+    max: f64,
+}
+
+fn main() {
+    // Pretend this came from a large CSV: one heart-rate reading per line.
+    let lines: Vec<String> = (0..12_000)
+        .map(|i| match i % 1000 {
+            7 => String::from("ERR"),
+            _ => format!("{}", 55 + (i * 37) % 60 + i / 400),
+        })
+        .collect();
+
+    let workers = 4;
+    let size = lines.len().div_ceil(workers);
+    let bad_rows = AtomicUsize::new(0);
+    let (tx, rx) = mpsc::channel::<Partial>();
+
+    thread::scope(|s| {
+        for (chunk, part) in lines.chunks(size).enumerate() {
+            let tx = tx.clone();
+            let bad_rows = &bad_rows; // scoped threads may borrow
+            s.spawn(move || {
+                let mut p = Partial { chunk, rows: 0, sum: 0.0, max: f64::MIN };
+                for line in part {
+                    let Ok(v) = line.parse::<f64>() else {
+                        bad_rows.fetch_add(1, Ordering::Relaxed);
+                        continue;
+                    };
+                    p.rows += 1;
+                    p.sum += v;
+                    p.max = p.max.max(v);
+                }
+                tx.send(p).unwrap();
+            });
+        }
+    });
+    drop(tx); // our sender is the last one: close the channel
+
+    // Results arrive in any order; sort them so the report is stable.
+    let mut parts: Vec<Partial> = rx.iter().collect();
+    parts.sort_by_key(|p| p.chunk);
+    for p in &parts {
+        println!("chunk {}: {} rows, mean {:.1}", p.chunk, p.rows, p.sum / p.rows as f64);
+    }
+    let rows: usize = parts.iter().map(|p| p.rows).sum();
+    let mean = parts.iter().map(|p| p.sum).sum::<f64>() / rows as f64;
+    let max = parts.iter().map(|p| p.max).fold(f64::MIN, f64::max);
+    println!("total {rows} rows, mean {mean:.2}, max {max}");
+    println!("skipped {} bad rows", bad_rows.load(Ordering::Relaxed));
+}
+```
+
+Inside `thread::scope` each worker borrows its own `part` of `lines` and the shared `bad_rows` counter, with no `Arc` needed, because the scope guarantees the threads finish before `lines` is dropped. The counter is an `AtomicUsize`, so threads can add to it without a lock. Each worker sends one `Partial` over the channel; after the scope ends and our own `tx` is dropped, `rx.iter()` collects every result. `let ... else` skips unparseable rows in one readable line.
+
+### Common mistakes
+
+**Borrowing a local from `thread::spawn`.**
+
+```rust,check-fail
+use std::thread;
+
+fn main() {
+    let rows = vec![1, 2, 3];
+    let h = thread::spawn(|| rows.len()); // E0373: closure may outlive the current function
+    println!("{}", h.join().unwrap());
+}
+```
+
+Fix: `thread::spawn(move || rows.len())` if the thread may own the data, or `thread::scope(|s| ...)` if you want to borrow it.
+
+**Sending an `Rc` to another thread.** `thread::spawn(move || c.len())` with `c: Rc<String>` is E0277 ("`Rc<String>` cannot be sent between threads safely"). Use `Arc<String>` instead; the rest of the code stays the same.
+
+**Forgetting to drop the original sender.** If the main thread keeps its own `tx`, `for msg in rx` never ends: the channel stays open because one sender is still alive, and the program hangs without any error. Call `drop(tx)` after cloning it for the workers.
+
+### Go deeper
+
+- [The Rust Programming Language, 16.1 on threads](https://doc.rust-lang.org/book/ch16-01-threads.html): `spawn`, `join` and `move` closures.
+- [The Rust Programming Language, 16.2 Transfer data between threads with message passing](https://doc.rust-lang.org/book/ch16-02-message-passing.html)
+- [The Rust Programming Language, 16.3 on shared state](https://doc.rust-lang.org/book/ch16-03-shared-state.html): `Mutex`, `Arc` and the error you get with `Rc`.
+- [std::thread::scope](https://doc.rust-lang.org/std/thread/fn.scope.html): scoped threads that may borrow local data.
 @python
 > 🐍 CPython's GIL has historically stopped Python threads running Python code in parallel, so data scientists reach for multiprocessing. Rust threads run truly in parallel on every core, and the compiler stops you sharing data unsafely. For data-parallel loops, the `rayon` crate turns `.iter()` into `.par_iter()`.
 @quiz
@@ -645,7 +1056,7 @@ has Mutex :: Protect the counter with a Mutex.
 @body
 ## Serde
 
-**serde** (serialise/deserialise) is Rust's standard way to convert data to and from formats: JSON (`serde_json`), CSV (`csv`), TOML, YAML, Parquet metadata and more. You describe the shape once:
+Almost every data job starts and ends with a file format: JSON from an API, CSV from a data warehouse export, TOML for configuration, YAML for a Kubernetes manifest. **serde** (short for serialise/deserialise) is Rust's standard way to convert data to and from all of them. It splits the problem in two: your type describes its shape once, and a separate format crate (`serde_json`, `csv`, `toml` and many more) knows the syntax. Learn serde once and every format works the same way.
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -667,6 +1078,8 @@ fn main() -> Result<(), serde_json::Error> {
 }
 ```
 
+`#[derive(Serialize, Deserialize)]` writes the conversion code for you at compile time, so there is no reflection or guessing at run time: that is a big part of why serde is so fast. The type annotation `let r: Reading` tells `from_str` what to build. Field attributes adjust the mapping without changing your Rust names: `#[serde(default)]` fills a missing field, `#[serde(rename = "sensorId")]` matches a differently named key, `#[serde(rename_all = "camelCase")]` on the struct renames every field, and `#[serde(skip_serializing_if = "Option::is_none")]` leaves empty values out of the output. When you do not know the shape in advance, `serde_json::Value` holds any JSON.
+
 Bad input gives a clear `Err` saying which field was wrong, instead of a half-filled object. `r#"..."#` is a **raw string**: quotes inside need no escaping.
 
 Try the runnable example below: the Rust Playground includes serde and serde_json.
@@ -674,6 +1087,134 @@ Try the runnable example below: the Rust Playground includes serde and serde_jso
 ## Parsing by hand
 
 Not everything needs a library. Many interview tasks are "parse this small format". The pattern: split, trim, parse each piece with `?`, collect errors into your own enum (module 9).
+
+Three modern tools make hand-written parsers short and readable:
+
+- `line.split_once('=')` returns `Some((left, right))` or `None`, perfect for `key = value` lines.
+- `let ... else` handles the "this must match, otherwise bail out" case in one statement: `let Some((key, value)) = line.split_once('=') else { return Err(...); };`. After it, `key` and `value` are ordinary variables.
+- Implementing the standard `FromStr` trait for your type means `"...".parse::<MyType>()` works, exactly like parsing a number, and your parser plugs into everything that expects parsing.
+
+Return a `Result` with an error type that says what went wrong and where (line number, field name, raw value). A pipeline that silently skips a bad row is much harder to debug than one that says "line 3: id is not a number".
+
+### In real code
+
+Validating a model's prediction log before it goes into a dashboard: each line must have an id, a label and a score between 0 and 1. Good rows are kept and written out as JSON; bad rows are reported with their line number.
+
+```rust,check
+use std::fmt;
+use std::str::FromStr;
+
+// One row of a model's prediction log.
+#[derive(Debug)]
+struct Prediction {
+    id: u32,
+    label: String,
+    score: f64,
+}
+
+#[derive(Debug)]
+enum RowError {
+    WrongFieldCount(usize),
+    BadNumber(&'static str, String),
+    ScoreOutOfRange(f64),
+}
+
+impl fmt::Display for RowError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            RowError::WrongFieldCount(n) => write!(f, "expected 3 fields, found {n}"),
+            RowError::BadNumber(field, raw) => write!(f, "{field} is not a number: {raw:?}"),
+            RowError::ScoreOutOfRange(s) => write!(f, "score {s} is outside 0..=1"),
+        }
+    }
+}
+
+impl FromStr for Prediction {
+    type Err = RowError;
+    fn from_str(line: &str) -> Result<Self, Self::Err> {
+        let fields: Vec<&str> = line.split(',').map(str::trim).collect();
+        let [id, label, score] = fields[..] else {
+            return Err(RowError::WrongFieldCount(fields.len()));
+        };
+        let id = id.parse().map_err(|_| RowError::BadNumber("id", id.to_string()))?;
+        let score: f64 = score.parse().map_err(|_| RowError::BadNumber("score", score.to_string()))?;
+        if !(0.0..=1.0).contains(&score) {
+            return Err(RowError::ScoreOutOfRange(score));
+        }
+        Ok(Prediction { id, label: label.to_string(), score })
+    }
+}
+
+impl Prediction {
+    fn to_json(&self) -> String {
+        format!(r#"{{"id":{},"label":"{}","score":{}}}"#, self.id, self.label, self.score)
+    }
+}
+
+fn main() {
+    let log = "101, fraud, 0.91\n102, ok, 0.12\n10x, ok, 0.40\n104, fraud\n105, ok, 1.7\n106, ok, 0.05";
+    let mut good = Vec::new();
+    for (n, line) in log.lines().enumerate() {
+        match line.parse::<Prediction>() {
+            Ok(p) => good.push(p),
+            Err(e) => println!("line {}: {e}", n + 1),
+        }
+    }
+    let flagged: Vec<String> = good.iter().filter(|p| p.score > 0.5).map(Prediction::to_json).collect();
+    println!("{} valid rows; flagged: [{}]", good.len(), flagged.join(","));
+}
+```
+
+`FromStr` makes `line.parse::<Prediction>()` work like parsing a number. Inside it, `let [id, label, score] = fields[..] else { ... }` checks the field count and names the three pieces in one go, and `map_err` turns each low-level parse failure into a `RowError` that knows which field was wrong. With serde, the same job shrinks to a derive and one call per line (this version needs the `serde` and `serde_json` crates, so it is not run here):
+
+```rust
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Prediction {
+    id: u32,
+    label: String,
+    score: f64,
+}
+
+fn main() {
+    let jsonl = "{\"id\":101,\"label\":\"fraud\",\"score\":0.91}\n{\"id\":\"10x\",\"label\":\"ok\",\"score\":0.4}";
+    for (n, line) in jsonl.lines().enumerate() {
+        match serde_json::from_str::<Prediction>(line) {
+            Ok(p) if (0.0..=1.0).contains(&p.score) => println!("{}", serde_json::to_string(&p).unwrap()),
+            Ok(p) => println!("line {}: score {} out of range", n + 1, p.score),
+            Err(e) => println!("line {}: {e}", n + 1),
+        }
+    }
+}
+```
+
+### Common mistakes
+
+**Using `?` in a function that returns nothing.** `?` needs somewhere to send the error:
+
+```rust,check-fail
+fn read_value(line: &str) -> f64 {
+    let x: f64 = line.trim().parse()?; // E0277: the `?` operator can only be used in a function that returns `Result` or `Option`
+    x
+}
+
+fn main() {
+    println!("{}", read_value("2.5"));
+}
+```
+
+Fix: return `Result<f64, std::num::ParseFloatError>` and end with `Ok(x)`; in `main`, return `Result<(), Box<dyn std::error::Error>>`.
+
+**`parse` without a target type.** `let n = "42".parse().unwrap();` is E0284 ("type annotations needed"), because `parse` can produce any type that implements `FromStr`. Write `"42".parse::<i64>()` or `let n: i64 = ...`.
+
+**Forgetting the derive.** Calling `serde_json::from_str::<Reading>(text)` on a struct without `#[derive(Deserialize)]` fails with E0277: the trait bound `Reading: Deserialize` is not satisfied. Add the derive, and make sure serde is in `Cargo.toml` with the `derive` feature (`cargo add serde --features derive`).
+
+### Go deeper
+
+- [The Rust Programming Language, 9.2 Recoverable errors with Result](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html): `?`, propagating errors and `main` returning `Result`.
+- [std: str::split_once](https://doc.rust-lang.org/std/primitive.str.html#method.split_once) and the other string methods hand parsers rely on (`trim`, `lines`, `parse`).
+- [std::str::FromStr](https://doc.rust-lang.org/std/str/trait.FromStr.html): implementing `parse` for your own types, with a worked example.
 @python
 > 🐍 Serde derive is like pydantic models: you declare fields and types, and parsing validates them. `serde_json::from_str` is `Model.model_validate_json`. Fun fact: pydantic's core validator is itself written in Rust.
 @quiz
@@ -804,7 +1345,7 @@ has \bmatch\b :: Use match on the key to handle each setting and unknown keys.
 @body
 ## Waiting without blocking
 
-A web server spends most of its time **waiting**: for the network, the database, another service. One thread per request wastes memory while waiting. `async` code lets one thread juggle thousands of waiting tasks.
+A web server spends most of its time **waiting**: for the network, the database, another service, a model running on a GPU box. With one operating-system thread per request, each waiting request holds a thread (and its memory) doing nothing. `async` code lets one thread juggle thousands of waiting tasks: whenever a task has to wait, it steps aside and another task runs.
 
 ```rust
 async fn fetch_score(id: u32) -> u32 {
@@ -823,7 +1364,15 @@ async fn main() {
 - `.await` pauses this task until the future is ready, letting the runtime run other tasks meanwhile.
 - Rust has no built-in runtime; **Tokio** is the most used one. `#[tokio::main]` starts it.
 
-Async helps with lots of waiting (I/O). It does not make CPU-heavy work faster; use threads or rayon for that.
+Futures are **lazy**, just like iterators: calling `fetch_score(1)` on its own does nothing at all. Something has to *poll* it, either your `.await` or the runtime. Under the hood the compiler turns each `async fn` into a small state machine that remembers where it stopped at each `.await`; the runtime polls it again when the timer fires or the socket has data.
+
+Three ways to run futures in Tokio, from simplest to most independent:
+
+- `a.await; b.await;` runs them one after another.
+- `tokio::join!(a, b)` runs them concurrently inside this task and waits for both (`try_join!` stops at the first error).
+- `tokio::spawn(a)` starts an independent task that the runtime may run on another core; it returns a `JoinHandle` you `.await` later. Like `thread::spawn`, its future must own its data (`'static`) and be `Send`.
+
+Async helps with lots of waiting (I/O). It does not make CPU-heavy work faster; use threads or rayon for that. Worse, a long computation or a blocking call (`std::thread::sleep`, reading a big file with `std::fs`) inside an async task freezes every other task on that thread. Move such work to `tokio::task::spawn_blocking`, and wrap slow calls in `tokio::time::timeout` so one hung service cannot stall a request forever. Current Rust also lets you write `async fn` in traits (since 1.75) and async closures (since 1.85), which older tutorials work around with extra crates.
 
 ## An Axum API in 25 lines
 
@@ -850,9 +1399,145 @@ async fn main() {
 }
 ```
 
-Handlers are plain async functions. **Extractors** like `Path`, `Query` and `Json` pull typed data out of the request, and serde turns your structs into JSON responses. Path syntax: Axum 0.8 uses `{id}`; older tutorials (0.7 and before) use `:id`.
+Handlers are plain async functions. **Extractors** like `Path`, `Query` and `Json` pull typed data out of the request, and serde turns your structs into JSON responses. If extraction fails (say `/patients/abc`), Axum answers with a 400 error before your handler runs, so the handler only ever sees a valid `u32`. Shared things such as a database pool or a loaded model go in **state**: `.with_state(...)` on the router and a `State(...)` extractor in the handler. Path syntax: Axum 0.8 uses `{id}`; older tutorials (0.7 and before) use `:id`.
 
 You will build this properly in Project 5, with SQLite, tests and Docker.
+
+### In real code
+
+The heart of a model-serving API, with no crates: async handlers, a router that matches method and path, shared state behind `Arc<Mutex<...>>`, and a ten-line executor standing in for Tokio. Axum does exactly this matching for you, plus the networking.
+
+```rust,check
+use std::collections::HashMap;
+use std::future::Future;
+use std::pin::pin;
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, Waker};
+
+// Shared app state, like axum's State<Arc<AppState>>.
+struct AppState {
+    scores: Mutex<HashMap<u32, f64>>,
+}
+
+struct Response {
+    status: u16,
+    body: String,
+}
+
+async fn health() -> Response {
+    Response { status: 200, body: String::from("ok") }
+}
+
+async fn get_score(state: Arc<AppState>, id: u32) -> Response {
+    // Lock, copy the value out, and let the guard drop before any .await.
+    let found = state.scores.lock().unwrap().get(&id).copied();
+    match found {
+        Some(s) => Response { status: 200, body: format!(r#"{{"id":{id},"score":{s}}}"#) },
+        None => Response { status: 404, body: format!(r#"{{"error":"no patient {id}"}}"#) },
+    }
+}
+
+// The router: match the method and path, pull out typed parameters.
+async fn route(state: Arc<AppState>, method: &str, path: &str) -> Response {
+    let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
+    match (method, parts.as_slice()) {
+        ("GET", ["health"]) => health().await,
+        ("GET", ["scores", id]) => match id.parse::<u32>() {
+            Ok(id) => get_score(state, id).await,
+            Err(_) => Response { status: 400, body: String::from(r#"{"error":"id must be a number"}"#) },
+        },
+        (_, ["health"] | ["scores", _]) => Response { status: 405, body: String::from("method not allowed") },
+        _ => Response { status: 404, body: String::from(r#"{"error":"not found"}"#) },
+    }
+}
+
+// A tiny executor: poll the future until it is ready. Tokio does this, plus I/O and timers.
+fn block_on<F: Future>(fut: F) -> F::Output {
+    let mut fut = pin!(fut);
+    let mut cx = Context::from_waker(Waker::noop());
+    loop {
+        if let Poll::Ready(out) = fut.as_mut().poll(&mut cx) {
+            return out;
+        }
+    }
+}
+
+fn main() {
+    let state = Arc::new(AppState { scores: Mutex::new(HashMap::from([(7, 0.82), (9, 0.15)])) });
+    let requests = [
+        ("GET", "/health"),
+        ("GET", "/scores/7"),
+        ("GET", "/scores/3"),
+        ("GET", "/scores/abc"),
+        ("POST", "/scores/7"),
+    ];
+    for (method, path) in requests {
+        let res = block_on(route(Arc::clone(&state), method, path));
+        println!("{method} {path} -> {} {}", res.status, res.body);
+    }
+}
+```
+
+`route` matches on the method and the path segments as a slice pattern, so `["scores", id]` both checks the shape and names the id; a failed `parse` becomes a 400, an unknown id a 404 and a wrong method a 405. `get_score` copies the value out of the mutex in one statement, so the guard is dropped before anything could `.await`, which is the habit the Tokio tutorial recommends. `block_on` polls the future until it is ready; Tokio's runtime does the same job, but sleeps until a timer or socket wakes it instead of spinning. Here is the same service with Axum 0.8 (it needs `axum`, `tokio` and `serde`, so it is not run here):
+
+```rust
+use axum::{extract::{Path, State}, http::StatusCode, routing::get, Json, Router};
+use serde::Serialize;
+use std::{collections::HashMap, sync::{Arc, Mutex}};
+
+#[derive(Clone, Default)]
+struct AppState {
+    scores: Arc<Mutex<HashMap<u32, f64>>>,
+}
+
+#[derive(Serialize)]
+struct Score { id: u32, score: f64 }
+
+async fn get_score(State(state): State<AppState>, Path(id): Path<u32>) -> Result<Json<Score>, StatusCode> {
+    let found = state.scores.lock().unwrap().get(&id).copied();
+    found.map(|score| Json(Score { id, score })).ok_or(StatusCode::NOT_FOUND)
+}
+
+#[tokio::main]
+async fn main() {
+    let state = AppState::default();
+    state.scores.lock().unwrap().insert(7, 0.82);
+    let app = Router::new()
+        .route("/health", get(|| async { "ok" }))
+        .route("/scores/{id}", get(get_score))
+        .with_state(state);
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+```
+
+### Common mistakes
+
+**Treating a future as its result.** Calling an async function gives you a future, not the value:
+
+```rust,check-fail
+async fn score(id: u32) -> u32 {
+    id * 10
+}
+
+fn main() {
+    let s: u32 = score(1); // E0308: mismatched types, expected `u32`, found future
+    println!("{s}");
+}
+```
+
+Fix: `.await` it inside an async function (`let s = score(1).await;`), which in a real program means an `async fn main` under `#[tokio::main]`.
+
+**`.await` outside async code.** Writing `score(1).await` in a normal `fn` is E0728 ("`await` is only allowed inside `async` functions and blocks"). Make the caller `async`, all the way up to `main`.
+
+**Holding a `std::sync::MutexGuard` across an `.await`.** Inside `tokio::spawn` this fails to compile with "future cannot be sent between threads safely", because the guard is not `Send`. Copy what you need out of the lock in its own statement or block, then `.await`. Also avoid `std::thread::sleep` in async code; it blocks the whole worker thread, so use `tokio::time::sleep(...).await`.
+
+### Go deeper
+
+- [Tokio tutorial: Hello Tokio](https://tokio.rs/tokio/tutorial/hello-tokio): `#[tokio::main]`, `async fn` and why futures are lazy.
+- [Tokio tutorial: Spawning](https://tokio.rs/tokio/tutorial/spawning): tasks, and the `'static` and `Send` bounds.
+- [Tokio tutorial: Shared state](https://tokio.rs/tokio/tutorial/shared-state): when a std `Mutex` is fine and how not to hold it across `.await`.
+- [The Rust Programming Language, chapter 17: async and await](https://doc.rust-lang.org/book/ch17-00-async-await.html): futures, concurrency vs parallelism, and how async and threads combine.
 @python
 > 🐍 Rust's async/await reads like Python's asyncio, with Tokio in the role of the asyncio event loop. Axum is to Rust what FastAPI is to Python: typed handlers and automatic JSON.
 @quiz
@@ -933,11 +1618,17 @@ Many tools you already use, or soon will, are written in Rust and called from Py
 - **Ruff** (linter) and **uv** (package manager): Python tooling, rewritten in Rust.
 - **pydantic-core**, **tokenizers** (Hugging Face), **orjson**.
 
+The pattern is always the same: a Rust core that does the heavy lifting, safely and on every core, wrapped in a friendly Python API. Knowing the Rust side lets you read their source, contribute fixes, and build your own tools in the same style, which is exactly the profile many data-platform roles now ask for.
+
 ## Why Polars is fast
 
 1. **Columnar**: each column is stored as one contiguous Arrow array, which the CPU can stream through and process with SIMD instructions.
 2. **Lazy**: you describe the whole query; Polars builds a plan, pushes filters down, reads only the needed columns, then runs it.
 3. **Parallel**: work is split across all cores automatically, without the GIL.
+
+Picture a table with a million rows and 40 columns. A row layout stores each row's 40 values together, so summing one column means hopping over the other 39 values every time. A columnar layout stores each column as one long array, so the sum reads memory in a straight line, which is what caches and SIMD units love. Arrow is the shared standard for that layout, which is why Polars, DataFusion, DuckDB and pandas 2 can hand data to each other with little or no copying.
+
+Laziness is the same idea as Rust iterators, applied to a whole query. Because Polars sees every step before running anything, its optimiser can apply **predicate pushdown** (filter rows while reading the file) and **projection pushdown** (read only the columns you use), and combine steps. You can print the optimised plan with `explain` to see what it decided.
 
 ## The same query in Python and in Rust
 
@@ -957,7 +1648,8 @@ out = (
 use polars::prelude::*;
 
 fn main() -> PolarsResult<()> {
-    let out = LazyCsvReader::new("ae_attendances.csv")
+    let out = LazyCsvReader::new(PlRefPath::new("ae_attendances.csv"))
+        .with_has_header(true)
         .finish()?
         .filter(col("type").eq(lit("Type 1")))
         .group_by([col("org_code")])
@@ -969,13 +1661,120 @@ fn main() -> PolarsResult<()> {
 }
 ```
 
-The Rust API mirrors the Python one closely, because the Python package is a thin wrapper around the Rust crate. The exact method names move between Polars versions, so check [docs.pola.rs](https://docs.pola.rs) for the version in your Cargo.toml.
+The Rust API mirrors the Python one closely, because the Python package is a thin wrapper around the Rust crate. `col("x")` and `lit(...)` build **expressions**, small descriptions of a computation, and nothing touches the data until `collect()` runs the plan and returns a `DataFrame`. Every step that can fail returns `PolarsResult`, so `?` passes errors up just as in module 9. The exact method names move between Polars versions (the Rust crate is still pre-1.0; this lesson matches 0.55), so check [docs.pola.rs](https://docs.pola.rs) for the version in your Cargo.toml.
 
 > 💡 Polars is too large for the online Playground. Run this lesson's code locally with `cargo add polars --features lazy,csv`.
 
 ## Where each language fits
 
 Use Python for exploration, notebooks, ML training and glue. Reach for Rust when a step is a proven bottleneck, must run as a fast standalone tool or service, or must be safe and predictable in production. Project 6 combines them.
+
+### In real code
+
+What a lazy, columnar engine does, in miniature and with no crates: the table is stored column by column, `filter` only records a predicate, and the final call builds one row mask and aggregates in a single pass over the columns. The numbers are made-up A&E attendances by NHS trust code.
+
+```rust,check
+use std::collections::BTreeMap;
+
+// A columnar table: one Vec per column, like an Arrow record batch.
+struct Table {
+    org: Vec<&'static str>,
+    kind: Vec<&'static str>,
+    attendances: Vec<u32>,
+}
+
+// A lazy query only records what you asked for.
+enum Pred {
+    KindIs(&'static str),
+    AtLeast(u32),
+}
+
+struct LazyQuery<'a> {
+    table: &'a Table,
+    preds: Vec<Pred>,
+}
+
+impl<'a> LazyQuery<'a> {
+    fn filter(mut self, p: Pred) -> Self {
+        self.preds.push(p);
+        self
+    }
+
+    // collect: build one row mask from every predicate, then aggregate in one pass.
+    fn sum_by_org(self) -> Vec<(&'static str, u32)> {
+        let t = self.table;
+        let mask: Vec<bool> = (0..t.org.len())
+            .map(|i| {
+                self.preds.iter().all(|p| match p {
+                    Pred::KindIs(k) => t.kind[i] == *k,
+                    Pred::AtLeast(n) => t.attendances[i] >= *n,
+                })
+            })
+            .collect();
+        let mut totals: BTreeMap<&str, u32> = BTreeMap::new();
+        for ((org, att), keep) in t.org.iter().zip(&t.attendances).zip(&mask) {
+            if *keep {
+                *totals.entry(org).or_default() += att;
+            }
+        }
+        let mut out: Vec<(&str, u32)> = totals.into_iter().collect();
+        out.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+        out
+    }
+}
+
+fn main() {
+    let t = Table {
+        org: vec!["RJ1", "RJ1", "R1H", "R1H", "RQM", "RQM", "RJ1"],
+        kind: vec!["Type 1", "Type 3", "Type 1", "Type 1", "Type 1", "Type 3", "Type 1"],
+        attendances: vec![1200, 340, 980, 15, 1430, 610, 1100],
+    };
+    let q = LazyQuery { table: &t, preds: Vec::new() }
+        .filter(Pred::KindIs("Type 1"))
+        .filter(Pred::AtLeast(100)); // nothing has run yet
+    println!("plan: {} filters, then sum by org", q.preds.len());
+    for (org, total) in q.sum_by_org() {
+        println!("{org}  {total:>5}");
+    }
+}
+```
+
+`LazyQuery::filter` takes `self` and returns it with one more predicate, which is how Polars' builder methods chain. `sum_by_org` is the `collect()` moment: it evaluates every predicate per row to build a `Vec<bool>` mask, then zips the columns and the mask in one pass, and sorts by total (ties by name) for a stable report. In Polars the same plan can also be inspected before it runs (this needs the crate, so it is not run here):
+
+```rust
+let plan = LazyCsvReader::new(PlRefPath::new("ae_attendances.csv"))
+    .with_has_header(true)
+    .finish()?
+    .filter(col("type").eq(lit("Type 1")).and(col("attendances").gt_eq(lit(100))))
+    .group_by([col("org_code")])
+    .agg([col("attendances").sum().alias("total")]);
+println!("{}", plan.explain(true)?); // the optimised plan: filter pushed into the CSV scan
+let df = plan.collect()?;
+```
+
+### Common mistakes
+
+**Summing an integer column into a float.** Rust never converts number types silently:
+
+```rust,check-fail
+fn main() {
+    let attendances: Vec<u32> = vec![1200, 980, 1430];
+    let total: f64 = attendances.iter().sum(); // E0277: cannot be made by summing `&u32`
+    println!("{total}");
+}
+```
+
+Fix: convert each value first, `attendances.iter().map(|&x| x as f64).sum::<f64>()`, or sum as `u64` and convert once at the end.
+
+**Following an old Polars tutorial.** Methods have been renamed across versions (`groupby` became `group_by`, and `LazyCsvReader::new` now takes a `PlRefPath`), so copied code fails with E0599 ("no method named `groupby` found") or E0308 (mismatched types). Match the docs to the version in your `Cargo.toml`.
+
+**Missing feature flags.** The Rust crate is split into features to keep builds small. Without `lazy` and `csv` enabled, names such as `LazyCsvReader` simply do not exist and you get "cannot find" errors (E0433 or E0412). Add them with `cargo add polars --features lazy,csv`.
+
+### Go deeper
+
+- [Polars user guide: Lazy API](https://docs.pola.rs/user-guide/concepts/lazy-api/): lazy vs eager, pushdown optimisations and previewing the plan, with Rust examples.
+- [Polars user guide: Aggregation](https://docs.pola.rs/user-guide/expressions/aggregation/): `group_by` and `agg` with expressions, in Python and Rust.
+- [Polars user guide: Data types and structures](https://docs.pola.rs/user-guide/concepts/data-types-and-structures/): Series, DataFrames and the Arrow columnar format underneath.
 @python
 > 🐍 If you know pandas or Polars in Python, the Rust Polars API will feel familiar. The new part is types: `col("x").sum()` builds an expression that is checked when the plan is built, and errors come back as `PolarsResult`.
 @quiz
@@ -1052,7 +1851,7 @@ has BTreeMap|HashMap :: Accumulate per-key totals in a map.
 @body
 ## The idea
 
-Write the slow inner loop in Rust, keep everything else in Python. **PyO3** provides the bindings and **maturin** builds them into a normal Python package (a wheel).
+Write the slow inner loop in Rust, keep everything else in Python. **PyO3** provides the bindings and **maturin** builds them into a normal Python package (a wheel). Your colleagues keep writing ordinary Python; they just `import` your module and get native speed. This is how Polars, pydantic-core and Hugging Face tokenizers ship.
 
 ```text
 pip install maturin
@@ -1062,28 +1861,25 @@ cd fastsim
 
 ```rust
 // src/lib.rs
-use pyo3::prelude::*;
+#[pyo3::pymodule]
+mod fastsim {
+    use pyo3::prelude::*;
 
-/// Edit distance between two strings.
-#[pyfunction]
-fn levenshtein(a: &str, b: &str) -> usize {
-    let b_chars: Vec<char> = b.chars().collect();
-    let mut prev: Vec<usize> = (0..=b_chars.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut cur = vec![i + 1];
-        for (j, cb) in b_chars.iter().enumerate() {
-            let cost = if ca == *cb { 0 } else { 1 };
-            cur.push((prev[j] + cost).min(prev[j + 1] + 1).min(cur[j] + 1));
+    /// Edit distance between two strings.
+    #[pyfunction]
+    fn levenshtein(a: &str, b: &str) -> usize {
+        let b_chars: Vec<char> = b.chars().collect();
+        let mut prev: Vec<usize> = (0..=b_chars.len()).collect();
+        for (i, ca) in a.chars().enumerate() {
+            let mut cur = vec![i + 1];
+            for (j, cb) in b_chars.iter().enumerate() {
+                let cost = if ca == *cb { 0 } else { 1 };
+                cur.push((prev[j] + cost).min(prev[j + 1] + 1).min(cur[j] + 1));
+            }
+            prev = cur;
         }
-        prev = cur;
+        prev[b_chars.len()]
     }
-    prev[b_chars.len()]
-}
-
-#[pymodule]
-fn fastsim(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(levenshtein, m)?)?;
-    Ok(())
 }
 ```
 
@@ -1092,13 +1888,129 @@ maturin develop --release     # builds and installs into your active virtualenv
 python -c "import fastsim; print(fastsim.levenshtein('kitten', 'sitting'))"   # 3
 ```
 
-PyO3 converts types for you: `&str` from a Python str, `Vec<f64>` from a list, `Option<T>` from None, and `PyResult` errors become Python exceptions. The `#[pymodule]` signature above is the current (0.21+) "Bound" API; older tutorials show `_py: Python, m: &PyModule`.
+`#[pyfunction]` turns a Rust function into something Python can call, and `#[pyo3::pymodule]` on a `mod` declares the Python module: every `#[pyfunction]` inside it is exported automatically. The doc comment (`///`) becomes the Python docstring. This declarative module style is what the current guide (PyO3 0.30) teaches; older tutorials write a function `fn fastsim(m: &Bound<'_, PyModule>)` and register each function with `m.add_function(wrap_pyfunction!(levenshtein, m)?)`. You will meet both.
+
+PyO3 converts types for you at the boundary: `&str` from a Python str, `Vec<f64>` from a list, `Option<T>` from None, tuples, dicts into `HashMap`. Return a `PyResult<T>` and an `Err` becomes a Python exception, for example `Err(PyValueError::new_err("threshold must be between 0 and 1"))` raises `ValueError`. Conversion is not free: each call copies its arguments, so pass a whole batch (a list of a million strings) in one call rather than calling Rust a million times.
 
 ## Is it worth it?
 
-Measure first. An extension pays off when a pure-Python loop dominates the runtime and cannot be vectorised with NumPy or Polars: string similarity, custom simulations, parsers, graph walks. Release the GIL inside long Rust calls (`py.allow_threads(...)`) to let Python threads run in parallel.
+Measure first. An extension pays off when a pure-Python loop dominates the runtime and cannot be vectorised with NumPy or Polars: string similarity, custom simulations, parsers, graph walks. Let other Python threads run during a long Rust call by detaching from the interpreter: `py.detach(|| ...)` in current PyO3 (older versions call it `allow_threads`). On a free-threaded Python build (no GIL at all, which the PyO3 guide recommends from Python 3.14), well-written extensions can run truly in parallel.
+
+Always benchmark the release build: `maturin develop` without `--release` gives a debug build that can be many times slower and will make Rust look bad.
 
 > 🦀 Record-linkage libraries spend most of their time comparing strings. Project 6 has you build exactly this: a Rust string-similarity extension, benchmarked against pure Python.
+
+### In real code
+
+The core of a record-linkage extension: normalise names, score every candidate pair, keep the best match above a threshold. It is plain Rust, so you can test it with `cargo test` before Python ever sees it.
+
+```rust,check
+// The core of a record-linkage extension: pure Rust, easy to test, then wrapped for Python.
+fn normalise(name: &str) -> String {
+    name.chars()
+        .filter(|c| c.is_alphanumeric() || c.is_whitespace())
+        .flat_map(char::to_lowercase)
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn levenshtein(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut cur = vec![i + 1];
+        for (j, cb) in b.iter().enumerate() {
+            let cost = usize::from(ca != *cb);
+            cur.push((prev[j] + cost).min(prev[j + 1] + 1).min(cur[j] + 1));
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
+fn similarity(a: &str, b: &str) -> f64 {
+    let longest = a.chars().count().max(b.chars().count());
+    if longest == 0 { 1.0 } else { 1.0 - levenshtein(a, b) as f64 / longest as f64 }
+}
+
+// For each left record, the best right record above the threshold.
+fn best_matches(left: &[&str], right: &[&str], threshold: f64) -> Vec<(usize, usize, f64)> {
+    let right_norm: Vec<String> = right.iter().map(|r| normalise(r)).collect();
+    left.iter()
+        .enumerate()
+        .filter_map(|(i, l)| {
+            let l = normalise(l);
+            right_norm
+                .iter()
+                .enumerate()
+                .map(|(j, r)| (j, similarity(&l, r)))
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+                .filter(|&(_, s)| s >= threshold)
+                .map(|(j, s)| (i, j, s))
+        })
+        .collect()
+}
+
+fn main() {
+    let gp_list = ["Dr. Aisha  Khan", "J. O'Neill", "Priya Raman"];
+    let hospital = ["aisha khan", "John ONeill", "Priya Ramanathan", "Tom Hughes"];
+    for (i, j, s) in best_matches(&gp_list, &hospital, 0.6) {
+        println!("{:<18} ~ {:<18} {:.2}", gp_list[i], hospital[j], s);
+    }
+}
+```
+
+`normalise` strips punctuation, lowercases (Unicode-aware, via `char::to_lowercase`) and collapses repeated spaces, so `"Dr. Aisha  Khan"` and `"aisha khan"` become comparable. `best_matches` normalises the right-hand list once, then for each left record finds the highest similarity with `max_by` and drops it if it is below the threshold, returning index pairs that map straight back to rows in a DataFrame. The PyO3 wrapper adds input checks and releases the interpreter during the heavy work (it needs the `pyo3` crate and maturin, so it is not run here):
+
+```rust
+// Added to the same src/lib.rs as best_matches and the helpers above.
+#[pyo3::pymodule]
+mod linkage {
+    use pyo3::exceptions::PyValueError;
+    use pyo3::prelude::*;
+
+    #[pyfunction]
+    fn best_matches(py: Python<'_>, left: Vec<String>, right: Vec<String>, threshold: f64)
+        -> PyResult<Vec<(usize, usize, f64)>> {
+        if !(0.0..=1.0).contains(&threshold) {
+            return Err(PyValueError::new_err("threshold must be between 0 and 1"));
+        }
+        // Other Python threads may run while Rust does the heavy lifting.
+        Ok(py.detach(|| {
+            let l: Vec<&str> = left.iter().map(String::as_str).collect();
+            let r: Vec<&str> = right.iter().map(String::as_str).collect();
+            crate::best_matches(&l, &r, threshold)
+        }))
+    }
+}
+```
+
+### Common mistakes
+
+**Indexing a string like a Python list.** Rust strings are UTF-8 bytes, so `s[0]` is not allowed:
+
+```rust,check-fail
+fn main() {
+    let name = "kitten";
+    let first = name[0]; // E0277: the type `str` cannot be indexed by `{integer}`
+    println!("{first}");
+}
+```
+
+Fix: `name.chars().next()`, or collect once with `let cs: Vec<char> = name.chars().collect();` and index `cs[0]`.
+
+**Counting bytes instead of characters.** `"café".len()` is 5, because `é` takes two bytes. Use `.chars().count()` for lengths in similarity scores, or names with accents will score wrongly.
+
+**Panicking instead of returning an error.** An `unwrap()` that fails inside a `#[pyfunction]` surfaces in Python as a `PanicException`, which callers do not expect and often do not catch. Validate inputs and return `PyResult` with a proper exception such as `PyValueError`.
+
+### Go deeper
+
+- [PyO3 user guide: Python modules](https://pyo3.rs/latest/module.html): the declarative `#[pymodule]` syntax.
+- [PyO3 user guide: Python functions](https://pyo3.rs/latest/function.html): `#[pyfunction]` and its options.
+- [PyO3 user guide: Error handling](https://pyo3.rs/latest/function/error-handling.html): turning `Err` into Python exceptions.
+- [PyO3 user guide: Parallelism](https://pyo3.rs/latest/parallelism.html): `detach` and free-threaded Python.
 @python
 > 🐍 This replaces writing C extensions or Cython. You get C speed with Rust's safety, and `pip install` works the same for your users.
 @quiz

@@ -28,6 +28,15 @@ const fence = (txt) => {
   const m = txt.match(/```[\w]*\n([\s\S]*?)\n```/);
   return m ? m[1] : txt.trim();
 };
+// @steps: "- " lines (outside code fences) are the steps; any other text (prose, code) is kept as stepsExtra.
+const stepList = (txt) => {
+  const items = [], extra = []; let fence = false;
+  for (const l of txt.split('\n')) {
+    if (/^\s*```/.test(l)) fence = !fence;
+    if (!fence && /^\s*-\s+/.test(l)) items.push(l.replace(/^\s*-\s+/, '').trim()); else extra.push(l);
+  }
+  return { items, extra: extra.join('\n').trim() };
+};
 const list = (txt) => txt.split('\n').filter((l) => /^\s*-\s+/.test(l)).map((l) => l.replace(/^\s*-\s+/, '').trim());
 
 function finishField() {
@@ -36,7 +45,8 @@ function finishField() {
   target.__buf = [];
   switch (field) {
     case 'starter': case 'solution': case 'expected': case 'example': case 'code': target[field] = fence(raw); break;
-    case 'goals': case 'skills': case 'hints': case 'stretch': case 'steps': case 'practice': case 'evidence': case 'checks': case 'interview': target[field] = list(raw); break;
+    case 'goals': case 'skills': case 'hints': case 'stretch': case 'practice': case 'evidence': case 'checks': case 'interview': target[field] = list(raw); break;
+    case 'steps': { const { items, extra } = stepList(raw); target.steps = items; if (extra) target.stepsExtra = extra; break; }
     case 'tests':
       target.tests = raw.split('\n').filter((l) => l.includes('::')).map((l) => {
         const i = l.indexOf('::');

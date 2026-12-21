@@ -1,0 +1,232 @@
+{
+ "name": "m06-l2",
+ "lesson": "m06-l2",
+ "title": "Methods and associated functions",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Methods",
+    "subtitle": "Behaviour that belongs to your data",
+    "tag": "Module 6 · Structs"
+   },
+   "sentences": [
+    {
+     "c": "A struct says what your data is. Today we give it things to do."
+    },
+    {
+     "c": "And you'll see ownership from the last two modules show up again, in a really neat way."
+    }
+   ]
+  },
+  {
+   "id": "new",
+   "kind": "code",
+   "data": {
+    "file": "stats.rs",
+    "lines": [
+     "struct RunningStats { count: usize, sum: f64 }",
+     "",
+     "impl RunningStats {",
+     "    fn new() -> Self {",
+     "        Self { count: 0, sum: 0.0 }",
+     "    }",
+     "}",
+     "",
+     "let mut stats = RunningStats::new();"
+    ],
+    "highlight": [
+     3,
+     8
+    ],
+    "note": "Associated function: no self, called with ::",
+    "tone": "teal"
+   },
+   "program": "#[derive(Debug)]\nstruct Summary {\n    count: usize,\n    mean: f64,\n}\n\nstruct RunningStats {\n    count: usize,\n    sum: f64,\n}\n\nimpl RunningStats {\n    fn new() -> Self {\n        Self { count: 0, sum: 0.0 }\n    }\n    fn push(&mut self, x: f64) {\n        self.count += 1;\n        self.sum += x;\n    }\n    fn mean(&self) -> f64 {\n        self.sum / self.count as f64\n    }\n    fn finish(self) -> Summary {\n        Summary { count: self.count, mean: self.mean() }\n    }\n}\n\nfn main() {\n    let mut stats = RunningStats::new();\n    for x in [21.5, 22.0, 23.5] {\n        stats.push(x);\n    }\n    println!(\"mean so far {:.2}\", stats.mean());\n    let summary = stats.finish();\n    println!(\"{summary:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Functions for a type go in an impl block.",
+     "s": "Functions for a type go in an imple block."
+    },
+    {
+     "c": "new has no self parameter, so it's an associated function, called with the type name and two colons. Constructors look like this."
+    },
+    {
+     "c": "And capital Self inside the block just means this type."
+    }
+   ]
+  },
+  {
+   "id": "three-selves",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three kinds of self",
+    "items": [
+     "&self: read only (a shared borrow)",
+     "&mut self: may change fields (exclusive)",
+     "self: takes ownership, uses the value up"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Methods take self as their first parameter, and it comes in three flavours."
+    },
+    {
+     "c": "&self borrows to read. &mut self borrows to change. Plain self takes ownership and uses the value up.",
+     "s": "Ampersand self borrows to read. Ampersand mut self borrows to change. Plain self takes ownership and uses the value up."
+    },
+    {
+     "c": "Sound familiar? It's exactly borrowing and moving again."
+    }
+   ]
+  },
+  {
+   "id": "methods",
+   "kind": "code",
+   "data": {
+    "file": "stats.rs",
+    "lines": [
+     "impl RunningStats {",
+     "    fn push(&mut self, x: f64) {",
+     "        self.count += 1;",
+     "        self.sum += x;",
+     "    }",
+     "    fn mean(&self) -> f64 {",
+     "        self.sum / self.count as f64",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     1,
+     5
+    ],
+    "note": "push changes the totals; mean only reads",
+    "tone": "good"
+   },
+   "program": "#[derive(Debug)]\nstruct Summary {\n    count: usize,\n    mean: f64,\n}\n\nstruct RunningStats {\n    count: usize,\n    sum: f64,\n}\n\nimpl RunningStats {\n    fn new() -> Self {\n        Self { count: 0, sum: 0.0 }\n    }\n    fn push(&mut self, x: f64) {\n        self.count += 1;\n        self.sum += x;\n    }\n    fn mean(&self) -> f64 {\n        self.sum / self.count as f64\n    }\n    fn finish(self) -> Summary {\n        Summary { count: self.count, mean: self.mean() }\n    }\n}\n\nfn main() {\n    let mut stats = RunningStats::new();\n    for x in [21.5, 22.0, 23.5] {\n        stats.push(x);\n    }\n    println!(\"mean so far {:.2}\", stats.mean());\n    let summary = stats.finish();\n    println!(\"{summary:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's a streaming stats accumulator, the kind you use when values flow past one at a time."
+    },
+    {
+     "c": "push changes the totals, so it takes &mut self. mean only reads, so &self is enough.",
+     "s": "push changes the totals, so it takes ampersand mut self. mean only reads, so ampersand self is enough."
+    },
+    {
+     "c": "Memory use stays flat however many values stream through."
+    }
+   ]
+  },
+  {
+   "id": "auto-ref",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "stats",
+      "count=3 sum=67"
+     ],
+     [
+      "self",
+      "&mut stats"
+     ]
+    ],
+    "heap": [],
+    "arrows": [
+     [
+      "self",
+      "stats",
+      "violet"
+     ]
+    ]
+   },
+   "sentences": [
+    {
+     "c": "When you write stats dot push, Rust quietly lends the struct to the method. That's called auto-referencing."
+    },
+    {
+     "c": "Inside, self is a mutable borrow of stats. All the borrowing rules still apply; you just don't type the ampersand."
+    }
+   ]
+  },
+  {
+   "id": "finish",
+   "kind": "code",
+   "data": {
+    "file": "stats.rs",
+    "lines": [
+     "    fn finish(self) -> Summary {",
+     "        Summary { count: self.count, mean: self.mean() }",
+     "    }",
+     "",
+     "let summary = stats.finish();",
+     "// stats is gone: it moved into finish"
+    ],
+    "highlight": [
+     0,
+     4
+    ],
+    "note": "self consumes: the accumulator's job is done",
+    "tone": "violet"
+   },
+   "program": "#[derive(Debug)]\nstruct Summary {\n    count: usize,\n    mean: f64,\n}\n\nstruct RunningStats {\n    count: usize,\n    sum: f64,\n}\n\nimpl RunningStats {\n    fn new() -> Self {\n        Self { count: 0, sum: 0.0 }\n    }\n    fn push(&mut self, x: f64) {\n        self.count += 1;\n        self.sum += x;\n    }\n    fn mean(&self) -> f64 {\n        self.sum / self.count as f64\n    }\n    fn finish(self) -> Summary {\n        Summary { count: self.count, mean: self.mean() }\n    }\n}\n\nfn main() {\n    let mut stats = RunningStats::new();\n    for x in [21.5, 22.0, 23.5] {\n        stats.push(x);\n    }\n    println!(\"mean so far {:.2}\", stats.mean());\n    let summary = stats.finish();\n    println!(\"{summary:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "And finish takes plain self. Once it has produced the summary, the accumulator has no job left."
+    },
+    {
+     "c": "The compiler enforces that too. After finish, stats has moved, and you can't push to it by accident."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let stats = RunningStats::new();",
+     "stats.push(21.5);"
+    ],
+    "error": "error[E0596]: cannot borrow `stats` as mutable",
+    "detail": "push needs &mut self, so declare it: let mut stats"
+   },
+   "program": "#[derive(Debug)]\nstruct Summary {\n    count: usize,\n    mean: f64,\n}\n\nstruct RunningStats {\n    count: usize,\n    sum: f64,\n}\n\nimpl RunningStats {\n    fn new() -> Self {\n        Self { count: 0, sum: 0.0 }\n    }\n    fn push(&mut self, x: f64) {\n        self.count += 1;\n        self.sum += x;\n    }\n    fn mean(&self) -> f64 {\n        self.sum / self.count as f64\n    }\n    fn finish(self) -> Summary {\n        Summary { count: self.count, mean: self.mean() }\n    }\n}\n\nfn main() {\n    let stats = RunningStats::new();\n    stats.push(21.5);\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "The classic slip: calling a method that needs &mut self on a variable that isn't mut.",
+     "s": "The classic slip: calling a method that needs ampersand mut self on a variable that isn't mut."
+    },
+    {
+     "c": "Error E0596: cannot borrow stats as mutable. The fix is one word: let mut stats.",
+     "s": "Error E, zero, five, nine, six: cannot borrow stats as mutable. The fix is one word: let mut stats."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Associated functions like new use ::",
+     "&self reads, &mut self changes",
+     "self consumes the value"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap. Associated functions like new are called with the type name."
+    },
+    {
+     "c": "&self reads, &mut self changes, and plain self consumes.",
+     "s": "Ampersand self reads, ampersand mut self changes, and plain self consumes."
+    },
+    {
+     "c": "Now build some methods of your own in the exercises. Go for it!"
+    }
+   ]
+  }
+ ]
+}

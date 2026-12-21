@@ -1,0 +1,238 @@
+{
+ "name": "m15-l2",
+ "lesson": "m15-l2",
+ "title": "async/await, Tokio and Axum",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "async/await, Tokio and Axum",
+    "subtitle": "Serving thousands of waiting requests on a handful of threads",
+    "tag": "Module 15 · Async"
+   },
+   "sentences": [
+    {
+     "c": "Welcome! Today we're building towards a real web API, the kind that serves a model's predictions."
+    },
+    {
+     "c": "First question: why is async even a thing?"
+    }
+   ]
+  },
+  {
+   "id": "waiting",
+   "kind": "flow",
+   "data": {
+    "heading": "One request, mostly waiting",
+    "steps": [
+     "Request arrives",
+     "Wait for the database",
+     "Wait for the model service",
+     "Do 2 ms of real work",
+     "Send the response"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Look at a typical request. Most of its life is spent waiting: for the database, for another service, for the network."
+    },
+    {
+     "c": "One OS thread per request means thousands of threads, mostly asleep, all holding memory."
+    },
+    {
+     "c": "Async lets one thread juggle thousands of these. Whenever a task has to wait, it steps aside and another one runs."
+    }
+   ]
+  },
+  {
+   "id": "join",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "One after another",
+     "lines": [
+      "let a = fetch_score(1).await;",
+      "let b = fetch_score(2).await;",
+      "// about 200 ms"
+     ]
+    },
+    "right": {
+     "label": "At the same time",
+     "lines": [
+      "let (a, b) = tokio::join!(",
+      "    fetch_score(1),",
+      "    fetch_score(2),",
+      ");",
+      "// about 100 ms"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Here's async in action. Each fetch waits 100 milliseconds, pretending to be a network call."
+    },
+    {
+     "c": "Await them one by one, and it takes 200. Join them, and both wait at the same time, so it's done in about 100.",
+     "s": "Await them one by one, and it takes 200. Join them, and both wait at the same time, so it's done in about a hundred."
+    }
+   ]
+  },
+  {
+   "id": "lazy",
+   "kind": "bullets",
+   "data": {
+    "heading": "What a future really is",
+    "items": [
+     "async fn returns a future: work not yet done",
+     "Futures are lazy: nothing runs until polled",
+     ".await pauses this task so others can run",
+     "Tokio is the runtime that does the polling"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "So what does an async fn actually return? A future, a value that stands for work not done yet."
+    },
+    {
+     "c": "And like iterators, futures are lazy. Something has to poll them: your await, or the runtime. In Rust, that runtime is usually Tokio."
+    }
+   ]
+  },
+  {
+   "id": "future-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "async fn score(id: u32) -> u32 {",
+     "    id * 10",
+     "}",
+     "",
+     "let s: u32 = score(1);"
+    ],
+    "error": "error[E0308]: mismatched types",
+    "detail": "expected `u32`, found future: you forgot to .await it"
+   },
+   "program": "async fn score(id: u32) -> u32 {\n    id * 10\n}\n\nfn main() {\n    let s: u32 = score(1);\n    println!(\"{s}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Which leads to the most common beginner error. Calling score of 1 doesn't give you a number. It gives you a future.",
+     "s": "Which leads to the most common beginner error. Calling score of one doesn't give you a number. It gives you a future."
+    },
+    {
+     "c": "So the compiler says E0308, mismatched types. Add dot await, inside an async function, and it's fixed.",
+     "s": "So the compiler says E, zero, three, zero, eight, mismatched types. Add dot await, inside an async function, and it's fixed."
+    }
+   ]
+  },
+  {
+   "id": "router",
+   "kind": "code",
+   "data": {
+    "file": "api.rs",
+    "lines": [
+     "match (method, parts.as_slice()) {",
+     "    (\"GET\", [\"health\"]) => health().await,",
+     "    (\"GET\", [\"scores\", id]) => match id.parse() {",
+     "        Ok(id) => get_score(state, id).await,",
+     "        Err(_) => bad_request(),",
+     "    },",
+     "    _ => not_found(),",
+     "}"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "The core of a router: match the method and the path segments",
+    "tone": "teal"
+   },
+   "program": "use std::collections::HashMap;\nuse std::future::Future;\nuse std::pin::pin;\nuse std::task::{Context, Poll, Waker};\n\nasync fn health() -> String { String::from(\"200 ok\") }\n\nasync fn get_score(state: &HashMap<u32, f64>, id: u32) -> String {\n    match state.get(&id) {\n        Some(s) => format!(\"200 {s}\"),\n        None => String::from(\"404\"),\n    }\n}\n\nfn bad_request() -> String { String::from(\"400\") }\nfn not_found() -> String { String::from(\"404\") }\n\nasync fn route(state: &HashMap<u32, f64>, method: &str, path: &str) -> String {\n    let parts: Vec<&str> = path.trim_matches('/').split('/').collect();\n    match (method, parts.as_slice()) {\n        (\"GET\", [\"health\"]) => health().await,\n        (\"GET\", [\"scores\", id]) => match id.parse() {\n            Ok(id) => get_score(state, id).await,\n            Err(_) => bad_request(),\n        },\n        _ => not_found(),\n    }\n}\n\nfn block_on<F: Future>(fut: F) -> F::Output {\n    let mut fut = pin!(fut);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop {\n        if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {\n            return v;\n        }\n    }\n}\n\nfn main() {\n    let state = HashMap::from([(7, 0.82)]);\n    for path in [\"/health\", \"/scores/7\", \"/scores/abc\", \"/nope\"] {\n        println!(\"{path} -> {}\", block_on(route(&state, \"GET\", path)));\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "Now let's peek inside a web framework. A router is really just a match on the method and the path."
+    },
+    {
+     "c": "The slice pattern checks the shape and names the id at once. A bad id becomes a 400, an unknown path a 404."
+    },
+    {
+     "c": "The lesson's full version runs this with no crates at all, using a ten-line executor standing in for Tokio."
+    }
+   ]
+  },
+  {
+   "id": "axum",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let app = Router::new()",
+     "    .route(\"/health\", get(health))",
+     "    .route(\"/scores/{id}\", get(get_score))",
+     "    .with_state(state);",
+     "let listener = TcpListener::bind(\"0.0.0.0:3000\")",
+     "    .await?;",
+     "axum::serve(listener, app).await?;"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "Axum 0.8: {id} in the path, typed extractors in the handler",
+    "tone": "violet"
+   },
+   "sentences": [
+    {
+     "c": "And here's the real thing with Axum. Same idea, but the matching, parsing and networking are done for you.",
+     "s": "And here's the real thing with Axum. Same idea, but the matching, parsing and networking are done for you."
+    },
+    {
+     "c": "Handlers are just async functions. Extractors like Path and Json hand them typed data, so a handler only ever sees a valid id."
+    }
+   ]
+  },
+  {
+   "id": "rules",
+   "kind": "bullets",
+   "data": {
+    "heading": "Async in real services",
+    "items": [
+     "Async for waiting on I/O, threads for heavy CPU work",
+     "Never block: no std::thread::sleep in async code",
+     "Heavy work goes to spawn_blocking",
+     "Don't hold a std Mutex guard across .await"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "A few rules from production. Async is for waiting. Number crunching still belongs on threads or rayon."
+    },
+    {
+     "c": "Never block inside a task, it freezes everyone else on that thread. And don't hold a mutex guard across an await."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "async fn returns a lazy future; .await drives it",
+     "tokio::join! waits on several things at once",
+     "Axum: routes, extractors and state on top of Tokio"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap. An async fn gives you a lazy future, and await drives it."
+    },
+    {
+     "c": "join waits on several things at once, and Axum turns all of it into a typed web API."
+    },
+    {
+     "c": "Now run the Tokio demo below and watch three requests finish in the time of one!"
+    }
+   ]
+  }
+ ]
+}

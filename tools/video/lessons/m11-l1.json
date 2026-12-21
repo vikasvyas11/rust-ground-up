@@ -1,0 +1,265 @@
+{
+ "name": "m11-l1",
+ "lesson": "m11-l1",
+ "title": "Generics",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Generics",
+    "subtitle": "Write it once, use it for every type",
+    "tag": "Module 11 · Generics"
+   },
+   "sentences": [
+    {
+     "c": "Hey! Today's about generics: how to write one function that works for many types, with zero slowdown."
+    }
+   ]
+  },
+  {
+   "id": "copies",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Without generics",
+     "lines": [
+      "fn largest_i32(..) -> i32",
+      "fn largest_f64(..) -> f64",
+      "fn largest_char(..) -> char",
+      "// same loop, three times"
+     ]
+    },
+    "right": {
+     "label": "With generics",
+     "lines": [
+      "fn largest<T>(..) -> T",
+      "",
+      "// one loop",
+      "// for every type T"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Say you need the largest value in a list. Of integers. Then floats. Then characters."
+    },
+    {
+     "c": "Without generics, that's three copies of the same loop. And three places to fix every bug."
+    }
+   ]
+  },
+  {
+   "id": "generic-fn",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn largest<T: PartialOrd + Copy>(items: &[T]) -> T {",
+     "    let mut best = items[0];",
+     "    for &x in items {",
+     "        if x > best { best = x; }",
+     "    }",
+     "    best",
+     "}",
+     "",
+     "largest(&[3, 9, 2]);  // 9"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "T: any type that can be compared and copied",
+    "tone": "good"
+   },
+   "program": "fn largest<T: PartialOrd + Copy>(items: &[T]) -> T {\n    let mut best = items[0];\n    for &x in items {\n        if x > best { best = x; }\n    }\n    best\n}\n\nfn main() {\n    println!(\"{}\", largest(&[3, 9, 2]));\n    println!(\"{}\", largest(&[1.5, -2.0]));\n    println!(\"{}\", largest(&['r', 'u', 's']));\n}\n",
+   "sentences": [
+    {
+     "c": "Here's the generic version. T is a type parameter: a placeholder for whatever type the caller uses."
+    },
+    {
+     "c": "The part after the colon is a trait bound. It says: T can be anything, as long as it can be compared and copied."
+    },
+    {
+     "c": "Integers, floats, chars, they all just work."
+    }
+   ]
+  },
+  {
+   "id": "python",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "def largest(items):",
+      "    best = items[0]",
+      "    ...",
+      "",
+      "largest([sock1, sock2])",
+      "# fails at runtime"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "fn largest<T: PartialOrd>",
+      "",
+      "",
+      "",
+      "largest(&[sock1, sock2])",
+      "// refused at compile time"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Compare that with Python. You can pass anything at all, and it blows up at runtime, maybe in production."
+    },
+    {
+     "c": "A TypeVar hint helps, but only if you run mypy. In Rust, the bound is checked on every single build.",
+     "s": "A type-var hint helps, but only if you run my-pie. In Rust, the bound is checked on every single build."
+    }
+   ]
+  },
+  {
+   "id": "error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn largest<T>(items: &[T]) -> &T {",
+     "    let mut best = &items[0];",
+     "    for x in items {",
+     "        if x > best { best = x; }",
+     "    }"
+    ],
+    "error": "error[E0369]: binary operation `>` cannot be applied",
+    "detail": "fix: add the bound T: PartialOrd"
+   },
+   "program": "fn largest<T>(items: &[T]) -> &T {\n    let mut best = &items[0];\n    for x in items {\n        if x > best { best = x; }\n    }\n    best\n}\n\nfn main() {\n    println!(\"{}\", largest(&[1, 5, 2]));\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "So what if we forget the bound?"
+    },
+    {
+     "c": "Error E0369: binary operation greater-than cannot be applied to type T.",
+     "s": "Error E, zero, three, six, nine: binary operation greater-than cannot be applied to type T."
+    },
+    {
+     "c": "Makes sense, right? Not every type can be compared. Add PartialOrd and it compiles."
+    }
+   ]
+  },
+  {
+   "id": "value-counts",
+   "kind": "code",
+   "data": {
+    "file": "stats.rs",
+    "lines": [
+     "fn value_counts<T: Eq + Hash + Clone>(xs: &[T])",
+     "    -> HashMap<T, usize> {",
+     "    let mut counts = HashMap::new();",
+     "    for x in xs {",
+     "        *counts.entry(x.clone()).or_insert(0) += 1;",
+     "    }",
+     "    counts",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Like pandas value_counts, for any hashable T",
+    "tone": "teal"
+   },
+   "program": "use std::collections::HashMap;\nuse std::hash::Hash;\n\nfn value_counts<T: Eq + Hash + Clone>(xs: &[T]) -> HashMap<T, usize> {\n    let mut counts = HashMap::new();\n    for x in xs {\n        *counts.entry(x.clone()).or_insert(0) += 1;\n    }\n    counts\n}\n\nfn main() {\n    let cities = value_counts(&[\"Leeds\", \"Pune\", \"Leeds\"]);\n    let labels = value_counts(&[1, 0, 1, 1]);\n    assert_eq!(cities[\"Leeds\"], 2);\n    assert_eq!(labels[&1], 3);\n    println!(\"{} {}\", cities[\"Leeds\"], labels[&1]);\n}\n",
+   "sentences": [
+    {
+     "c": "Here's one from real data work: value counts, like in pandas."
+    },
+    {
+     "c": "The bound asks for exactly what the body needs: hashing and equality for the map, and clone to store the key."
+    },
+    {
+     "c": "Now one function counts city names, class labels, anything hashable."
+    }
+   ]
+  },
+  {
+   "id": "structs",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "struct Pair<T> { a: T, b: T }",
+     "",
+     "impl<T: PartialOrd> Pair<T> {",
+     "    fn bigger(&self) -> &T { .. }",
+     "}",
+     "",
+     "impl Pair<f64> {",
+     "    fn mean(&self) -> f64 { .. }",
+     "}"
+    ],
+    "highlight": [
+     2,
+     6
+    ],
+    "note": "Methods for every comparable T, plus extras for f64",
+    "tone": "violet"
+   },
+   "program": "struct Pair<T> { a: T, b: T }\n\nimpl<T: PartialOrd> Pair<T> {\n    fn bigger(&self) -> &T {\n        if self.a > self.b { &self.a } else { &self.b }\n    }\n}\n\nimpl Pair<f64> {\n    fn mean(&self) -> f64 { (self.a + self.b) / 2.0 }\n}\n\nfn main() {\n    let words = Pair { a: String::from(\"rust\"), b: String::from(\"python\") };\n    let nums = Pair { a: 2.0, b: 4.0 };\n    println!(\"{} {} {}\", words.bigger(), nums.bigger(), nums.mean());\n}\n",
+   "sentences": [
+    {
+     "c": "Structs can be generic too. You've used them already: Vec, Option, Result, HashMap.",
+     "s": "Structs can be generic too. You've used them already: vec, Option, Result, HashMap."
+    },
+    {
+     "c": "Here, every Pair of comparable things gets bigger. But only a Pair of f64 gets mean.",
+     "s": "Here, every Pair of comparable things gets bigger. But only a Pair of f sixty-four gets mean."
+    }
+   ]
+  },
+  {
+   "id": "mono",
+   "kind": "flow",
+   "data": {
+    "heading": "Monomorphisation",
+    "steps": [
+     "largest<T> in your code",
+     "used with i32 and f64",
+     "compiler writes two copies",
+     "each one fully optimised"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "And here's the best bit. At compile time, Rust writes a separate copy for each type you actually use."
+    },
+    {
+     "c": "It's called monomorphisation. The result runs as fast as hand-written code, with no checks at runtime.",
+     "s": "It's called mono-morphi-sation. The result runs as fast as hand-written code, with no checks at runtime."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "T is a placeholder for a type",
+     "Bounds say what T must be able to do",
+     "Zero cost: one optimised copy per type"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap: T is a placeholder, bounds say what T can do, and it all costs nothing at runtime."
+    },
+    {
+     "c": "Now try the generic largest and the Stack in the exercises. You've got this!"
+    }
+   ]
+  }
+ ]
+}

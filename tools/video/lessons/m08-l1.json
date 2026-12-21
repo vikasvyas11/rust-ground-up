@@ -1,0 +1,274 @@
+{
+ "name": "m08-l1",
+ "lesson": "m08-l1",
+ "title": "Vectors",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Vectors: Vec<T>",
+    "subtitle": "A growable list of one type, packed tight in memory",
+    "tag": "Module 8 · Collections"
+   },
+   "sentences": [
+    {
+     "c": "Hey! Today we meet the collection you'll use more than any other in Rust: the Vec.",
+     "s": "Hey! Today we meet the collection you'll use more than any other in Rust: the vec."
+    }
+   ]
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python list",
+     "lines": [
+      "temps = []",
+      "temps.append(21.5)",
+      "temps.append(19.0)",
+      "days = ['Mon', 'Tue']",
+      "days[5]       # IndexError",
+      "temps[-1]     # last item"
+     ]
+    },
+    "right": {
+     "label": "Rust Vec",
+     "lines": [
+      "let mut temps = Vec::new();",
+      "temps.push(21.5);",
+      "temps.push(19.0);",
+      "let days = vec![\"Mon\", \"Tue\"];",
+      "days.get(5)   // None",
+      "temps.last()  // Some(&19.0)"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "If you know Python lists, you already know half of this. Append becomes push, and the vec macro builds one from a list of values."
+    },
+    {
+     "c": "The big difference? A Vec holds one type only, and that's what lets Rust pack the values side by side, like a NumPy array.",
+     "s": "The big difference? A vec holds one type only, and that's what lets Rust pack the values side by side, like a NumPy array."
+    }
+   ]
+  },
+  {
+   "id": "layout",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "temps",
+      "ptr · len 2 · cap 4"
+     ]
+    ],
+    "heap": [
+     [
+      "h",
+      "21.5 | 19.0 | _ | _"
+     ]
+    ],
+    "arrows": [
+     [
+      "temps",
+      "h",
+      "teal"
+     ]
+    ]
+   },
+   "sentences": [
+    {
+     "c": "So what is a Vec, really? Three numbers on the stack: a pointer to the heap, a length, and a capacity.",
+     "s": "So what is a vec, really? Three numbers on the stack: a pointer to the heap, a length, and a capacity."
+    },
+    {
+     "c": "When it fills up, it moves to a block about twice the size. That's why push is cheap on average."
+    },
+    {
+     "c": "And if you know the size up front, with_capacity skips the regrowing altogether.",
+     "s": "And if you know the size up front, with capacity skips the regrowing altogether."
+    }
+   ]
+  },
+  {
+   "id": "reading",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let days = vec![\"Mon\", \"Tue\", \"Wed\"];",
+     "let third = days[2];        // \"Wed\"",
+     "let maybe = days.get(10);   // None, no panic",
+     "match maybe {",
+     "    Some(d) => println!(\"{d}\"),",
+     "    None => println!(\"no such day\"),",
+     "}"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "Use get when the index comes from a user or a file",
+    "tone": "teal"
+   },
+   "program": "fn main() {\n    let days = vec![\"Mon\", \"Tue\", \"Wed\"];\n    let third = days[2];\n    println!(\"{third}\");\n    let maybe = days.get(10);\n    match maybe {\n        Some(d) => println!(\"{d}\"),\n        None => println!(\"no such day\"),\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "Two ways to read. Square brackets are quick, but a bad index doesn't raise an exception you can catch: the program panics and stops."
+    },
+    {
+     "c": "get hands back an Option instead, so a missing item is just a None you deal with. Use it whenever the index comes from outside your code."
+    }
+   ]
+  },
+  {
+   "id": "loops",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut temps = vec![21.5, 19.0];",
+     "for t in &mut temps {",
+     "    *t += 1.0;          // change it in place",
+     "}",
+     "for t in &temps {",
+     "    println!(\"{t}\");   // 22.5, then 20",
+     "}"
+    ],
+    "highlight": [
+     1,
+     2
+    ],
+    "note": "&mut borrows to change; & borrows to read",
+    "tone": "good"
+   },
+   "program": "fn main() {\n    let mut temps = vec![21.5, 19.0];\n    for t in &mut temps {\n        *t += 1.0;\n    }\n    for t in &temps {\n        println!(\"{t}\");\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "Looping works through borrowing. With ampersand mut, you get each item to change where it sits, and the star reaches the value behind the reference.",
+     "s": "Looping works through borrowing. With ampersand mut, you get each item to change where it sits, and the star reaches the value behind the reference."
+    },
+    {
+     "c": "Fun fact: in Python, t plus-equals one inside a loop changes nothing in the list. In Rust, the change is real, and you can see it in the code."
+    }
+   ]
+  },
+  {
+   "id": "sort-floats",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut r: Vec<f64> = vec![21.4, 19.8, 22.0];",
+     "// r.sort();  won't compile: f64 can be NaN",
+     "r.sort_by(|a, b| a.total_cmp(b));",
+     "println!(\"{r:?}\");   // [19.8, 21.4, 22.0]"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "total_cmp gives every float, even NaN, a fixed place",
+    "tone": "violet"
+   },
+   "program": "fn main() {\n    let mut r: Vec<f64> = vec![21.4, 19.8, 22.0];\n    r.sort_by(|a, b| a.total_cmp(b));\n    println!(\"{r:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's one that surprises every data person. A Vec of floats has no sort method!",
+     "s": "Here's one that surprises every data person. A vec of floats has no sort method!"
+    },
+    {
+     "c": "NaN isn't bigger, smaller or equal to anything, so Rust asks you to pick a rule. total_cmp is the usual one.",
+     "s": "NaN isn't bigger, smaller or equal to anything, so Rust asks you to pick a rule. Total cmp is the usual one."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let mut readings = vec![21.4, 22.0];",
+     "let first = &readings[0];",
+     "readings.push(19.8);",
+     "println!(\"{first}\");"
+    ],
+    "error": "error[E0502]: cannot borrow `readings` as mutable",
+    "detail": "push may move the Vec, so a live reference blocks it"
+   },
+   "program": "fn main() {\n    let mut readings = vec![21.4, 22.0];\n    let first = &readings[0];\n    readings.push(19.8);\n    println!(\"{first}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Now the classic mistake. We hold a reference to the first reading, then push a new one."
+    },
+    {
+     "c": "Error E0502! Push might move the whole Vec to a bigger block, and our reference would point at freed memory.",
+     "s": "Error E, zero, five, zero, two! Push might move the whole vec to a bigger block, and our reference would point at freed memory."
+    },
+    {
+     "c": "The fix is easy: use first before the push, or copy the number out, since an f64 is Copy.",
+     "s": "The fix is easy: use first before the push, or copy the number out, since an f sixty-four is Copy."
+    }
+   ]
+  },
+  {
+   "id": "slices",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn mean(values: &[f64]) -> f64 {",
+     "    values.iter().sum::<f64>() / values.len() as f64",
+     "}",
+     "",
+     "let temps = vec![21.4, 22.0, 19.8, 23.1];",
+     "println!(\"{}\", mean(&temps));       // whole Vec",
+     "println!(\"{}\", mean(&temps[..2]));  // a window"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "A slice is a view: no copy, unlike Python's temps[:2]",
+    "tone": "teal"
+   },
+   "program": "fn mean(values: &[f64]) -> f64 {\n    values.iter().sum::<f64>() / values.len() as f64\n}\n\nfn main() {\n    let temps = vec![21.4, 22.0, 19.8, 23.1];\n    println!(\"{}\", mean(&temps));\n    println!(\"{}\", mean(&temps[..2]));\n}\n",
+   "sentences": [
+    {
+     "c": "Last idea: when a function only reads the data, take a slice, not a borrowed Vec.",
+     "s": "Last idea: when a function only reads the data, take a slice, not a borrowed vec."
+    },
+    {
+     "c": "A slice is just a pointer and a length. Python's slicing copies; Rust's just looks. So this mean works on a whole Vec or any window of it, for free.",
+     "s": "A slice is just a pointer and a length. Python's slicing copies; Rust's just looks. So this mean works on a whole vec or any window of it, for free."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Vec<T>: one type, packed tight, grows as you push",
+     "get returns an Option; [] panics on a bad index",
+     "Sort floats with total_cmp; take &[T] in functions"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Quick recap! A Vec is one type, packed tight, and it grows as you push.",
+     "s": "Quick recap! A vec is one type, packed tight, and it grows as you push."
+    },
+    {
+     "c": "get gives you an Option, square brackets panic, floats sort with total_cmp, and functions take slices.",
+     "s": "get gives you an Option, square brackets panic, floats sort with total cmp, and functions take slices."
+    },
+    {
+     "c": "Now go and clean some readings in the exercises below. You've got this!"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,228 @@
+{
+ "name": "m09-l1",
+ "lesson": "m09-l1",
+ "title": "panic! and Result",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "panic! and Result",
+    "subtitle": "Bugs stop the program; expected failures are values",
+    "tag": "Module 9 · Error handling"
+   },
+   "sentences": [
+    {
+     "c": "Things go wrong: files go missing, users type nonsense. Let's see how Rust deals with it, and why it's different from Python."
+    }
+   ]
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "try:",
+      "    age = int(text)",
+      "except ValueError:",
+      "    age = 0"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "let age = match text.parse::<u8>() {",
+      "    Ok(a) => a,",
+      "    Err(_) => 0,",
+      "};"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "In Python, int can raise an exception, and nothing in the code warns you. You find out when it blows up."
+    },
+    {
+     "c": "In Rust, parse returns a Result: either Ok with the value, or Err with the reason. You can't get the number without deciding what happens on failure."
+    }
+   ]
+  },
+  {
+   "id": "two-kinds",
+   "kind": "bullets",
+   "data": {
+    "heading": "Two kinds of failure",
+    "items": [
+     "A bug in your own code: panic! and stop",
+     "Outside your control: return a Result",
+     "Missing file, bad input, timeout: Result",
+     "Index past the end, unwrap on None: panic"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Rust splits failures in two. A bug, a broken promise in your own code, is a panic: stop now, before anything gets worse."
+    },
+    {
+     "c": "Anything outside your control, like bad input or a network blip, is expected. That's a Result, written right in the function's signature."
+    }
+   ]
+  },
+  {
+   "id": "produce",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn parse_age(s: &str) -> Result<u8, String> {",
+     "    let n: i64 = match s.trim().parse() {",
+     "        Ok(n) => n,",
+     "        Err(_) => return Err(format!(\"bad number: {s}\")),",
+     "    };",
+     "    if (0..=130).contains(&n) { Ok(n as u8) }",
+     "    else { Err(format!(\"{n} is not a realistic age\")) }",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "The signature tells every caller: this can fail",
+    "tone": "teal"
+   },
+   "program": "fn parse_age(s: &str) -> Result<u8, String> {\n    let n: i64 = match s.trim().parse() {\n        Ok(n) => n,\n        Err(_) => return Err(format!(\"bad number: {s}\")),\n    };\n    if (0..=130).contains(&n) { Ok(n as u8) }\n    else { Err(format!(\"{n} is not a realistic age\")) }\n}\n\nfn main() {\n    println!(\"{:?}\", parse_age(\"42\"));\n}\n",
+   "sentences": [
+    {
+     "c": "Here's a function that can fail. Read the signature first: a u8 on success, a String explaining the problem on failure.",
+     "s": "Here's a function that can fail. Read the signature first: a u-eight on success, a String explaining the problem on failure."
+    },
+    {
+     "c": "Parse might fail, so we match on it. Then there's a business rule: nobody's two hundred years old. Every way out is explicit."
+    }
+   ]
+  },
+  {
+   "id": "handle",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "for input in [\"42\", \"x\", \"212\"] {",
+     "    match parse_age(input) {",
+     "        Ok(a) => println!(\"age {a}\"),",
+     "        Err(e) => println!(\"error: {e}\"),",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     2,
+     3
+    ],
+    "note": "match handles both cases in full",
+    "tone": "good"
+   },
+   "program": "fn parse_age(s: &str) -> Result<u8, String> {\n    let n: i64 = match s.trim().parse() {\n        Ok(n) => n,\n        Err(_) => return Err(format!(\"bad number: {s}\")),\n    };\n    if (0..=130).contains(&n) { Ok(n as u8) }\n    else { Err(format!(\"{n} is not a realistic age\")) }\n}\n\nfn main() {\n    for input in [\"42\", \"x\", \"212\"] {\n        match parse_age(input) {\n            Ok(a) => println!(\"age {a}\"),\n            Err(e) => println!(\"error: {e}\"),\n        }\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "On the calling side, match gives you both branches. Good values go one way, problems go the other, and the loop just carries on."
+    }
+   ]
+  },
+  {
+   "id": "output",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "age 42",
+     "error: bad number: x",
+     "error: 212 is not a realistic age"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "And there it is. One good row, two clear messages, and no crash. That's exactly what you want in a nightly data import."
+    }
+   ]
+  },
+  {
+   "id": "shortcuts",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let a = parse_age(\"x\").unwrap_or(0);   // fallback",
+     "let b = parse_age(\"7\")",
+     "    .expect(\"the literal 7 is always a valid age\");",
+     "println!(\"{a} {b}\");"
+    ],
+    "highlight": [
+     1,
+     2
+    ],
+    "note": "expect panics on Err: only use it when failure is impossible",
+    "tone": "violet"
+   },
+   "program": "fn parse_age(s: &str) -> Result<u8, String> {\n    let n: i64 = match s.trim().parse() {\n        Ok(n) => n,\n        Err(_) => return Err(format!(\"bad number: {s}\")),\n    };\n    if (0..=130).contains(&n) { Ok(n as u8) }\n    else { Err(format!(\"{n} is not a realistic age\")) }\n}\n\nfn main() {\n    let a = parse_age(\"x\").unwrap_or(0);\n    let b = parse_age(\"7\")\n        .expect(\"the literal 7 is always a valid age\");\n    println!(\"{a} {b}\");\n}\n",
+   "sentences": [
+    {
+     "c": "There are shortcuts. unwrap_or swaps an error for a default value.",
+     "s": "There are shortcuts. Unwrap or swaps an error for a default value."
+    },
+    {
+     "c": "expect and unwrap turn an error into a panic. They're fine in tests, or when you can prove it can't fail, and the message says why.",
+     "s": "Expect and unwrap turn an error into a panic. They're fine in tests, or when you can prove it can't fail, and the message says why."
+    },
+    {
+     "c": "On user input? Never."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "match input.parse::<i32>() {",
+     "    Ok(n) => println!(\"got {n}\"),",
+     "}"
+    ],
+    "error": "error[E0004]: non-exhaustive patterns: `Err(_)` not covered",
+    "detail": "Add an Err arm: the compiler won't let you forget failure"
+   },
+   "program": "fn main() {\n    let input = \"42\";\n    match input.parse::<i32>() {\n        Ok(n) => println!(\"got {n}\"),\n    }\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "A common slip: matching only the happy path. Error E0004, Err not covered.",
+     "s": "A common slip: matching only the happy path. Error E, zero, zero, zero, four, Err not covered."
+    },
+    {
+     "c": "Honestly, that's the compiler doing code review for you. Add the Err arm and you're done."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "panic! is for bugs: stop the program",
+     "Result<T, E> is for failures you expect",
+     "Handle it with match, unwrap_or or expect"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "So: panic for bugs, Result for anything you expect to go wrong.",
+     "s": "So: panic for bugs, Result for anything you expect to go wrong."
+    },
+    {
+     "c": "Handle a Result with match, or a sensible default, and save expect for things that truly can't fail. Next up, the exercises. Have fun!"
+    }
+   ]
+  }
+ ]
+}

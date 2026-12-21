@@ -1,0 +1,237 @@
+{
+ "name": "m04-l1",
+ "lesson": "m04-l1",
+ "title": "Stack, heap and scope",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Stack, heap and scope",
+    "subtitle": "Where your data lives, and who cleans it up",
+    "tag": "Module 4 · Ownership"
+   },
+   "sentences": [
+    {
+     "c": "Here's a question Python never makes you ask: where does your data actually live, and who cleans it up afterwards?"
+    },
+    {
+     "c": "Today we answer both. It's the foundation for everything in ownership."
+    }
+   ]
+  },
+  {
+   "id": "two-homes",
+   "kind": "bullets",
+   "data": {
+    "heading": "Two homes for data",
+    "items": [
+     "Stack: fast, fixed sizes, one frame per call",
+     "Heap: any size, slower to allocate",
+     "Heap memory must be freed exactly once"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Your program has two places to put values."
+    },
+    {
+     "c": "The stack is like a pile of plates. Each function call adds a plate with its local variables, and it comes off when the function returns."
+    },
+    {
+     "c": "The heap is a big storeroom for data whose size you only know while running, like a line from a CSV file."
+    }
+   ]
+  },
+  {
+   "id": "string-split",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "temp",
+      "21.5"
+     ],
+     [
+      "n",
+      "3"
+     ],
+     [
+      "name",
+      "ptr len=6 cap=6"
+     ]
+    ],
+    "heap": [
+     [
+      "h1",
+      "\"sensor\""
+     ]
+    ],
+    "arrows": [
+     [
+      "name",
+      "h1"
+     ]
+    ]
+   },
+   "program": "fn main() {\n    let temp = 21.5;\n    let n = 3;\n    let name = String::from(\"sensor\");\n    println!(\"{temp} {n} {name}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's what that looks like. Plain numbers like temp and n sit right on the stack."
+    },
+    {
+     "c": "But a String is split in two: a small handle on the stack, and the actual text on the heap."
+    },
+    {
+     "c": "That arrow, from the handle to the heap, is what ownership is all about."
+    }
+   ]
+  },
+  {
+   "id": "who-frees",
+   "kind": "bullets",
+   "data": {
+    "heading": "Who frees the heap?",
+    "items": [
+     "C: you call free, and hope you got it right",
+     "Python: a garbage collector tidies up later",
+     "Rust: the compiler frees it at a closing brace"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Now, someone has to give heap memory back."
+    },
+    {
+     "c": "In C, that's you. Forget, or do it twice, and you get some of the nastiest bugs in software."
+    },
+    {
+     "c": "Python runs a garbage collector in the background. Rust does something cleverer: it works out the exact spot while compiling."
+    }
+   ]
+  },
+  {
+   "id": "scope",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn main() {",
+     "    let a = String::from(\"outer\");",
+     "    {",
+     "        let b = String::from(\"inner\");",
+     "        println!(\"{a} {b}\");",
+     "    } // b is dropped here",
+     "    println!(\"{a}\");",
+     "} // a is dropped here"
+    ],
+    "highlight": [
+     5,
+     7
+    ],
+    "note": "Each value is freed at the end of its owner's scope",
+    "tone": "teal"
+   },
+   "program": "fn main() {\n    let a = String::from(\"outer\");\n    {\n        let b = String::from(\"inner\");\n        println!(\"{a} {b}\");\n    } // b is dropped here\n    println!(\"{a}\");\n} // a is dropped here\n",
+   "sentences": [
+    {
+     "c": "That spot is the end of the owner's scope: its closing curly brace."
+    },
+    {
+     "c": "b lives in the inner block, so it's freed right there. a lasts until the end of main."
+    },
+    {
+     "c": "No garbage collector, no manual free. Just a brace you can point to."
+    }
+   ]
+  },
+  {
+   "id": "drop",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "struct Stage(&'static str);",
+     "impl Drop for Stage {",
+     "    fn drop(&mut self) {",
+     "        println!(\"end {}\", self.0);",
+     "    }",
+     "}",
+     "",
+     "let _job = Stage(\"job\");",
+     "let _parse = Stage(\"parse\");"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Dropped newest first: parse, then job",
+    "tone": "violet"
+   },
+   "program": "struct Stage(&'static str);\nimpl Drop for Stage {\n    fn drop(&mut self) {\n        println!(\"end {}\", self.0);\n    }\n}\n\nfn main() {\n    let _job = Stage(\"job\");\n    let _parse = Stage(\"parse\");\n    println!(\"working\");\n}\n",
+   "sentences": [
+    {
+     "c": "And it's not only memory. Any type can run its own cleanup when it's dropped, through the Drop trait."
+    },
+    {
+     "c": "That's how files close and locks release themselves in Rust."
+    },
+    {
+     "c": "Values in the same scope go newest first, like plates coming off the pile. So parse ends, then job."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let label: &String;",
+     "{",
+     "    let reading = String::from(\"21.5\");",
+     "    label = &reading;",
+     "}",
+     "println!(\"{label}\");"
+    ],
+    "error": "error[E0597]: `reading` does not live long enough",
+    "detail": "reading is dropped at the brace, but label still points at it"
+   },
+   "program": "fn main() {\n    let label: &String;\n    {\n        let reading = String::from(\"21.5\");\n        label = &reading;\n    }\n    println!(\"{label}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Now the classic mistake. We keep a reference to reading, but reading dies at that inner brace."
+    },
+    {
+     "c": "The compiler stops us with error E0597: reading does not live long enough.",
+     "s": "The compiler stops us with error E, zero, five, nine, seven: reading does not live long enough."
+    },
+    {
+     "c": "The fix: declare reading in the outer scope, so it lives as long as the reference does."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "The three ownership rules",
+    "items": [
+     "Each value has exactly one owner",
+     "Only one owner at a time",
+     "Owner leaves scope: the value is dropped"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "So, the three rules. Every value has one owner, and there's only one owner at a time."
+    },
+    {
+     "c": "And when the owner goes out of scope, the value is dropped."
+    },
+    {
+     "c": "Now head to the exercises and predict when things get dropped. You'll be surprised how quickly it clicks."
+    }
+   ]
+  }
+ ]
+}

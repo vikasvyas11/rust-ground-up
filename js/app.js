@@ -472,6 +472,7 @@ function projectView(id) {
     ${p.layout ? `<section class="card"><h2>📁 Starting layout</h2>${renderMarkdown(p.layout)}</section>` : ''}
     <section class="card"><h2>Steps</h2><p class="muted small">Tick each step as you finish it. The planner counts your progress.</p>
       <ol class="steps">${p.steps.map((s, k) => `<li><label><input type="checkbox" data-step="${k}" ${st[k] ? 'checked' : ''}><span>${renderMarkdown(s).replace(/^<p>|<\/p>$/g, '')}</span></label></li>`).join('')}</ol>
+      ${p.stepsExtra ? renderMarkdown(p.stepsExtra) : ''}
     </section>
     ${p.checks?.length ? `<section class="card"><h2>✅ You are done when</h2><ul>${p.checks.map((c) => `<li>${renderMarkdown(c).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul></section>` : ''}
     <div class="grid-2">

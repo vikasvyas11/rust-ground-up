@@ -1,0 +1,207 @@
+{
+ "name": "m07-l2",
+ "lesson": "m07-l2",
+ "title": "match, if let and patterns",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "match, if let and patterns",
+    "subtitle": "Sort every value into the right slot",
+    "tag": "Module 7 · Enums"
+   },
+   "sentences": [
+    {
+     "c": "Enums are great, but how do you actually work with them? With match."
+    },
+    {
+     "c": "It's one of the features people miss most when they go back to other languages."
+    }
+   ]
+  },
+  {
+   "id": "describe",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn describe(n: i32) -> &'static str {",
+     "    match n {",
+     "        0 => \"zero\",",
+     "        1 | 2 | 3 => \"a few\",",
+     "        4..=9 => \"several\",",
+     "        x if x < 0 => \"negative\",",
+     "        _ => \"lots\",",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "note": "Arms are tried top to bottom; the first match wins",
+    "tone": "teal"
+   },
+   "program": "fn describe(n: i32) -> &'static str {\n    match n {\n        0 => \"zero\",\n        1 | 2 | 3 => \"a few\",\n        4..=9 => \"several\",\n        x if x < 0 => \"negative\",\n        _ => \"lots\",\n    }\n}\n\nfn main() {\n    for n in [0, 2, 7, -4, 50] {\n        println!(\"{n}: {}\", describe(n));\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "match compares a value against patterns, top to bottom, and the first one that fits wins."
+    },
+    {
+     "c": "You can match one value, several with a bar, a whole range, or add a guard with if."
+    },
+    {
+     "c": "And the underscore catches everything else."
+    }
+   ]
+  },
+  {
+   "id": "exhaustive",
+   "kind": "flow",
+   "data": {
+    "heading": "Exhaustiveness: nothing forgotten",
+    "steps": [
+     "Add a new enum variant",
+     "Compiler checks every match",
+     "Lists each one to update",
+     "No forgotten branch in production"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's the superpower: a match must cover every possible value."
+    },
+    {
+     "c": "So when you add a new variant next year, the compiler lists every match you need to update. Nothing slips through to production."
+    }
+   ]
+  },
+  {
+   "id": "destructure",
+   "kind": "code",
+   "data": {
+    "file": "events.rs",
+    "lines": [
+     "match event {",
+     "    Event::Reading { sensor, celsius } =>",
+     "        println!(\"{sensor}: {celsius}\"),",
+     "    Event::Heartbeat(n) if n % 10 == 0 =>",
+     "        println!(\"checkpoint {n}\"),",
+     "    Event::Heartbeat(_) => {}",
+     "    Event::Offline { minutes: 0..=30, .. } => {}",
+     "    Event::Offline { sensor, .. } => alert(sensor),",
+     "}"
+    ],
+    "highlight": [
+     1,
+     3,
+     6
+    ],
+    "note": "Check the variant and pull out its fields at once",
+    "tone": "good"
+   },
+   "program": "enum Event {\n    Reading { sensor: String, celsius: f64 },\n    Heartbeat(u32),\n    Offline { sensor: String, minutes: u32 },\n}\n\nfn alert(sensor: String) {\n    println!(\"ALERT {sensor}\");\n}\n\nfn parse_event(line: &str) -> Option<Event> {\n    let parts: Vec<&str> = line.split_whitespace().collect();\n    match parts.as_slice() {\n        [\"READ\", s, v] => Some(Event::Reading { sensor: s.to_string(), celsius: v.parse().ok()? }),\n        [\"BEAT\", n] => Some(Event::Heartbeat(n.parse().ok()?)),\n        [\"DOWN\", s, m] => Some(Event::Offline { sensor: s.to_string(), minutes: m.parse().ok()? }),\n        _ => None,\n    }\n}\n\nfn handle(event: Event) {\n    match event {\n        Event::Reading { sensor, celsius } =>\n            println!(\"{sensor}: {celsius}\"),\n        Event::Heartbeat(n) if n % 10 == 0 =>\n            println!(\"checkpoint {n}\"),\n        Event::Heartbeat(_) => {}\n        Event::Offline { minutes: 0..=30, .. } => {}\n        Event::Offline { sensor, .. } => alert(sensor),\n    }\n}\n\nfn main() {\n    for line in [\"READ lab-a 21.5\", \"BEAT 40\", \"BEAT 41\", \"DOWN lab-c 12\", \"DOWN lab-d 95\"] {\n        if let Some(e) = parse_event(line) {\n            handle(e);\n        }\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "Patterns can also look inside a value. This is called destructuring."
+    },
+    {
+     "c": "Each arm checks the variant and pulls out its fields in one go. A guard spots checkpoint heartbeats, and a range separates short outages from real alerts."
+    },
+    {
+     "c": "Compare that with a long chain of isinstance checks in Python!",
+     "s": "Compare that with a long chain of is-instance checks in Python!"
+    }
+   ]
+  },
+  {
+   "id": "if-let",
+   "kind": "code",
+   "data": {
+    "file": "events.rs",
+    "lines": [
+     "if let Some(n) = maybe {",
+     "    println!(\"got {n}\");",
+     "}",
+     "for line in log.lines() {",
+     "    let Some(event) = parse_event(line) else {",
+     "        continue; // skip bad lines",
+     "    };",
+     "    handle(event);",
+     "}"
+    ],
+    "highlight": [
+     0,
+     4
+    ],
+    "note": "if let for one case; let else for the happy path",
+    "tone": "violet"
+   },
+   "program": "enum Event {\n    Reading { sensor: String, celsius: f64 },\n    Heartbeat(u32),\n    Offline { sensor: String, minutes: u32 },\n}\n\nfn alert(sensor: String) {\n    println!(\"ALERT {sensor}\");\n}\n\nfn parse_event(line: &str) -> Option<Event> {\n    let parts: Vec<&str> = line.split_whitespace().collect();\n    match parts.as_slice() {\n        [\"READ\", s, v] => Some(Event::Reading { sensor: s.to_string(), celsius: v.parse().ok()? }),\n        [\"BEAT\", n] => Some(Event::Heartbeat(n.parse().ok()?)),\n        [\"DOWN\", s, m] => Some(Event::Offline { sensor: s.to_string(), minutes: m.parse().ok()? }),\n        _ => None,\n    }\n}\n\nfn handle(event: Event) {\n    match event {\n        Event::Reading { sensor, celsius } =>\n            println!(\"{sensor}: {celsius}\"),\n        Event::Heartbeat(n) if n % 10 == 0 =>\n            println!(\"checkpoint {n}\"),\n        Event::Heartbeat(_) => {}\n        Event::Offline { minutes: 0..=30, .. } => {}\n        Event::Offline { sensor, .. } => alert(sensor),\n    }\n}\n\nfn main() {\n    let maybe: Option<u32> = Some(3);\n    if let Some(n) = maybe {\n        println!(\"got {n}\");\n    }\n    let log = \"READ lab-a 21.5\\nREAD lab-b oops\\nDOWN lab-d 95\";\n    for line in log.lines() {\n        let Some(event) = parse_event(line) else {\n            continue; // skip bad lines\n        };\n        handle(event);\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "When you only care about one case, a full match is wordy. Use if let instead."
+    },
+    {
+     "c": "And let else is the happy-path version: the pattern must fit, or you bail out right away. Perfect for skipping bad input in a parser."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "enum Level { Low, Normal, High }",
+     "",
+     "match level {",
+     "    Level::Low => \"low\",",
+     "    Level::Normal => \"ok\",",
+     "}"
+    ],
+    "error": "error[E0004]: non-exhaustive patterns",
+    "detail": "`Level::High` not covered: add the missing arm"
+   },
+   "program": "enum Level { Low, Normal, High }\n\nfn label(level: Level) -> &'static str {\n    match level {\n        Level::Low => \"low\",\n        Level::Normal => \"ok\",\n    }\n}\n\nfn main() {\n    println!(\"{}\", label(Level::High));\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "And the classic mistake? Forgetting a case."
+    },
+    {
+     "c": "Error E0004: non-exhaustive patterns, Level High not covered.",
+     "s": "Error E, zero, zero, zero, four: non-exhaustive patterns, Level High not covered."
+    },
+    {
+     "c": "Add the missing arm. Reach for the underscore only when everything else truly behaves the same."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "match must cover every possible value",
+     "Patterns destructure variants, tuples, structs",
+     "if let for one case, let else for early exits"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap. A match has to cover every value, and the compiler checks it for you."
+    },
+    {
+     "c": "Patterns pull values apart as they match. And if let and let else handle the one-case jobs."
+    },
+    {
+     "c": "Now go route some log lines in the exercises. You've got this!"
+    }
+   ]
+  }
+ ]
+}

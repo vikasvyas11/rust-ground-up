@@ -1,0 +1,240 @@
+{
+ "name": "m13-l2",
+ "lesson": "m13-l2",
+ "title": "Iterators: data pipelines",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Iterators: data pipelines",
+    "subtitle": "Lazy chains of map, filter and fold that run like a hand-written loop",
+    "tag": "Module 13 · Iterators"
+   },
+   "sentences": [
+    {
+     "c": "Alright! This is the part of Rust that feels most like pandas: iterator pipelines."
+    },
+    {
+     "c": "By the end you'll clean and summarise a messy sensor file without writing a single index."
+    }
+   ]
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "tall = [h / 100",
+      "        for h in heights",
+      "        if h > 170]"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "let tall: Vec<f64> = heights",
+      "    .iter()",
+      "    .filter(|&&h| h > 170.0)",
+      "    .map(|h| h / 100.0)",
+      "    .collect();"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "On the left, a list comprehension. On the right, the Rust version: iter, filter, map, collect."
+    },
+    {
+     "c": "Reads top to bottom, like a method chain in pandas. Keep the tall people, convert to metres, gather the results."
+    }
+   ]
+  },
+  {
+   "id": "lazy",
+   "kind": "flow",
+   "data": {
+    "heading": "Nothing runs until collect pulls",
+    "steps": [
+     "iter: hand out one item",
+     "filter: keep it or drop it",
+     "map: convert cm to m",
+     "collect: pull, then gather"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's the big idea: map and filter are lazy. Calling them does nothing yet."
+    },
+    {
+     "c": "When collect starts pulling, each item flows through the whole chain, one at a time."
+    },
+    {
+     "c": "The compiler fuses it all into one loop. No temporary lists, and it's as fast as a loop you'd write by hand."
+    }
+   ]
+  },
+  {
+   "id": "three-ways",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three ways to start",
+    "items": [
+     "iter(): yields &T, just borrows",
+     "iter_mut(): yields &mut T, change in place",
+     "into_iter(): yields T, uses the collection up"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Every pipeline starts somewhere. iter borrows each item, iter_mut lets you change them in place."
+    },
+    {
+     "c": "And into_iter takes ownership, so the collection is gone afterwards. A for loop picks one of these for you."
+    }
+   ]
+  },
+  {
+   "id": "filter-map",
+   "kind": "code",
+   "data": {
+    "file": "clean.rs",
+    "lines": [
+     "let rows: Vec<(&str, f64)> = RAW",
+     "    .lines()",
+     "    .skip(1) // header",
+     "    .filter_map(parse)",
+     "    .collect();",
+     "println!(\"kept {}\", rows.len());"
+    ],
+    "highlight": [
+     3
+    ],
+    "note": "filter_map: parse each line, quietly drop the broken ones",
+    "tone": "teal"
+   },
+   "program": "const RAW: &str = \"station,pm25\\nLDN-01,12.5\\nLDN-01,n/a\\nMAN-02,30.1\\nMAN-02,41.7\";\n\nfn parse(line: &str) -> Option<(&str, f64)> {\n    let (station, value) = line.split_once(',')?;\n    Some((station, value.parse().ok()?))\n}\n\nfn main() {\n    let rows: Vec<(&str, f64)> = RAW\n        .lines()\n        .skip(1)\n        .filter_map(parse)\n        .collect();\n    println!(\"kept {}\", rows.len());\n}\n",
+   "sentences": [
+    {
+     "c": "Now real data. Sensor exports always have broken rows, like n slash a where a number should be."
+    },
+    {
+     "c": "filter_map runs our parse function on each line. It returns an Option, so the bad lines just fall out.",
+     "s": "filter-map runs our parse function on each line. It returns an option, so the bad lines just fall out."
+    },
+    {
+     "c": "That's dropna and type conversion in one step.",
+     "s": "That's drop-N-A and type conversion in one step."
+    }
+   ]
+  },
+  {
+   "id": "fold",
+   "kind": "code",
+   "data": {
+    "file": "clean.rs",
+    "lines": [
+     "let by_station = rows.iter().fold(",
+     "    BTreeMap::new(),",
+     "    |mut acc, &(st, v)| {",
+     "        *acc.entry(st).or_insert(0.0) += v;",
+     "        acc",
+     "    },",
+     ");"
+    ],
+    "highlight": [
+     3
+    ],
+    "note": "fold: carry a map through the data, like a groupby sum",
+    "tone": "violet"
+   },
+   "program": "use std::collections::BTreeMap;\n\nfn main() {\n    let rows = vec![(\"LDN-01\", 12.5), (\"MAN-02\", 30.1), (\"MAN-02\", 41.7)];\n    let by_station = rows.iter().fold(\n        BTreeMap::new(),\n        |mut acc, &(st, v)| {\n            *acc.entry(st).or_insert(0.0) += v;\n            acc\n        },\n    );\n    for (st, total) in &by_station {\n        println!(\"{st}: {total:.1}\");\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "What about groupby? That's fold."
+    },
+    {
+     "c": "We start with an empty map and carry it through every row, adding each value to its station's total."
+    },
+    {
+     "c": "A BTreeMap keeps the keys sorted, so the report comes out in the same order every run.",
+     "s": "A B-tree map keeps the keys sorted, so the report comes out in the same order every run."
+    }
+   ]
+  },
+  {
+   "id": "output",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "kept 7 of 9 rows",
+     "MAN-02: mean 33.4, max 41.7",
+     "LDN-01: mean 13.2, max 14.0",
+     "BHM-03: mean 10.5, max 11.2",
+     "MAN-02 changes: -1.7 +13.3"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's the full program from the lesson. Two broken rows dropped, stations ranked worst first."
+    },
+    {
+     "c": "And that last line uses windows of two, which is Rust's version of diff."
+    }
+   ]
+  },
+  {
+   "id": "collect-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let v = vec![1, 2, 3];",
+     "let doubled = v.iter()",
+     "    .map(|x| x * 2)",
+     "    .collect();"
+    ],
+    "error": "error[E0283]: type annotations needed",
+    "detail": "collect can build many things: say Vec<i32> or ::<Vec<_>>"
+   },
+   "program": "fn main() {\n    let v = vec![1, 2, 3];\n    let doubled = v.iter().map(|x| x * 2).collect();\n    println!(\"{:?}\", doubled);\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Classic mistake: collect with no target type. Error E0283, type annotations needed.",
+     "s": "Classic mistake: collect with no target type. Error E, zero, two, eight, three, type annotations needed."
+    },
+    {
+     "c": "collect could build a Vec, a set, a map, even a String. So just tell it which one you want.",
+     "s": "collect could build a vec, a set, a map, even a string. So just tell it which one you want."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Adapters are lazy: a consumer makes them run",
+     "filter_map and fold cover most cleaning jobs",
+     "Iterator chains are as fast as hand-written loops"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap! Adapters are lazy, and a consumer like collect or sum makes them run."
+    },
+    {
+     "c": "filter_map and fold handle most cleaning and grouping jobs, and it all compiles to a tight loop.",
+     "s": "filter-map and fold handle most cleaning and grouping jobs, and it all compiles to a tight loop."
+    },
+    {
+     "c": "Now go build the patient data pipeline in the exercises. No loops allowed!"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,237 @@
+{
+ "name": "m07-l1",
+ "lesson": "m07-l1",
+ "title": "Enums and Option",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Enums and Option",
+    "subtitle": "One of several things, and no more null",
+    "tag": "Module 7 · Enums"
+   },
+   "sentences": [
+    {
+     "c": "Real data is messy. A sensor field might hold a value, or be missing, or contain an error code."
+    },
+    {
+     "c": "Today we'll model that properly with enums, and meet Option, Rust's answer to null."
+    }
+   ]
+  },
+  {
+   "id": "enum",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "enum Reading {",
+     "    Value { celsius: f64 },",
+     "    Missing,",
+     "    SensorError(String),",
+     "}",
+     "",
+     "let r = Reading::Value { celsius: 21.5 };",
+     "let gap = Reading::Missing;"
+    ],
+    "highlight": [
+     1,
+     2,
+     3
+    ],
+    "note": "A Reading is exactly one of these variants",
+    "tone": "teal"
+   },
+   "program": "#[derive(Debug)]\nenum Reading {\n    Value { celsius: f64 },\n    Missing,\n    SensorError(String),\n}\n\nfn main() {\n    let r = Reading::Value { celsius: 21.5 };\n    let gap = Reading::Missing;\n    let bad = Reading::SensorError(String::from(\"E42\"));\n    println!(\"{r:?} {gap:?} {bad:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "An enum lists the variants a value can be. A Reading is exactly one of these at a time, never two."
+    },
+    {
+     "c": "And each variant can carry its own data. That's something Python's enums can't do."
+    }
+   ]
+  },
+  {
+   "id": "invalid-states",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Struct of Options",
+     "lines": [
+      "struct LabResult {",
+      "    value: Option<f64>,",
+      "    unit: Option<String>,",
+      "    error: Option<String>,",
+      "}",
+      "// 8 combinations, most nonsense"
+     ]
+    },
+    "right": {
+     "label": "Enum",
+     "lines": [
+      "enum LabResult {",
+      "    Pending,",
+      "    Value { amount: f64, unit: String },",
+      "    Failed(String),",
+      "}",
+      "// exactly 3 valid states"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Why does this matter? Look at the struct version, where value, unit and error are all optional."
+    },
+    {
+     "c": "That's eight combinations, and most are nonsense, like a failed result that also has a value."
+    },
+    {
+     "c": "The enum allows exactly the three states that make sense. Invalid states become impossible to write."
+    }
+   ]
+  },
+  {
+   "id": "option",
+   "kind": "bullets",
+   "data": {
+    "heading": "Option<T>: Rust has no null",
+    "items": [
+     "Some(value): it's there",
+     "None: it's missing",
+     "An Option<f64> is not an f64",
+     "The compiler makes you handle None"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Rust has no null at all. A value that might be missing has the type Option."
+    },
+    {
+     "c": "It's just an enum with two variants: Some, holding the value, or None."
+    },
+    {
+     "c": "And here's the key: an Option of f64 is not an f64. You can't use it until you've dealt with None.",
+     "s": "And here's the key: an Option of f sixty-four is not an f sixty-four. You can't use it until you've dealt with None."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let offset: Option<f64> = Some(0.5);",
+     "let reading = 21.5;",
+     "let corrected = offset + reading;"
+    ],
+    "error": "error[E0369]: cannot add `{float}` to `Option<f64>`",
+    "detail": "Decide what None means first, e.g. offset.unwrap_or(0.0)"
+   },
+   "program": "fn main() {\n    let offset: Option<f64> = Some(0.5);\n    let reading = 21.5;\n    let corrected = offset + reading;\n    println!(\"{corrected}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Try to add an Option to a number, and you get error E0369.",
+     "s": "Try to add an Option to a number, and you get error E, zero, three, six, nine."
+    },
+    {
+     "c": "That feels strict, but it's the whole point. A missing value can't slip through and crash your pipeline at 3 a.m.",
+     "s": "That feels strict, but it's the whole point. A missing value can't slip through and crash your pipeline at three in the morning."
+    }
+   ]
+  },
+  {
+   "id": "handle",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let offset: Option<f64> = None;",
+     "let a = offset.unwrap_or(0.0);",
+     "let b = offset.map(|x| x * 2.0);",
+     "if let Some(x) = offset {",
+     "    println!(\"offset is {x}\");",
+     "}",
+     "println!(\"{a} {b:?}\");"
+    ],
+    "highlight": [
+     1,
+     2,
+     3
+    ],
+    "note": "A default, a transform, or code for the Some case",
+    "tone": "good"
+   },
+   "program": "fn main() {\n    let offset: Option<f64> = None;\n    let a = offset.unwrap_or(0.0);\n    let b = offset.map(|x| x * 2.0);\n    if let Some(x) = offset {\n        println!(\"offset is {x}\");\n    }\n    println!(\"{a} {b:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "So how do you handle it? unwrap_or gives you a default.",
+     "s": "So how do you handle it? unwrap or gives you a default."
+    },
+    {
+     "c": "map transforms the inside only if it's there. And if let runs code only in the Some case."
+    }
+   ]
+  },
+  {
+   "id": "real",
+   "kind": "code",
+   "data": {
+    "file": "clean.rs",
+    "lines": [
+     "fn first_value(rs: &[Reading]) -> Option<f64> {",
+     "    for r in rs {",
+     "        if let Reading::Value { celsius } = r {",
+     "            return Some(*celsius);",
+     "        }",
+     "    }",
+     "    None",
+     "}"
+    ],
+    "highlight": [
+     0,
+     6
+    ],
+    "note": "No good value in the row? Say so in the type",
+    "tone": "violet"
+   },
+   "program": "#[derive(Debug)]\nenum Reading {\n    Value { celsius: f64 },\n    Missing,\n    SensorError(String),\n}\n\nfn first_value(rs: &[Reading]) -> Option<f64> {\n    for r in rs {\n        if let Reading::Value { celsius } = r {\n            return Some(*celsius);\n        }\n    }\n    None\n}\n\nfn main() {\n    let row = [Reading::Missing, Reading::SensorError(String::from(\"E42\")), Reading::Value { celsius: 21.5 }];\n    println!(\"{:?}\", first_value(&row));\n    println!(\"{:?}\", first_value(&[]));\n}\n",
+   "sentences": [
+    {
+     "c": "In real code, Option shows up in return types."
+    },
+    {
+     "c": "This function might find no good reading in a row, so it returns an Option, and every caller has to decide what that means."
+    },
+    {
+     "c": "No more silent zeros sneaking into your averages."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Enums: one of several variants, each with data",
+     "Make invalid states impossible to represent",
+     "Option<T> replaces null: handle None first"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap. An enum is one of several variants, and each can carry data."
+    },
+    {
+     "c": "Use them to make invalid states impossible. And Option replaces null, so missing values can't surprise you."
+    },
+    {
+     "c": "Now go model some messy data in the exercises!"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,205 @@
+{
+ "name": "m00-l2",
+ "lesson": "m00-l2",
+ "title": "Your toolkit: Cargo and compiler errors",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Your Rust toolkit",
+    "subtitle": "rustup, Cargo, and reading compiler errors",
+    "tag": "Module 0 · Toolkit"
+   },
+   "sentences": [
+    {
+     "c": "Welcome back! Today we set up the toolkit you'll use every single day: rustup, Cargo, and the compiler's error messages."
+    }
+   ]
+  },
+  {
+   "id": "rustup",
+   "kind": "bullets",
+   "data": {
+    "heading": "rustup installs three tools",
+    "items": [
+     "rustc: the compiler",
+     "cargo: build tool and package manager",
+     "rustup: updates Rust every six weeks"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Everything starts with rustup, from rustup.rs.",
+     "s": "Everything starts with rust-up, from rust-up dot R S."
+    },
+    {
+     "c": "It gives you rustc, the compiler; cargo, the tool you'll actually type all day; and rustup itself, to keep Rust up to date.",
+     "s": "It gives you rust-C, the compiler; cargo, the tool you'll actually type all day; and rust-up itself, to keep Rust up to date."
+    },
+    {
+     "c": "Add the rust-analyzer extension to your editor too. It's like having the compiler looking over your shoulder."
+    }
+   ]
+  },
+  {
+   "id": "new-project",
+   "kind": "output",
+   "data": {
+    "command": "cargo new hello",
+    "lines": [
+     "hello/",
+     "├── Cargo.toml",
+     "└── src/",
+     "    └── main.rs"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Type cargo new hello, and Cargo builds a whole project for you."
+    },
+    {
+     "c": "Cargo.toml describes the project: its name, edition and dependencies. Your code lives in src, in main.rs.",
+     "s": "Cargo dot toml describes the project: its name, edition and dependencies. Your code lives in source, in main dot R S."
+    }
+   ]
+  },
+  {
+   "id": "daily-loop",
+   "kind": "flow",
+   "data": {
+    "heading": "The daily loop",
+    "steps": [
+     "cargo check: fast feedback",
+     "cargo run: build and run",
+     "cargo test: run your tests",
+     "cargo fmt and cargo clippy",
+     "cargo build --release: ship it"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's the loop you'll run all day."
+    },
+    {
+     "c": "While you code, cargo check gives quick feedback, because it skips generating machine code. cargo run builds and runs."
+    },
+    {
+     "c": "Before you push, run fmt, clippy and test, just like a CI pipeline would.",
+     "s": "Before you push, run format, clippy and test, just like a C-I pipeline would."
+    },
+    {
+     "c": "And when it's time to ship or to measure speed, build with --release.",
+     "s": "And when it's time to ship or to measure speed, build with dash dash release."
+    }
+   ]
+  },
+  {
+   "id": "read-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn main() {",
+     "    let x = 5;",
+     "    x = 6;",
+     "}"
+    ],
+    "error": "error[E0384]: cannot assign twice to immutable variable `x`",
+    "detail": "help: consider making this binding mutable: `mut x`"
+   },
+   "program": "fn main() {\n    let x = 5;\n    x = 6;\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Now, errors. Rust's are famously helpful, so let's read one properly."
+    },
+    {
+     "c": "First the code, E0384. Then the location: file, line and column.",
+     "s": "First the code, E, zero, three, eight, four. Then the location: file, line and column."
+    },
+    {
+     "c": "Then the best part: a help line that often hands you the exact fix. Stuck? rustc --explain plus the code gives a full explanation.",
+     "s": "Then the best part: a help line that often hands you the exact fix. Stuck? Rust-C dash dash explain, plus the code, gives a full explanation."
+    }
+   ]
+  },
+  {
+   "id": "fixed",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn main() {",
+     "    let mut x = 5;",
+     "    x = 6;",
+     "    println!(\"x is {x}\");",
+     "}"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Follow the help line: add mut",
+    "tone": "good"
+   },
+   "program": "fn main() {\n    let mut x = 5;\n    x = 6;\n    println!(\"x is {x}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Follow the help, add mut, and it compiles."
+    },
+    {
+     "c": "Here's a pro tip: always fix the first error first. One slip near the top often causes a few more further down, and they vanish together."
+    }
+   ]
+  },
+  {
+   "id": "missing-crate",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "use rand::Rng;",
+     "",
+     "fn main() {",
+     "    println!(\"rolling dice...\");",
+     "}"
+    ],
+    "error": "error[E0432]: unresolved import `rand`",
+    "detail": "Fix: run cargo add rand, which lists it in Cargo.toml"
+   },
+   "program": "use rand::Rng;\n\nfn main() {\n    println!(\"rolling dice...\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Here's another classic. You copy code from a blog post, and it uses a crate you haven't added yet."
+    },
+    {
+     "c": "That's error E0432, unresolved import. The fix is one command: cargo add rand, and Cargo writes it into Cargo.toml for you.",
+     "s": "That's error E, zero, four, three, two, unresolved import. The fix is one command: cargo add rand, and Cargo writes it into Cargo dot toml for you."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "rustup installs and updates Rust",
+     "cargo check, run, test, fmt, clippy",
+     "Errors: read the code, location and help"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Let's wrap up. rustup installs Rust and keeps it fresh.",
+     "s": "Let's wrap up. Rust-up installs Rust and keeps it fresh."
+    },
+    {
+     "c": "Cargo creates, checks, runs, tests and formats your projects. And every error gives you a code, a location and, often, the fix."
+    },
+    {
+     "c": "Now open the exercise below, break things on purpose, and read what the compiler tells you. Have fun!"
+    }
+   ]
+  }
+ ]
+}

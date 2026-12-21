@@ -1,0 +1,240 @@
+{
+ "name": "m09-l2",
+ "lesson": "m09-l2",
+ "title": "The ? operator and custom errors",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "The ? operator and custom errors",
+    "subtitle": "Pass errors up in one character, and give every failure a name",
+    "tag": "Module 9 · Error handling"
+   },
+   "sentences": [
+    {
+     "c": "Last time we returned Results by hand. Today: one tiny character that makes it painless, and error types worth being proud of."
+    }
+   ]
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "def add_strs(a, b):",
+      "    # int() may raise ValueError",
+      "    return int(a) + int(b)"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "fn add_strs(a: &str, b: &str)",
+      "    -> Result<i32, ParseIntError> {",
+      "    Ok(a.parse::<i32>()?",
+      "       + b.parse::<i32>()?)",
+      "}"
+     ]
+    }
+   },
+   "program": "use std::num::ParseIntError;\n\nfn add_strs(a: &str, b: &str)\n    -> Result<i32, ParseIntError> {\n    Ok(a.parse::<i32>()?\n       + b.parse::<i32>()?)\n}\n\nfn main() {\n    println!(\"{:?}\", add_strs(\"3\", \"4\"));\n    println!(\"{}\", add_strs(\"3\", \"x\").is_err());\n}\n",
+   "sentences": [
+    {
+     "c": "In Python, an exception just bubbles up through the function, and you can't see which line might throw."
+    },
+    {
+     "c": "In Rust, the question mark does the bubbling. Every line that can fail is marked, right there in the code.",
+     "s": "In Rust, the question mark does the bubbling. Every line that can fail is marked, right there in the code."
+    }
+   ]
+  },
+  {
+   "id": "what-q-does",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Without ?",
+     "lines": [
+      "let x: i32 = match a.parse() {",
+      "    Ok(v) => v,",
+      "    Err(e) => return Err(e),",
+      "};"
+     ]
+    },
+    "right": {
+     "label": "With ?",
+     "lines": [
+      "let x: i32 = a.parse()?;"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "So what does it actually do? If the value is Ok, you get what's inside. If it's Err, the function returns that error right away."
+    },
+    {
+     "c": "That whole match on the left, in one character. It works on Option too, returning None early."
+    }
+   ]
+  },
+  {
+   "id": "enum",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "#[derive(Debug)]",
+     "enum RecordError {",
+     "    FieldCount { line: usize, found: usize },",
+     "    BadNumber { line: usize, value: String },",
+     "}",
+     "// impl fmt::Display: one message per variant",
+     "impl Error for RecordError {}"
+    ],
+    "highlight": [
+     2,
+     3
+    ],
+    "note": "Each failure gets a name and its own data",
+    "tone": "teal"
+   },
+   "program": "use std::error::Error;\nuse std::fmt;\n\n#[derive(Debug)]\nenum RecordError {\n    FieldCount { line: usize, found: usize },\n    BadNumber { line: usize, value: String },\n}\n\nimpl fmt::Display for RecordError {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self {\n            RecordError::FieldCount { line, found } => write!(f, \"line {line}: {found} fields\"),\n            RecordError::BadNumber { line, value } => write!(f, \"line {line}: bad number '{value}'\"),\n        }\n    }\n}\n\nimpl Error for RecordError {}\n\nfn bpm(line: usize, s: &str) -> Result<u32, RecordError> {\n    let bpm: u32 = s.parse().map_err(|_| {\n        RecordError::BadNumber { line, value: s.into() }\n    })?;\n    Ok(bpm)\n}\n\nfn parse_row(line: usize, text: &str) -> Result<(String, u32), RecordError> {\n    let parts: Vec<&str> = text.split(',').collect();\n    if parts.len() != 2 {\n        return Err(RecordError::FieldCount { line, found: parts.len() });\n    }\n    let rate = bpm(line, parts[1].trim())?;\n    Ok((parts[0].to_string(), rate))\n}\n\nfn main() -> Result<(), Box<dyn Error>> {\n    for (i, row) in [\"p01, 72\", \"p02, fast\", \"p03\"].iter().enumerate() {\n        match parse_row(i + 1, row) {\n            Ok((id, rate)) => println!(\"ok   {id}: {rate} bpm\"),\n            Err(e) => println!(\"skip {e}\"),\n        }\n    }\n    let r = bpm(1, \"72\")?;\n    println!(\"{r} bpm\");\n    Ok(())\n}\n",
+   "sentences": [
+    {
+     "c": "Now, a String error is fine for humans, but code can't react to it sensibly. An enum can."
+    },
+    {
+     "c": "Each way of failing gets a name and the data that explains it, like the line number and the bad value. It's like your own exception classes, checked by the compiler."
+    },
+    {
+     "c": "Add a Display impl for the messages, and an empty Error impl, and it plugs in anywhere."
+    }
+   ]
+  },
+  {
+   "id": "map-err",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn bpm(line: usize, s: &str) -> Result<u32, RecordError> {",
+     "    let bpm: u32 = s.parse().map_err(|_| {",
+     "        RecordError::BadNumber { line, value: s.into() }",
+     "    })?;",
+     "    Ok(bpm)",
+     "}"
+    ],
+    "highlight": [
+     1,
+     3
+    ],
+    "note": "map_err converts the error, then ? passes it up",
+    "tone": "good"
+   },
+   "program": "use std::error::Error;\nuse std::fmt;\n\n#[derive(Debug)]\nenum RecordError {\n    FieldCount { line: usize, found: usize },\n    BadNumber { line: usize, value: String },\n}\n\nimpl fmt::Display for RecordError {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self {\n            RecordError::FieldCount { line, found } => write!(f, \"line {line}: {found} fields\"),\n            RecordError::BadNumber { line, value } => write!(f, \"line {line}: bad number '{value}'\"),\n        }\n    }\n}\n\nimpl Error for RecordError {}\n\nfn bpm(line: usize, s: &str) -> Result<u32, RecordError> {\n    let bpm: u32 = s.parse().map_err(|_| {\n        RecordError::BadNumber { line, value: s.into() }\n    })?;\n    Ok(bpm)\n}\n\nfn parse_row(line: usize, text: &str) -> Result<(String, u32), RecordError> {\n    let parts: Vec<&str> = text.split(',').collect();\n    if parts.len() != 2 {\n        return Err(RecordError::FieldCount { line, found: parts.len() });\n    }\n    let rate = bpm(line, parts[1].trim())?;\n    Ok((parts[0].to_string(), rate))\n}\n\nfn main() -> Result<(), Box<dyn Error>> {\n    for (i, row) in [\"p01, 72\", \"p02, fast\", \"p03\"].iter().enumerate() {\n        match parse_row(i + 1, row) {\n            Ok((id, rate)) => println!(\"ok   {id}: {rate} bpm\"),\n            Err(e) => println!(\"skip {e}\"),\n        }\n    }\n    let r = bpm(1, \"72\")?;\n    println!(\"{r} bpm\");\n    Ok(())\n}\n",
+   "sentences": [
+    {
+     "c": "Parse fails with its own error type, so map_err turns it into ours, and then the question mark passes it up.",
+     "s": "Parse fails with its own error type, so map err turns it into ours, and then the question mark passes it up."
+    },
+    {
+     "c": "Tip: if you write a From impl instead, the question mark does that conversion for you automatically."
+    }
+   ]
+  },
+  {
+   "id": "output",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "ok   p01: 72 bpm",
+     "skip line 2: bad number 'fast'",
+     "skip line 3: 1 fields",
+     "72 bpm"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Run it on some heart-rate rows, and each bad line tells you exactly what went wrong and where. That's an error message you'd actually want at three in the morning."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn parse_count(s: &str) -> Result<u32, String> {",
+     "    let n: u32 = s.trim().parse()?;",
+     "    Ok(n)",
+     "}"
+    ],
+    "error": "error[E0277]: `?` couldn't convert the error to `String`",
+    "detail": "Fix: .map_err(|e| e.to_string())? or an enum with From"
+   },
+   "program": "fn parse_count(s: &str) -> Result<u32, String> {\n    let n: u32 = s.trim().parse()?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_count(\"7\"));\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Here's the mistake you'll hit: the function promises a String error, but parse fails with a ParseIntError.",
+     "s": "Here's the mistake you'll hit: the function promises a String error, but parse fails with a parse int error."
+    },
+    {
+     "c": "Error E0277: the question mark can't convert one into the other. Convert it yourself with map_err, or give your enum a From impl.",
+     "s": "Error E, zero, two, seven, seven: the question mark can't convert one into the other. Convert it yourself with map err, or give your enum a From impl."
+    }
+   ]
+  },
+  {
+   "id": "real-projects",
+   "kind": "bullets",
+   "data": {
+    "heading": "In real projects",
+    "items": [
+     "Libraries: a precise enum (thiserror writes Display)",
+     "Apps: anyhow::Result plus .context(...)",
+     "Std only: Box<dyn Error> means any error",
+     "main can return a Result, so ? works to the top"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "In real projects, libraries expose a precise enum, often with the thiserror crate writing the Display code.",
+     "s": "In real projects, libraries expose a precise enum, often with the this-error crate writing the Display code."
+    },
+    {
+     "c": "Applications use anyhow and add context. And with the standard library alone, a boxed dyn Error means any error at all.",
+     "s": "Applications use any-how and add context. And with the standard library alone, a boxed dyn Error means any error at all."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "? returns the Err early, or hands you the Ok value",
+     "A custom error enum names each failure",
+     "map_err or From converts errors for ?"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap! The question mark returns early on Err and hands you the value on Ok."
+    },
+    {
+     "c": "Custom enums give every failure a name, and map_err or From make the types line up.",
+     "s": "Custom enums give every failure a name, and map err or From make the types line up."
+    },
+    {
+     "c": "Now go validate some records in the exercises. You're writing production-style Rust now!"
+    }
+   ]
+  }
+ ]
+}

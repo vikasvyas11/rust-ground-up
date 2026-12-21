@@ -1,0 +1,280 @@
+{
+ "name": "m11-l3",
+ "lesson": "m11-l3",
+ "title": "Trait objects, From and Into",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Trait objects, From and Into",
+    "subtitle": "Mixed collections, and clean conversions",
+    "tag": "Module 11 · Traits"
+   },
+   "sentences": [
+    {
+     "c": "Hi! Today: how to keep different types in one list, and how Rust converts one type into another."
+    }
+   ]
+  },
+  {
+   "id": "mixed",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "trait Shape { fn area(&self) -> f64; }",
+     "struct Square(f64);",
+     "struct Circle(f64);",
+     "",
+     "let shapes: Vec<Box<dyn Shape>> = vec![",
+     "    Box::new(Square(2.0)),",
+     "    Box::new(Circle(1.0)),",
+     "];",
+     "let total: f64 = shapes.iter().map(|s| s.area()).sum();"
+    ],
+    "highlight": [
+     4
+    ],
+    "note": "One Vec, many types: each one a Box<dyn Shape>",
+    "tone": "good"
+   },
+   "program": "trait Shape { fn area(&self) -> f64; }\nstruct Square(f64);\nstruct Circle(f64);\nimpl Shape for Square { fn area(&self) -> f64 { self.0 * self.0 } }\nimpl Shape for Circle { fn area(&self) -> f64 { 3.14159 * self.0 * self.0 } }\n\nfn main() {\n    let shapes: Vec<Box<dyn Shape>> = vec![Box::new(Square(2.0)), Box::new(Circle(1.0))];\n    let total: f64 = shapes.iter().map(|s| s.area()).sum();\n    println!(\"{total:.2}\");\n}\n",
+   "sentences": [
+    {
+     "c": "In Python, a list can hold a square and a circle side by side. You just call area on each."
+    },
+    {
+     "c": "In Rust, a Vec holds one type. So how do we mix them? With a trait object: Box, dyn Shape.",
+     "s": "In Rust, a vec holds one type. So how do we mix them? With a trait object: Box, dyn Shape."
+    }
+   ]
+  },
+  {
+   "id": "vtable",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "shapes[0]",
+      "ptr + vtable"
+     ],
+     [
+      "shapes[1]",
+      "ptr + vtable"
+     ]
+    ],
+    "heap": [
+     [
+      "sq",
+      "Square(2.0)"
+     ],
+     [
+      "ci",
+      "Circle(1.0)"
+     ]
+    ],
+    "arrows": [
+     [
+      "shapes[0]",
+      "sq"
+     ],
+     [
+      "shapes[1]",
+      "ci",
+      "teal"
+     ]
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's what's going on underneath. Each box is two pointers: one to the value on the heap, one to a table of its methods."
+    },
+    {
+     "c": "That table's called a vtable. Every box is the same size, so they all fit in one Vec.",
+     "s": "That table's called a v-table. Every box is the same size, so they all fit in one vec."
+    }
+   ]
+  },
+  {
+   "id": "dispatch",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Static: generics",
+     "lines": [
+      "fn total<T: Shape>(xs: &[T])",
+      "",
+      "method known at compile time",
+      "can be inlined: fastest",
+      "one concrete type per call"
+     ]
+    },
+    "right": {
+     "label": "Dynamic: dyn",
+     "lines": [
+      "fn total(xs: &[Box<dyn Shape>])",
+      "",
+      "method looked up at runtime",
+      "tiny cost per call",
+      "mixed types are fine"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Calling area through a box looks the method up at runtime. That's dynamic dispatch, just like Python does everywhere."
+    },
+    {
+     "c": "Generics are static dispatch: decided at compile time, a bit faster. Use generics by default, and dyn when you need a mix."
+    }
+   ]
+  },
+  {
+   "id": "error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "trait Shape { fn area(&self) -> f64; }",
+     "",
+     "let shapes: Vec<dyn Shape> = Vec::new();"
+    ],
+    "error": "error[E0277]: the size for values of type `dyn Shape`",
+    "detail": "cannot be known at compilation time. Fix: Vec<Box<dyn Shape>>"
+   },
+   "program": "trait Shape { fn area(&self) -> f64; }\n\nfn main() {\n    let shapes: Vec<dyn Shape> = Vec::new();\n    println!(\"{}\", shapes.len());\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "A classic first try: Vec of dyn Shape, without the box.",
+     "s": "A classic first try: a vec of dyn Shape, without the box."
+    },
+    {
+     "c": "Error E0277: the size for values of type dyn Shape cannot be known at compilation time.",
+     "s": "Error E, zero, two, seven, seven: the size for values of type dyn Shape cannot be known at compilation time."
+    },
+    {
+     "c": "Squares and circles have different sizes. Put them behind a pointer, and it works."
+    }
+   ]
+  },
+  {
+   "id": "from",
+   "kind": "code",
+   "data": {
+    "file": "units.rs",
+    "lines": [
+     "impl From<Celsius> for Fahrenheit {",
+     "    fn from(c: Celsius) -> Self {",
+     "        Fahrenheit(c.0 * 9.0 / 5.0 + 32.0)",
+     "    }",
+     "}",
+     "",
+     "let f = Fahrenheit::from(Celsius(100.0));",
+     "let f2: Fahrenheit = Celsius(0.0).into();"
+    ],
+    "highlight": [
+     7
+    ],
+    "note": "Write From, and Into comes for free",
+    "tone": "teal"
+   },
+   "program": "struct Celsius(f64);\nstruct Fahrenheit(f64);\n\nimpl From<Celsius> for Fahrenheit {\n    fn from(c: Celsius) -> Self { Fahrenheit(c.0 * 9.0 / 5.0 + 32.0) }\n}\n\nfn main() {\n    let f = Fahrenheit::from(Celsius(100.0));\n    let f2: Fahrenheit = Celsius(0.0).into();\n    println!(\"{} {}\", f.0, f2.0);\n}\n",
+   "sentences": [
+    {
+     "c": "Now conversions. From is the standard way to say: I can build this type from that one."
+    },
+    {
+     "c": "Write From, and you get Into for free. Notice the type annotation: into needs to know the target."
+    }
+   ]
+  },
+  {
+   "id": "question",
+   "kind": "code",
+   "data": {
+    "file": "prep.rs",
+    "lines": [
+     "impl From<ParseFloatError> for PrepError {",
+     "    fn from(e: ParseFloatError) -> Self { .. }",
+     "}",
+     "",
+     "fn parse_row(line: &str) -> Result<Vec<f64>, PrepError> {",
+     "    for field in line.split(',') {",
+     "        out.push(field.trim().parse::<f64>()?);",
+     "    }"
+    ],
+    "highlight": [
+     6
+    ],
+    "note": "? calls PrepError::from for you",
+    "tone": "violet"
+   },
+   "program": "use std::num::ParseFloatError;\n\n#[derive(Debug)]\nenum PrepError { BadNumber(String) }\n\nimpl From<ParseFloatError> for PrepError {\n    fn from(e: ParseFloatError) -> Self { PrepError::BadNumber(e.to_string()) }\n}\n\nfn parse_row(line: &str) -> Result<Vec<f64>, PrepError> {\n    let mut out = Vec::new();\n    for field in line.split(',') {\n        out.push(field.trim().parse::<f64>()?);\n    }\n    Ok(out)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_row(\"1.5, 2, 4\"));\n    println!(\"{:?}\", parse_row(\"1.5, oops\"));\n}\n",
+   "sentences": [
+    {
+     "c": "And here's the real-world payoff. When a parse fails, the question mark converts the error using From."
+    },
+    {
+     "c": "So your pipeline gets its own error type, with no map_err on every line. Neat, right?",
+     "s": "So your pipeline gets its own error type, with no map-err on every line. Neat, right?"
+    }
+   ]
+  },
+  {
+   "id": "assoc",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "impl Iterator for Countdown {",
+     "    type Item = u32;",
+     "    fn next(&mut self) -> Option<Self::Item> {",
+     "        if self.0 == 0 { return None; }",
+     "        self.0 -= 1;",
+     "        Some(self.0 + 1)",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Associated type: each iterator says what it yields",
+    "tone": "good"
+   },
+   "program": "struct Countdown(u32);\n\nimpl Iterator for Countdown {\n    type Item = u32;\n    fn next(&mut self) -> Option<Self::Item> {\n        if self.0 == 0 { return None; }\n        self.0 -= 1;\n        Some(self.0 + 1)\n    }\n}\n\nfn main() {\n    let v: Vec<u32> = Countdown(3).collect();\n    println!(\"{:?}\", v);\n}\n",
+   "sentences": [
+    {
+     "c": "Last idea: associated types. Iterator has a slot called Item, and each implementation fills it in."
+    },
+    {
+     "c": "Countdown yields u32s. Since there's one natural answer per type, it's a slot, not a generic parameter.",
+     "s": "Countdown yields u thirty-twos. Since there's one natural answer per type, it's a slot, not a generic parameter."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Box<dyn Trait>: mixed types, runtime dispatch",
+     "Generics by default, dyn when you need a mix",
+     "Implement From; Into and ? come along"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap: Box dyn Trait gives you mixed collections, with dispatch at runtime."
+    },
+    {
+     "c": "Generics by default, dyn when you need a mix. And implement From: Into and the question mark come along."
+    },
+    {
+     "c": "Try the shapes and Point conversions in the exercises next!"
+    }
+   ]
+  }
+ ]
+}

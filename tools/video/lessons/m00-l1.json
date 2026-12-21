@@ -1,0 +1,219 @@
+{
+ "name": "m00-l1",
+ "lesson": "m00-l1",
+ "title": "What a program is, and why Rust",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "What a program is, and why Rust",
+    "subtitle": "From source code to a binary you can ship",
+    "tag": "Module 0 · Start here"
+   },
+   "sentences": [
+    {
+     "c": "Hi, and welcome to the very first lesson! By the end of it, you'll know what a compiler does, and why so many teams are moving to Rust."
+    }
+   ]
+  },
+  {
+   "id": "two-languages",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "print(\"Hello, world!\")"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "fn main() {",
+      "    println!(\"Hello, world!\");",
+      "}"
+     ]
+    }
+   },
+   "program": "fn main() {\n    println!(\"Hello, world!\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's the same tiny program in Python and in Rust."
+    },
+    {
+     "c": "Python reads your file bit by bit while it runs. Rust translates the whole thing up front, before anything runs at all."
+    }
+   ]
+  },
+  {
+   "id": "compiler",
+   "kind": "flow",
+   "data": {
+    "heading": "From source code to a binary",
+    "steps": [
+     "main.rs: the code you write",
+     "rustc checks every line",
+     "machine code is generated",
+     "one binary you can ship"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "So what does the compiler actually do? rustc reads your .rs files and checks them really carefully.",
+     "s": "So what does the compiler actually do? Rust-C reads your dot R S files and checks them really carefully."
+    },
+    {
+     "c": "If they pass, out comes one binary. Copy it to a server or a Raspberry Pi and it just runs, with no Rust installed."
+    },
+    {
+     "c": "And if they don't pass? It refuses, and tells you why. That's a bug no user ever sees."
+    }
+   ]
+  },
+  {
+   "id": "why-rust",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three ways to manage memory",
+    "items": [
+     "C and C++: by hand. Fast, but risky",
+     "Python, Java: garbage collector. Safe, slower",
+     "Rust: ownership, checked when you compile"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Now, why does Rust exist at all? Every program borrows memory and has to give it back."
+    },
+    {
+     "c": "Do that by hand, like in C, and slips turn into crashes and security holes. Microsoft and Google put it at around seventy percent of their serious ones."
+    },
+    {
+     "c": "A garbage collector, like Python's, is safe but costs speed. Rust checks who owns each value at compile time instead. Fast, and safe."
+    }
+   ]
+  },
+  {
+   "id": "first-program",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn main() {",
+     "    println!(\"Hello, world!\");",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Every Rust program starts running at fn main",
+    "tone": "teal"
+   },
+   "program": "fn main() {\n    println!(\"Hello, world!\");\n}\n",
+   "sentences": [
+    {
+     "c": "Let's read our first program. fn main defines a function called main, and that's where every Rust program starts.",
+     "s": "Let's read our first program. F N main defines a function called main, and that's where every Rust program starts."
+    },
+    {
+     "c": "The braces hold its body. Inside, println! prints a line of text.",
+     "s": "The braces hold its body. Inside, print-line prints a line of text."
+    },
+    {
+     "c": "That exclamation mark means it's a macro: code that writes more code for you. For now, just use it like a function."
+    }
+   ]
+  },
+  {
+   "id": "run-it",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "   Compiling hello v0.1.0",
+     "    Finished `dev` profile in 0.31s",
+     "     Running `target/debug/hello`",
+     "Hello, world!"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Run it, and there's our greeting. The first lines are Cargo compiling, and the last one is your program talking."
+    }
+   ]
+  },
+  {
+   "id": "missing-bang",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn main() {",
+     "    println(\"Hello, world!\");",
+     "}"
+    ],
+    "error": "error[E0423]: expected function, found macro `println`",
+    "detail": "println is a macro: add the ! back"
+   },
+   "program": "fn main() {\n    println(\"Hello, world!\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Here's the slip almost everyone makes on day one: forgetting the exclamation mark."
+    },
+    {
+     "c": "The compiler stops with error E0423: expected function, found macro. Put the exclamation mark back, and you're done.",
+     "s": "The compiler stops with error E, zero, four, two, three: expected function, found macro. Put the exclamation mark back, and you're done."
+    }
+   ]
+  },
+  {
+   "id": "where-rust-runs",
+   "kind": "bullets",
+   "data": {
+    "heading": "Where Rust runs today",
+    "items": [
+     "The Linux kernel, Windows and Android",
+     "Cloud infrastructure and web services",
+     "Python data tools: Polars, ruff, uv",
+     "Hugging Face tokenizers, pydantic-core"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "And this isn't a niche language any more. Rust runs inside the Linux kernel, Windows and Android."
+    },
+    {
+     "c": "If you use Python for data, you've probably run Rust already: Polars, ruff, uv and Hugging Face tokenizers are all built on it."
+    },
+    {
+     "c": "That's exactly the job this course aims at: writing the fast, reliable engine that Python people call."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "A compiler turns all your code into a binary",
+     "Rust: C-like speed, safety without a GC",
+     "Every program starts at fn main"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Quick recap. A compiler translates all of your code ahead of time into one binary."
+    },
+    {
+     "c": "Rust gives you C-like speed and memory safety without a garbage collector. And every program starts at fn main.",
+     "s": "Rust gives you C-like speed and memory safety without a garbage collector. And every program starts at F N main."
+    },
+    {
+     "c": "Now try the exercise below and make Rust say hello. See you in the next one!"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,230 @@
+{
+ "name": "m03-l1",
+ "lesson": "m03-l1",
+ "title": "Functions, statements and expressions",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Functions and expressions",
+    "subtitle": "Why the last line has no semicolon",
+    "tag": "Module 3 · Functions"
+   },
+   "sentences": [
+    {
+     "c": "Hi! Today we write our own functions, and crack the one idea that makes Rust's syntax click: expressions."
+    }
+   ]
+  },
+  {
+   "id": "define",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn add(a: i32, b: i32) -> i32 {",
+     "    a + b",
+     "}",
+     "",
+     "fn main() {",
+     "    let total = add(2, 3);",
+     "    println!(\"{total}\"); // 5",
+     "}"
+    ],
+    "highlight": [
+     0,
+     1
+    ],
+    "note": "Typed parameters, return type, last line returned",
+    "tone": "teal"
+   },
+   "program": "fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\nfn main() {\n    let total = add(2, 3);\n    println!(\"{total}\"); // 5\n}\n",
+   "sentences": [
+    {
+     "c": "A function is a named piece of work: values go in, a value comes out."
+    },
+    {
+     "c": "Every parameter needs a type, and the arrow shows what comes back. So the first line is a contract you can trust without reading the body."
+    },
+    {
+     "c": "And notice: the last line, a plus b, has no semicolon. That's the value the function returns."
+    }
+   ]
+  },
+  {
+   "id": "blocks",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let y = {",
+     "    let x = 3;",
+     "    x + 1 // no semicolon: the value is 4",
+     "};",
+     "println!(\"{y}\");"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "A block's value is its last expression",
+    "tone": "good"
+   },
+   "program": "fn main() {\n    let y = {\n        let x = 3;\n        x + 1 // no semicolon: the value is 4\n    };\n    println!(\"{y}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's the big idea. An expression produces a value. A statement just does something."
+    },
+    {
+     "c": "Even a block in braces is an expression, and its value is its last line, as long as there's no semicolon. So y is four."
+    }
+   ]
+  },
+  {
+   "id": "semicolon",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn double(n: i32) -> i32 {",
+     "    n * 2;",
+     "}"
+    ],
+    "error": "error[E0308]: mismatched types",
+    "detail": "expected `i32`, found `()`: remove the semicolon"
+   },
+   "program": "fn double(n: i32) -> i32 {\n    n * 2;\n}\n\nfn main() {\n    println!(\"{}\", double(4));\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Which brings us to the classic beginner bug."
+    },
+    {
+     "c": "Put a semicolon on the last line, and it becomes a statement. Now the function returns unit, those empty brackets, instead of a number."
+    },
+    {
+     "c": "Error E0308, mismatched types. The compiler even points at the semicolon and suggests deleting it.",
+     "s": "Error E, zero, three, zero, eight, mismatched types. The compiler even points at the semicolon and suggests deleting it."
+    }
+   ]
+  },
+  {
+   "id": "early-return",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn safe_ratio(part: f64, whole: f64) -> f64 {",
+     "    if whole == 0.0 {",
+     "        return 0.0; // early exit",
+     "    }",
+     "    part / whole // the normal answer",
+     "}"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "return for the awkward case, last line for the normal one",
+    "tone": "violet"
+   },
+   "program": "fn safe_ratio(part: f64, whole: f64) -> f64 {\n    if whole == 0.0 {\n        return 0.0; // early exit\n    }\n    part / whole // the normal answer\n}\n\nfn main() {\n    println!(\"{}\", safe_ratio(1.0, 4.0));\n    println!(\"{}\", safe_ratio(1.0, 0.0));\n}\n",
+   "sentences": [
+    {
+     "c": "You can still leave early with return."
+    },
+    {
+     "c": "Idiomatic Rust uses it for guard checks at the top, like dividing by zero here, and lets the last expression carry the normal answer."
+    }
+   ]
+  },
+  {
+   "id": "python",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "def double(n):",
+      "    return n * 2"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "fn double(n: i32) -> i32 {",
+      "    n * 2",
+      "}"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Compared with Python, there's no return keyword needed at the end."
+    },
+    {
+     "c": "And the types aren't optional hints. The compiler checks them on every single call."
+    }
+   ]
+  },
+  {
+   "id": "real-code",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn z_score(x: f64, mean: f64, sd: f64) -> f64 {",
+     "    if sd == 0.0 {",
+     "        return 0.0;",
+     "    }",
+     "    (x - mean) / sd",
+     "}",
+     "fn clip(x: f64, lo: f64, hi: f64) -> f64 {",
+     "    if x < lo { lo } else if x > hi { hi } else { x }",
+     "}"
+    ],
+    "highlight": [
+     4,
+     7
+    ],
+    "note": "Small, pure, testable helpers",
+    "tone": "good"
+   },
+   "program": "fn z_score(x: f64, mean: f64, sd: f64) -> f64 {\n    if sd == 0.0 {\n        return 0.0;\n    }\n    (x - mean) / sd\n}\nfn clip(x: f64, lo: f64, hi: f64) -> f64 {\n    if x < lo { lo } else if x > hi { hi } else { x }\n}\n\nfn main() {\n    let z = z_score(140.0, 50.2, 38.0);\n    println!(\"{:.2}\", clip(z, -2.0, 2.0));\n}\n",
+   "sentences": [
+    {
+     "c": "In real work, this is what feature engineering looks like: small, pure functions."
+    },
+    {
+     "c": "z_score standardises a value, and clip tames outliers. Each has one job, a clear signature, and can be unit tested on its own.",
+     "s": "Z-score standardises a value, and clip tames outliers. Each has one job, a clear signature, and can be unit tested on its own."
+    },
+    {
+     "c": "Then main just chains them together, like steps in a pipeline."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Parameters and return types are always written",
+     "The last expression, with no semicolon, returns",
+     "Use return only for early exits"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Let's recap. In a function signature, every type is written out."
+    },
+    {
+     "c": "The last expression, with no semicolon, is the return value, and return is for early exits."
+    },
+    {
+     "c": "Now try the square and is_even exercise below. Watch those semicolons!",
+     "s": "Now try the square and is-even exercise below. Watch those semicolons!"
+    }
+   ]
+  }
+ ]
+}

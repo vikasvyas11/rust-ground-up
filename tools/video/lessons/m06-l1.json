@@ -1,0 +1,247 @@
+{
+ "name": "m06-l1",
+ "lesson": "m06-l1",
+ "title": "Defining structs",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Defining structs",
+    "subtitle": "Your own data types, like a Python dataclass",
+    "tag": "Module 6 · Structs"
+   },
+   "sentences": [
+    {
+     "c": "Up to now, our data has been loose variables. A station name here, a temperature there."
+    },
+    {
+     "c": "Today we bundle them into our own types with structs. If you know Python dataclasses, you'll feel right at home."
+    }
+   ]
+  },
+  {
+   "id": "compare",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "@dataclass",
+      "class Reading:",
+      "    station: str",
+      "    hour: int",
+      "    temp_c: float"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "#[derive(Debug, Clone, PartialEq)]",
+      "struct Reading {",
+      "    station: String,",
+      "    hour: u8,",
+      "    temp_c: f64,",
+      "}"
+     ]
+    }
+   },
+   "program": "#[derive(Debug, Clone, PartialEq)]\nstruct Reading {\n    station: String,\n    hour: u8,\n    temp_c: f64,\n}\n\nfn main() {\n    let r = Reading { station: String::from(\"LDN-01\"), hour: 9, temp_c: 18.5 };\n    println!(\"{r:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's the same record in both languages."
+    },
+    {
+     "c": "The struct declares a brand-new type with named, typed fields."
+    },
+    {
+     "c": "And the derive line gives you printing, copying and equality, much like the dataclass decorator does."
+    }
+   ]
+  },
+  {
+   "id": "create",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let r = Reading {",
+     "    station: String::from(\"LDN-01\"),",
+     "    hour: 9,",
+     "    temp_c: 18.5,",
+     "};",
+     "println!(\"{} at {}:00\", r.station, r.hour);",
+     "println!(\"{r:?}\");"
+    ],
+    "highlight": [
+     5
+    ],
+    "note": "Every field must be set: no half-built records",
+    "tone": "good"
+   },
+   "program": "#[derive(Debug, Clone, PartialEq)]\nstruct Reading {\n    station: String,\n    hour: u8,\n    temp_c: f64,\n}\n\nfn main() {\n    let r = Reading {\n        station: String::from(\"LDN-01\"),\n        hour: 9,\n        temp_c: 18.5,\n    };\n    println!(\"{} at {}:00\", r.station, r.hour);\n    println!(\"{r:?}\");\n}\n",
+   "sentences": [
+    {
+     "c": "To make one, you fill in every field. There's no such thing as a half-built record."
+    },
+    {
+     "c": "You read fields with a dot. And because we derived Debug, the question-mark format prints the whole thing."
+    }
+   ]
+  },
+  {
+   "id": "owns",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "r.station",
+      "ptr len=6"
+     ],
+     [
+      "r.hour",
+      "9"
+     ],
+     [
+      "r.temp_c",
+      "18.5"
+     ]
+    ],
+    "heap": [
+     [
+      "h",
+      "\"LDN-01\""
+     ]
+    ],
+    "arrows": [
+     [
+      "r.station",
+      "h"
+     ]
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Ownership works field by field. The struct owns its station String, and that String owns its text."
+    },
+    {
+     "c": "Drop the reading and everything inside goes with it. Assign it somewhere else and the whole record moves."
+    }
+   ]
+  },
+  {
+   "id": "shortcuts",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn make(station: String, t: f64) -> Reading {",
+     "    Reading { station, hour: 0, temp_c: t }",
+     "}",
+     "",
+     "let fixed = Reading { temp_c: 18.5, ..r.clone() };"
+    ],
+    "highlight": [
+     1,
+     4
+    ],
+    "note": "Field shorthand, and update syntax with ..",
+    "tone": "teal"
+   },
+   "program": "#[derive(Debug, Clone, PartialEq)]\nstruct Reading {\n    station: String,\n    hour: u8,\n    temp_c: f64,\n}\n\nfn make(station: String, t: f64) -> Reading {\n    Reading { station, hour: 0, temp_c: t }\n}\n\nfn main() {\n    let r = make(String::from(\"LDN-01\"), f64::NAN);\n    let fixed = Reading { temp_c: 18.5, ..r.clone() };\n    println!(\"{fixed:?} {}\", r.station);\n}\n",
+   "sentences": [
+    {
+     "c": "Two handy shortcuts. If a variable has the same name as a field, just write it once."
+    },
+    {
+     "c": "And dot dot fills the remaining fields from another record. Careful, though: it moves String fields, which is why we clone first."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "struct Reading { station: String, temp_c: f64 }",
+     "",
+     "let s = String::from(\"LDN-01\");",
+     "let r = Reading { station: s, temp_c: 18.5 };",
+     "println!(\"{r:?}\");"
+    ],
+    "error": "error[E0277]: `Reading` doesn't implement `Debug`",
+    "detail": "Add #[derive(Debug)] on the line above the struct"
+   },
+   "program": "struct Reading { station: String, temp_c: f64 }\n\nfn main() {\n    let s = String::from(\"LDN-01\");\n    let r = Reading { station: s, temp_c: 18.5 };\n    println!(\"{r:?}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "The first mistake almost everyone hits: printing a struct with the question-mark format, without deriving Debug."
+    },
+    {
+     "c": "Error E0277: Reading doesn't implement Debug. One line fixes it: add derive Debug above the struct.",
+     "s": "Error E, zero, two, seven, seven: Reading doesn't implement Debug. One line fixes it: add derive Debug above the struct."
+    }
+   ]
+  },
+  {
+   "id": "newtype",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "struct Celsius(f64);",
+     "struct Fahrenheit(f64);",
+     "",
+     "fn to_f(c: Celsius) -> Fahrenheit {",
+     "    Fahrenheit(c.0 * 9.0 / 5.0 + 32.0)",
+     "}",
+     "",
+     "let hot = to_f(Celsius(31.0));",
+     "println!(\"{:.1}\", hot.0);"
+    ],
+    "highlight": [
+     0,
+     1
+    ],
+    "note": "Newtypes stop unit mix-ups at compile time",
+    "tone": "violet"
+   },
+   "program": "struct Celsius(f64);\nstruct Fahrenheit(f64);\n\nfn to_f(c: Celsius) -> Fahrenheit {\n    Fahrenheit(c.0 * 9.0 / 5.0 + 32.0)\n}\n\nfn main() {\n    let hot = to_f(Celsius(31.0));\n    println!(\"{:.1}\", hot.0);\n}\n",
+   "sentences": [
+    {
+     "c": "Last trick: tuple structs. Wrap a plain number in a named type."
+    },
+    {
+     "c": "Now you can't pass a Fahrenheit value where Celsius is expected."
+    },
+    {
+     "c": "Unit mix-ups have literally lost spacecraft. Here the compiler catches them for free, with zero run-time cost."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "A struct is your own type with named fields",
+     "derive gives Debug, Clone and PartialEq",
+     "Newtypes like Celsius(f64) prevent mix-ups"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap. A struct is your own type with named fields."
+    },
+    {
+     "c": "Derive gives you printing, cloning and equality for free. And newtypes stop unit mix-ups."
+    },
+    {
+     "c": "Now model some real records in the exercises. Have fun with it!"
+    }
+   ]
+  }
+ ]
+}

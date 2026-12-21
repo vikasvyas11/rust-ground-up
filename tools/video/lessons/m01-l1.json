@@ -1,0 +1,234 @@
+{
+ "name": "m01-l1",
+ "lesson": "m01-l1",
+ "title": "Variables and mutability",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Variables and mutability",
+    "subtitle": "Why Rust makes you ask before anything changes",
+    "tag": "Module 1 · Variables"
+   },
+   "sentences": [
+    {
+     "c": "Hey! In this lesson we'll create variables, and find out why Rust doesn't let them change unless you ask."
+    }
+   ]
+  },
+  {
+   "id": "let",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn main() {",
+     "    let apples = 5;",
+     "    println!(\"I have {apples} apples\");",
+     "}"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "let binds the name apples to the value 5",
+    "tone": "teal"
+   },
+   "program": "fn main() {\n    let apples = 5;\n    println!(\"I have {apples} apples\");\n}\n",
+   "sentences": [
+    {
+     "c": "let creates a variable: a name bound to a value."
+    },
+    {
+     "c": "Rust works out that 5 is an i32, the default whole number, so you don't have to write the type.",
+     "s": "Rust works out that five is an i thirty-two, the default whole number, so you don't have to write the type."
+    },
+    {
+     "c": "And the braces in the text? A placeholder. Put the variable's name inside, just like a Python f-string."
+    }
+   ]
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "score = 10",
+      "score = 11  # fine"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "let score = 10;",
+      "score = 11; // error!"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Now here's where Rust and Python part ways."
+    },
+    {
+     "c": "In Python, any variable can be reassigned at any time. In Rust, variables are immutable by default. Once set, they stay put."
+    }
+   ]
+  },
+  {
+   "id": "e0384",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let score = 10;",
+     "score = 11;"
+    ],
+    "error": "error[E0384]: cannot assign twice to immutable variable",
+    "detail": "help: consider making this binding mutable: `mut score`"
+   },
+   "program": "fn main() {\n    let score = 10;\n    score = 11;\n    println!(\"{score}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Try it anyway, and you get error E0384: cannot assign twice to an immutable variable.",
+     "s": "Try it anyway, and you get error E, zero, three, eight, four: cannot assign twice to an immutable variable."
+    },
+    {
+     "c": "You'll see this one a lot in your first week. Luckily, the help line tells you exactly what to do."
+    }
+   ]
+  },
+  {
+   "id": "mut",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut score = 10;",
+     "score = score + 1;",
+     "score += 1;",
+     "println!(\"{score}\"); // 12"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "mut: this value is allowed to change",
+    "tone": "good"
+   },
+   "program": "fn main() {\n    let mut score = 10;\n    score = score + 1;\n    score += 1;\n    println!(\"{score}\"); // 12\n}\n",
+   "sentences": [
+    {
+     "c": "To allow change, you ask for it with mut."
+    },
+    {
+     "c": "Why make you ask? Picture a long function. If a value is immutable, you never have to check whether something changed it halfway down."
+    },
+    {
+     "c": "So whenever you do see mut, it's a signal: this value moves. That's gold when you're debugging, and even more so with threads."
+    }
+   ]
+  },
+  {
+   "id": "stack",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "apples",
+      "5"
+     ],
+     [
+      "score",
+      "12"
+     ]
+    ],
+    "heap": [],
+    "arrows": []
+   },
+   "sentences": [
+    {
+     "c": "Under the hood, small numbers like these sit side by side on the stack. Fast, simple, and nothing to clean up."
+    }
+   ]
+  },
+  {
+   "id": "printing",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let name = \"Ferris\";",
+     "let age = 7;",
+     "println!(\"{} is {} years old\", name, age);",
+     "println!(\"{name} is {age} years old\");",
+     "println!(\"{0} likes {1}. {0} is a crab.\", name, \"Rust\");"
+    ]
+   },
+   "program": "fn main() {\n    let name = \"Ferris\";\n    let age = 7;\n    println!(\"{} is {} years old\", name, age);\n    println!(\"{name} is {age} years old\");\n    println!(\"{0} likes {1}. {0} is a crab.\", name, \"Rust\");\n}\n",
+   "sentences": [
+    {
+     "c": "Printing several values? You've got three options: fill the placeholders in order, by name, or by position number."
+    },
+    {
+     "c": "One catch: inline names only work for plain variables. For a calculation like age plus one, pass it after the comma instead."
+    }
+   ]
+  },
+  {
+   "id": "real-code",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let vat_rate = 0.20;",
+     "let basket = [2.75, 1.90, 2.10];",
+     "let mut subtotal = 0.0;",
+     "for price in basket {",
+     "    subtotal += price;",
+     "}",
+     "let total = subtotal * (1.0 + vat_rate);",
+     "println!(\"total: £{total:.2}\");"
+    ],
+    "highlight": [
+     2,
+     4
+    ],
+    "note": "Only the running total is mut",
+    "tone": "violet"
+   },
+   "program": "fn main() {\n    let vat_rate = 0.20;\n    let basket = [2.75, 1.90, 2.10];\n    let mut subtotal = 0.0;\n    for price in basket {\n        subtotal += price;\n    }\n    let total = subtotal * (1.0 + vat_rate);\n    println!(\"total: £{total:.2}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's how it looks in real code: a till adding up a basket of coffee and pastries."
+    },
+    {
+     "c": "Only subtotal is mut, because only subtotal changes. The VAT rate and the total never do, and a reviewer can see that in a second."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "let binds a name to a value",
+     "Immutable by default; add mut to change it",
+     "Print with {} or {name} placeholders"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "So, to sum up: let gives a value a name, and variables are immutable by default."
+    },
+    {
+     "c": "Add mut when something really needs to change, and print values with placeholders."
+    },
+    {
+     "c": "Now jump into the exercises below and make that counter count. You've got this!"
+    }
+   ]
+  }
+ ]
+}

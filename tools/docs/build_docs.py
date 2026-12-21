@@ -54,17 +54,22 @@ REQ = [
  ("2. Changes", "Redo, test, commit and push", "Verified with rustc and in a browser", "done", ""),
  ("3. Optional videos", "Clip the optional videos the same way, no full videos or go-to-YouTube links", "Topic sections for 5 videos; 8-minute parts for 12 others", "done", "12 are split by time because no public chapter list was reachable"),
  ("4. More exercises", "5 to 10 times more exercises, rising difficulty, code correction, creative", "Practice gym: 388 problems at 5 levels in 6 kinds; 433 in all", "done", "All verified with rustc"),
- ("5. This phase", "Create original tutorials and content, cutting-edge explanations and code, drawing on the best books", "Original lesson rewrite plan; pilot lesson", "partial", "Blueprint below; rewrite continues in phase 2"),
- ("5. This phase", "Create original video tutorials, not copied from YouTube creators", "Animated lesson pipeline (tools/video) and a first original lesson: Move, clone and copy (68 s, captions) in lesson 4.2", "partial", "One pilot done; a video per lesson in phase 2"),
+ ("5. This phase", "Create original tutorials and content, cutting-edge explanations and code, drawing on the best books", "All 35 lessons rewritten with real-world code, common mistakes and further reading", "done", ""),
+ ("5. This phase", "Create original video tutorials, not copied from YouTube creators", "1080p pilot with voice in lesson 4.2; scripts for the other 34 lessons", "partial", "34 videos wait to be rendered on your PC"),
  ("5. This phase", "Learn from how Udemy, Udacity, Coursera, Google and IBM certificates teach", "Course-design research and lesson template", "partial", "Google certificate structure studied; more in phase 2"),
- ("5. This phase", "Increase projects to 50, each with a guide on how to complete it", "50-project plan; full guides", "partial", "Plan done; guides written in phase 2"),
- ("5. This phase", "Focus projects on data and AI/ML with Rust components, real datasets, use cases, job skills, employment", "Catalogue weighted to data engineering, ML, deep learning, LLM/RAG and MLOps", "partial", "Dataset links to be verified per guide"),
+ ("5. This phase", "Increase projects to 50, each with a guide on how to complete it", "50 projects with full guides in the app", "done", ""),
+ ("5. This phase", "Focus projects on data and AI/ML with Rust components, real datasets, use cases, job skills, employment", "Catalogue weighted to data engineering, ML, deep learning, LLM/RAG and MLOps", "done", "Dataset links opened and licences read"),
  ("5. This phase", "Option to hide the sidebar", "☰ button in the top bar, remembered per device", "done", ""),
  ("5. This phase", "Bigger video player filling 60 to 70 percent of the screen without leaving the app", "⤢ button on every clip; Esc closes", "done", ""),
- ("5. This phase", "Use the listed tools where useful (Remotion, FFmpeg, Whisper, Blender and others)", "FFmpeg in the build sandbox; Remotion tried", "partial", "Remotion could not download its headless browser here, so the pilot uses Python drawing plus FFmpeg; your PC's copies are not reachable; no YouTube downloads"),
+ ("5. This phase", "Use the listed tools where useful (Remotion, FFmpeg, Whisper, Blender and others)", "Remotion, Kokoro voice and FFmpeg on your PC; FFmpeg in the build sandbox", "done", "The cloud writes scripts; your PC renders; no YouTube downloads"),
  ("5. This phase", "HTML documentation of what was done, decisions, PRD and more", "These pages under docs/", "done", "In the repo; open from GitHub Pages or after git pull"),
  ("5. This phase", "A log of all requirements and deliverables from the prompts", "This page", "done", "Updated at each phase"),
- ("5. This phase", "Plan and blueprint now; keep building after 8 pm", "Phase plan on the blueprint page", "partial", "Phase 2 resumes after 8 pm IST"),
+ ("5. This phase", "Plan and blueprint now; keep building after 8 pm", "Phase plan on the blueprint page", "done", "Phase 2 started on your word"),
+ ("6. Voiceover", "A normal male voiceover; at least 1080p; human tone; use the computer for video and voice", "Remotion plus Kokoro (am_puck) on your PC; pilot Move, clone and copy at 1080p", "done", "Rendered by the Claude Code session on your PC"),
+ ("7. Phase 2", "Full guides for the other 43 projects", "content/91 to 94 project files, grouped by tier", "done", "Dataset links opened and licences read"),
+ ("7. Phase 2", "Lessons rewritten in my own words", "All 35 lessons: clearer text plus In real code, Common mistakes and Go deeper", "done", "254 code samples compiled in CI"),
+ ("7. Phase 2", "A narration script per lesson for the PC to render", "34 new scripts in tools/video/lessons, checked for length and code", "done", "Videos appear in lessons once rendered and pushed"),
+ ("7. Phase 2", "Render a 1080p video for every lesson", "PC render list handed over", "pending", "Needs the PC session"),
 ]
 
 rows = "".join(f"<tr><td>{E(r)}</td><td>{E(q)}</td><td>{E(d)}</td><td>{tag(s)}</td><td class='muted'>{E(n)}</td></tr>" for r, q, d, s, n in REQ)
@@ -90,18 +95,18 @@ assert sorted(sum((ids for _, ids in tiers), [])) == sorted(by), "tier lists mus
 def proj(p):
     pid, title, after, hours, lvl, data, rust, use, skills = p[:9]
     steps, status = (p[9], p[10]) if len(p) == 11 else ([], p[9])
-    st = "done" if status == "built" else "pending"
-    return f"""<div class="card"><div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap"><strong>{E(pid.upper())} · {E(title)}</strong>{tag(st) if st=='pending' else '<span class="tag done">Guide in app</span>'}</div>
+    st = "done" if status in ("built", "guide") else "pending"
+    return f"""<div class="card"><div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap"><strong>{E(pid.upper())} · {E(title)}</strong>{tag(st) if st=='pending' else ('<span class="tag done">Core path guide</span>' if status=='built' else '<span class="tag done">Full guide in app</span>')}</div>
 <div class="muted">After module {E(after[1:])} · about {hours} h · level {lvl}/5</div>
 <table><tr><th>Use case</th><td>{E(use)}</td></tr><tr><th>Dataset</th><td>{E(data)}</td></tr><tr><th>Rust parts</th><td><code>{E(rust)}</code></td></tr><tr><th>Job skills</th><td>{E(skills)}</td></tr></table>
-{f'<details><summary>Guide outline</summary><ol>{"".join(f"<li>{E(s)}</li>" for s in steps)}</ol></details>' if steps else ''}</div>"""
+{f'<details><summary>Outline (the app has the full guide)</summary><ol>{"".join(f"<li>{E(s)}</li>" for s in steps)}</ol></details>' if steps else ''}</div>"""
 sections = "".join(f"<h2>{E(t)} ({len(ids)})</h2><div class='grid'>{''.join(proj(by[i]) for i in ids)}</div>" for t, ids in tiers)
 built = sum(1 for p in P if p[-1] == "built")
 page("projects.html", "50 projects plan", f"""
 <h1>50 portfolio projects</h1>
-<p class="muted">{built} have full guides in the app today; the other {50-built} are planned here and get full step-by-step guides in phase 2. The list is weighted to data and AI/ML work with Rust components, using public datasets and real use cases that match job adverts.</p>
-<div class="card"><strong>Every guide will follow the same shape:</strong> the business problem and who would pay for it; the dataset and its licence; a starter repo layout; 5 to 9 milestones, each with a definition of done, hints and a self-check; a stretch goal; how to write it up for a CV and LinkedIn; and the job skills it proves.</div>
-<p class="muted">Dataset names are given here; each link is checked when its guide is written, and any dataset whose licence does not allow learning use is swapped.</p>
+<p class="muted">All 50 have full guides in the app. {built} sit on the core path and count in the planner; the other {50-built} are a catalogue you can pick from (Projects page, grouped by tier). The list is weighted to data and AI/ML work with Rust components, using public datasets and real use cases that match job adverts.</p>
+<div class="card"><strong>Every catalogue guide has the same shape:</strong> the business problem; the dataset and its licence; a starting layout with a compiler-checked starter; 5 to 9 milestones, each with a definition of done; acceptance checks; stretch goals; interview questions it prepares you for; a CV line and README checklist; and the job skills it proves.</div>
+<p class="muted">Every dataset link in the guides was opened and its licence read. Swapped where needed: Pima diabetes (no clear licence) for UCI Diabetes 130-US Hospitals, OpenAQ (now needs a key) for Open-Meteo, and named releases for p11, p14 and p17.</p>
 {sections}""")
 
 # ---------------- Blueprint, PRD and decisions ----------------
@@ -111,10 +116,10 @@ page("index.html", "Blueprint and PRD", f"""
 
 <h2>Where it stands</h2>
 <div class="grid">
-<div class="card"><strong>17 modules · 35 lessons</strong><div class="muted">Text, predict-first questions, quizzes, Python comparisons</div></div>
+<div class="card"><strong>17 modules · 35 lessons</strong><div class="muted">Original text with real-world code, common mistakes and further reading; a narration script per lesson</div></div>
 <div class="card"><strong>433 compiler-checked exercises</strong><div class="muted">45 in lessons, 388 in the Practice gym, each checked for output and method</div></div>
 <div class="card"><strong>Short clips only</strong><div class="muted">Core and optional videos cut to 8 minutes or less, with a big in-app player</div></div>
-<div class="card"><strong>7 → 50 projects</strong><div class="muted">7 guides live, 43 planned (see the projects plan)</div></div>
+<div class="card"><strong>50 projects</strong><div class="muted">7 on the core path, 43 in a tiered catalogue, all with full guides</div></div>
 </div>
 
 <h2>Product requirements (PRD)</h2>
@@ -134,16 +139,16 @@ page("index.html", "Blueprint and PRD", f"""
 <p><strong>Applied here:</strong> each lesson becomes a module of short items: a 3 to 5 minute original video, a short reading, an ungraded practice check, a graded exercise set (80% to pass, method checks), a self-review against a model answer, and a project milestone. Phase 2 adds research on IBM, Udacity and Coursera formats and the best Rust books (the Rust Book, Rust for Rustaceans, Zero To Production, Rust in Action, Programming Rust) for depth and ordering; content is written fresh, not copied.</p></div>
 
 <h2>Original video lessons: the pipeline</h2>
-<ol><li>Write a script per lesson (90 to 300 seconds): one idea, a worked example, one common mistake.</li>
-<li>Animate it as code: code typed line by line, stack and heap diagrams, compiler errors explained. The pilot draws frames with Python (Pillow) because Remotion's headless browser could not be downloaded in the build sandbox; Remotion stays an option on your PC.</li>
-<li>Narration: captions on screen from the script (and synthetic or recorded voice later, if you want one).</li>
-<li>Render to MP4 with FFmpeg in the build sandbox; keep each file small; host in the repo and play with the app's own player.</li>
-<li>Check: every code sample in a video is compiled by the same test that checks exercises.</li></ol>
+<ol><li>Write a JSON script per lesson in <code>tools/video/lessons/</code> (about 2 to 3 minutes): 6 to 10 scenes, one idea, a worked example, one common mistake, a recap. Format: <code>tools/video/SCRIPT-FORMAT.txt</code>.</li>
+<li>Scenes are data-driven kinds (title, code, compare, output, error, memory, bullets, flow) drawn by Remotion; code is typed line by line and stack and heap diagrams are animated.</li>
+<li>Narration: a Kokoro voice (am_puck) on your PC, timed to each sentence; captions are written as a .vtt file.</li>
+<li>Render at 1080p with Remotion on your PC; <code>finish.mjs</code> copies the MP4, captions and poster into <code>videos/</code>; the build links the video into its lesson automatically.</li>
+<li>Check: every program in a script is compiled in CI, and a script checker limits length and scene sizes.</li></ol>
 
 <h2>Phase plan</h2>
 <table><thead><tr><th>Phase</th><th>Scope</th><th>Status</th></tr></thead><tbody>
-<tr><td>1 (now, limited budget)</td><td>Blueprint, PRD, requirements log, 50-project plan, hide-sidebar button, big video player, video pipeline pilot</td><td>{tag('partial')}</td></tr>
-<tr><td>2 (after 8 pm IST)</td><td>Full guides for the 43 new projects; original rewrite of lessons with new diagrams; original video lessons per module; IBM/Udacity/Coursera research; dataset link checks</td><td>{tag('pending')}</td></tr>
+<tr><td>1</td><td>Blueprint, PRD, requirements log, 50-project plan, hide-sidebar button, big video player, video pipeline pilot</td><td>{tag('done')}</td></tr>
+<tr><td>2</td><td>Full guides for the 43 new projects with dataset checks; lessons rewritten with real-world code, common mistakes and further reading; a narration script per lesson; videos rendered at 1080p on your PC with Remotion and a Kokoro voice</td><td>{tag('partial')}</td></tr>
 <tr><td>3</td><td>Polish: project starter repos, CI for project starters, accessibility pass, more practice for weak spots</td><td>{tag('pending')}</td></tr></tbody></table>
 
 <h2>Decisions</h2>
@@ -151,15 +156,16 @@ page("index.html", "Blueprint and PRD", f"""
 <tr><td>Static site on GitHub Pages, no back end</td><td>Free, private-by-default progress, nothing to maintain.</td></tr>
 <tr><td>Code runs on the official Rust Playground</td><td>Real compiler, nothing to install, works on a phone.</td></tr>
 <tr><td>Videos from other creators are embedded with start and end times, never downloaded</td><td>Their terms and copyright; clips still feel native thanks to the clip player.</td></tr>
-<tr><td>Original videos are made as animated code (Python drawing plus FFmpeg today, Remotion possible later) rather than screen recordings</td><td>Reproducible, small files, easy to fix when Rust changes, no copying.</td></tr>
+<tr><td>Original videos are animated code made with Remotion and a Kokoro voice on your PC, at 1080p, from JSON scripts in the repo</td><td>Reproducible, small files, easy to fix when Rust changes, no copying.</td></tr>
 <tr><td>Every exercise checks method as well as output</td><td>Your println case showed right output can hide the wrong method.</td></tr>
 <tr><td>Practice problems live in their own lazily loaded file</td><td>Keeps the app fast on phones (the practice data is about 750 KB).</td></tr>
 <tr><td>Optional videos without a public chapter list are cut by time</td><td>YouTube blocked automated reading of video pages; cutting by time still keeps clips short.</td></tr>
 <tr><td>Personal and CV details stay out of the repo</td><td>The repo is public.</td></tr>
-<tr><td>Tools on your PC (Remotion, Whisper, Blender and others) are not used directly</td><td>Your PC is not connected to this build; open-source tools are installed in the build sandbox instead.</td></tr></tbody></table>
+<tr><td>Cloud writes the scripts; your PC renders the videos</td><td>Remotion and voice models cannot be downloaded in the cloud build; your PC has them, and a lesson links its video automatically once the MP4 and captions are pushed.</td></tr>
+<tr><td>Every code sample in lessons, guides and video scripts is compiled in CI</td><td>Samples marked rust,check must run; rust,check-fail must fail to compile, so the "common mistakes" really are mistakes.</td></tr></tbody></table>
 
 <h2>Repository map</h2>
-<ul><li><code>content/*.md</code> lessons and lesson exercises; <code>content/practice/*.md</code> practice problems; <code>content/90-projects.md</code> project guides.</li>
+<ul><li><code>content/*.md</code> lessons and lesson exercises; <code>content/practice/*.md</code> practice problems; <code>content/90-projects.md</code> core projects and <code>content/91</code> to <code>94</code> the catalogue; <code>tools/video/lessons/*.json</code> narration scripts.</li>
 <li><code>tools/build-content.mjs</code> builds the course data; <code>tests/verify-exercises.mjs</code> compiles every answer with rustc.</li>
 <li><code>js/</code> the app; <code>docs/</code> these pages (built by <code>tools/docs/build_docs.py</code>).</li></ul>
 """)

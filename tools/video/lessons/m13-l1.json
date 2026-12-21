@@ -1,0 +1,235 @@
+{
+ "name": "m13-l1",
+ "lesson": "m13-l1",
+ "title": "Closures",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Closures",
+    "subtitle": "Functions you write inline, that remember their surroundings",
+    "tag": "Module 13 · Closures"
+   },
+   "sentences": [
+    {
+     "c": "Hey, welcome back! Today it's closures: little functions you write right where you need them."
+    },
+    {
+     "c": "If you've written a lambda in Python, you're already halfway there."
+    }
+   ]
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "threshold = 37.5",
+      "is_fever = lambda t: t > threshold",
+      "",
+      "fevers = [t for t in readings",
+      "          if is_fever(t)]"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "let threshold = 37.5;",
+      "let is_fever = |t: f64| t > threshold;",
+      "",
+      "let fevers: Vec<f64> = readings",
+      "    .into_iter()",
+      "    .filter(|&t| is_fever(t))",
+      "    .collect();"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Here's the same fever check in both languages."
+    },
+    {
+     "c": "In Rust the parameters go between two bars, and the body is just an expression."
+    },
+    {
+     "c": "And look: the closure uses threshold, which lives outside it. We say it captures it. A plain fn can't do that."
+    }
+   ]
+  },
+  {
+   "id": "fnmut",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut count = 0;",
+     "let mut tick = || count += 1;",
+     "tick();",
+     "tick();",
+     "println!(\"{count}\"); // 2"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "tick changes what it captured, so it is FnMut",
+    "tone": "teal"
+   },
+   "program": "fn main() {\n    let mut count = 0;\n    let mut tick = || count += 1;\n    tick();\n    tick();\n    println!(\"{count}\");\n}\n",
+   "sentences": [
+    {
+     "c": "So how does a closure hold on to a variable? That depends on what its body does with it."
+    },
+    {
+     "c": "If it only reads, it borrows. If it changes the value, like tick here, it borrows mutably, and that makes it FnMut.",
+     "s": "If it only reads, it borrows. If it changes the value, like tick here, it borrows mutably, and that makes it F-N-mut."
+    },
+    {
+     "c": "Which is why tick itself has to be declared mut. Calling it changes something it holds."
+    }
+   ]
+  },
+  {
+   "id": "traits",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three capture traits",
+    "items": [
+     "Fn: borrows, call it as often as you like",
+     "FnMut: borrows mutably, may change its state",
+     "FnOnce: takes ownership, can run only once",
+     "The compiler picks the weakest one that works"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here are all three. Fn just reads. FnMut changes things. FnOnce gives away something it owns, so it can only run once.",
+     "s": "Here are all three. F-N just reads. F-N-mut changes things. F-N-once gives away something it owns, so it can only run once."
+    },
+    {
+     "c": "You never choose these by hand. The compiler looks at the body and picks the weakest one that works."
+    }
+   ]
+  },
+  {
+   "id": "returning",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn make_multiplier(k: i32)",
+     "    -> impl Fn(i32) -> i32 {",
+     "    move |x| x * k",
+     "}",
+     "",
+     "let triple = make_multiplier(3);",
+     "println!(\"{}\", triple(5)); // 15"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "move: the closure owns its own copy of k",
+    "tone": "good"
+   },
+   "program": "fn make_multiplier(k: i32) -> impl Fn(i32) -> i32 {\n    move |x| x * k\n}\n\nfn main() {\n    let triple = make_multiplier(3);\n    println!(\"{}\", triple(5));\n}\n",
+   "sentences": [
+    {
+     "c": "Now, a function that hands a closure back to its caller."
+    },
+    {
+     "c": "impl Fn here means: some closure that takes an i32 and returns one. Every closure has its own secret type, so we describe it by its shape.",
+     "s": "impl F-N here means: some closure that takes an i thirty-two and returns one. Every closure has its own secret type, so we describe it by its shape."
+    },
+    {
+     "c": "And move makes the closure own k. That matters, because k disappears the moment the function returns."
+    }
+   ]
+  },
+  {
+   "id": "no-move",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn make_multiplier(k: i32)",
+     "    -> impl Fn(i32) -> i32 {",
+     "    |x| x * k",
+     "}"
+    ],
+    "error": "error[E0373]: closure may outlive the current function",
+    "detail": "it borrows `k`, which is owned by the current function"
+   },
+   "program": "fn make_multiplier(k: i32) -> impl Fn(i32) -> i32 {\n    |x| x * k\n}\n\nfn main() {\n    println!(\"{}\", make_multiplier(3)(5));\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Forget the move, and you get error E0373.",
+     "s": "Forget the move, and you get error E, zero, three, seven, three."
+    },
+    {
+     "c": "The compiler noticed the closure would point at k after k is gone. In C that's a crash waiting to happen. Here it's a red squiggle. Add move, done."
+    }
+   ]
+  },
+  {
+   "id": "real-code",
+   "kind": "code",
+   "data": {
+    "file": "features.rs",
+    "lines": [
+     "let steps: Vec<Box<dyn Fn(f64) -> f64>> = vec![",
+     "    min_max(&stats),",
+     "    centre(&stats),",
+     "    Box::new(|x| (x / 10.0).floor()),",
+     "];",
+     "for f in &steps {",
+     "    println!(\"{:.2}\", f(64.0));",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Different closures, one list: box them behind dyn Fn",
+    "tone": "violet"
+   },
+   "program": "struct Stats { min: f64, max: f64, mean: f64 }\n\nfn min_max(s: &Stats) -> Box<dyn Fn(f64) -> f64> {\n    let (lo, span) = (s.min, s.max - s.min);\n    Box::new(move |x| (x - lo) / span)\n}\n\nfn centre(s: &Stats) -> Box<dyn Fn(f64) -> f64> {\n    let mean = s.mean;\n    Box::new(move |x| x - mean)\n}\n\nfn main() {\n    let stats = Stats { min: 23.0, max: 71.0, mean: 47.0 };\n    let steps: Vec<Box<dyn Fn(f64) -> f64>> = vec![\n        min_max(&stats),\n        centre(&stats),\n        Box::new(|x| (x / 10.0).floor()),\n    ];\n    for f in &steps {\n        println!(\"{:.2}\", f(64.0));\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "Here's where this pays off in real work: a list of fitted feature transforms."
+    },
+    {
+     "c": "Each closure carries the numbers it was fitted with, just like a fitted scaler in scikit-learn."
+    },
+    {
+     "c": "They're all different types, so we box them: a Vec of Box dyn Fn.",
+     "s": "They're all different types, so we box them: a vec of box, dyn, F-N."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Closures capture variables from where they are made",
+     "Fn, FnMut and FnOnce say how they capture",
+     "move makes a closure own what it uses"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Quick recap. Closures capture variables from where they're created."
+    },
+    {
+     "c": "Fn, FnMut and FnOnce describe how they capture, and move makes them own it.",
+     "s": "F-N, F-N-mut and F-N-once describe how they capture, and move makes them own it."
+    },
+    {
+     "c": "Now try the closure toolkit exercise below. You'll build a scaler and a counter. Have fun!"
+    }
+   ]
+  }
+ ]
+}

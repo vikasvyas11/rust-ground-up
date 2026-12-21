@@ -1,0 +1,200 @@
+{
+ "name": "m15-l1",
+ "lesson": "m15-l1",
+ "title": "Serde: data in and out",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Serde: data in and out",
+    "subtitle": "JSON, CSV and config files into typed structs, and back again",
+    "tag": "Module 15 · Serde"
+   },
+   "sentences": [
+    {
+     "c": "Hey! Almost every data job starts and ends with a file format. JSON from an API, CSV from a warehouse, TOML for config."
+    },
+    {
+     "c": "Today we'll get that data into proper Rust types, safely, with serde, and by hand.",
+     "s": "Today we'll get that data into proper Rust types, safely, with sir-dee, and by hand."
+    }
+   ]
+  },
+  {
+   "id": "pydantic-vs-serde",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python (pydantic)",
+     "lines": [
+      "class Reading(BaseModel):",
+      "    sensor: str",
+      "    value: float",
+      "    unit: str | None = None",
+      "",
+      "r = Reading.model_validate_json(",
+      "        text)"
+     ]
+    },
+    "right": {
+     "label": "Rust (serde)",
+     "lines": [
+      "#[derive(Serialize, Deserialize)]",
+      "struct Reading {",
+      "    sensor: String,",
+      "    value: f64,",
+      "    #[serde(default)]",
+      "    unit: Option<String>,",
+      "}",
+      "let r: Reading =",
+      "    serde_json::from_str(text)?;"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "If you've used pydantic, this will feel very familiar. You describe the shape once, as a struct.",
+     "s": "If you've used pydantic, this will feel very familiar. You describe the shape once, as a struct."
+    },
+    {
+     "c": "The derive line writes all the conversion code at compile time. No reflection, no guessing, which is a big reason serde is so fast.",
+     "s": "The derive line writes all the conversion code at compile time. No reflection, no guessing, which is a big reason sir-dee is so fast."
+    },
+    {
+     "c": "And the fun part? pydantic's own core is written in Rust."
+    }
+   ]
+  },
+  {
+   "id": "formats",
+   "kind": "flow",
+   "data": {
+    "heading": "One shape, many formats",
+    "steps": [
+     "Your struct, with derive",
+     "serde: the shared data model",
+     "serde_json, csv, toml ...",
+     "Typed value or a clear Err"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's the clever design. Your type only describes its shape. A separate crate knows the syntax of each format.",
+     "s": "Here's the clever design. Your type only describes its shape. A separate crate knows the syntax of each format."
+    },
+    {
+     "c": "So once you know serde, JSON, CSV and TOML all work the same way. And bad input gives you an Err that names the field, not a half-filled object.",
+     "s": "So once you know sir-dee, JSON, CSV and TOML all work the same way. And bad input gives you an error that names the field, not a half-filled object."
+    }
+   ]
+  },
+  {
+   "id": "fromstr",
+   "kind": "code",
+   "data": {
+    "file": "log.rs",
+    "lines": [
+     "impl FromStr for Prediction {",
+     "    type Err = RowError;",
+     "    fn from_str(line: &str) -> Result<Self, RowError> {",
+     "        let f: Vec<&str> = line.split(',').collect();",
+     "        let [id, label, score] = f[..] else {",
+     "            return Err(RowError::FieldCount(f.len()));",
+     "        };",
+     "        // parse each field with ?, check the range ...",
+     "    }"
+    ],
+    "highlight": [
+     4
+    ],
+    "note": "let-else: name the three fields, or bail out with an error",
+    "tone": "teal"
+   },
+   "program": "use std::str::FromStr;\n\n#[derive(Debug)]\nstruct Prediction { id: u32, label: String, score: f64 }\n\n#[derive(Debug)]\nenum RowError { FieldCount(usize), BadNumber(String) }\n\nimpl FromStr for Prediction {\n    type Err = RowError;\n    fn from_str(line: &str) -> Result<Self, RowError> {\n        let f: Vec<&str> = line.split(',').map(str::trim).collect();\n        let [id, label, score] = f[..] else {\n            return Err(RowError::FieldCount(f.len()));\n        };\n        let id = id.parse().map_err(|_| RowError::BadNumber(id.to_string()))?;\n        let score = score.parse().map_err(|_| RowError::BadNumber(score.to_string()))?;\n        Ok(Prediction { id, label: label.to_string(), score })\n    }\n}\n\nfn main() {\n    for line in [\"101, fraud, 0.91\", \"10x, ok, 0.4\", \"104, fraud\"] {\n        println!(\"{:?}\", line.parse::<Prediction>());\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "Not everything needs a library, though. Small formats you'll often parse by hand, and interviews love this."
+    },
+    {
+     "c": "Implement FromStr, and line dot parse just works for your type, exactly like parsing a number.",
+     "s": "Implement from-str, and line dot parse just works for your type, exactly like parsing a number."
+    },
+    {
+     "c": "And let-else is the hero here: name the three fields if there are exactly three, otherwise return an error. One readable statement."
+    }
+   ]
+  },
+  {
+   "id": "output",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "line 3: id is not a number: \"10x\"",
+     "line 4: expected 3 fields, found 2",
+     "line 5: score 1.7 is outside 0..=1",
+     "3 valid rows; flagged: [{\"id\":101,...}]"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's the lesson's full log validator running. Every bad row is reported with its line number and the reason."
+    },
+    {
+     "c": "That's the difference between a pipeline you can debug at a glance and one that silently drops data."
+    }
+   ]
+  },
+  {
+   "id": "question-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn read_value(line: &str) -> f64 {",
+     "    let x: f64 = line.trim().parse()?;",
+     "    x",
+     "}"
+    ],
+    "error": "error[E0277]: the `?` operator can only be used in a",
+    "detail": "function that returns `Result` or `Option`"
+   },
+   "program": "fn read_value(line: &str) -> f64 {\n    let x: f64 = line.trim().parse()?;\n    x\n}\n\nfn main() {\n    println!(\"{}\", read_value(\"2.5\"));\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "A mistake everyone makes once: the question mark in a function that returns a plain f64. Error E0277.",
+     "s": "A mistake everyone makes once: the question mark in a function that returns a plain f sixty-four. Error E, zero, two, seven, seven."
+    },
+    {
+     "c": "The question mark needs somewhere to send the error. Return a Result, end with Ok of x, and you're good."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Derive Serialize and Deserialize, then pick a format",
+     "Bad input becomes an Err that names the problem",
+     "By hand: split_once, let-else, FromStr and ?"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap! Derive the serde traits and any format crate can read and write your struct.",
+     "s": "Recap! Derive the sir-dee traits and any format crate can read and write your struct."
+    },
+    {
+     "c": "For small formats, split, let-else, FromStr and the question mark get you a clean parser.",
+     "s": "For small formats, split, let-else, from-str and the question mark get you a clean parser."
+    },
+    {
+     "c": "Now try the serde demo, then write the config parser in the exercises. Good luck!"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,257 @@
+{
+ "name": "m05-l1",
+ "lesson": "m05-l1",
+ "title": "References and borrowing",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "References and borrowing",
+    "subtitle": "Use a value without taking it",
+    "tag": "Module 5 · Borrowing"
+   },
+   "sentences": [
+    {
+     "c": "Last time, passing a String to a function meant giving it away. That gets old really fast."
+    },
+    {
+     "c": "Today we fix it with borrowing, the feature you'll use more than any other in Rust."
+    }
+   ]
+  },
+  {
+   "id": "first-borrow",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn length(s: &String) -> usize {",
+     "    s.len()",
+     "}",
+     "",
+     "let name = String::from(\"Ferris\");",
+     "let n = length(&name);",
+     "println!(\"{name} has {n} letters\");"
+    ],
+    "highlight": [
+     5
+    ],
+    "note": "&name lends the String: no move, no copy",
+    "tone": "good"
+   },
+   "program": "fn length(s: &String) -> usize {\n    s.len()\n}\n\nfn main() {\n    let name = String::from(\"Ferris\");\n    let n = length(&name);\n    println!(\"{name} has {n} letters\");\n}\n",
+   "sentences": [
+    {
+     "c": "Put an ampersand in front of name, and you create a reference."
+    },
+    {
+     "c": "The function can read the String, but it doesn't own it, so nothing is dropped when it returns."
+    },
+    {
+     "c": "And name is still perfectly usable afterwards."
+    }
+   ]
+  },
+  {
+   "id": "picture",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "name",
+      "ptr len=6 cap=6"
+     ],
+     [
+      "s",
+      "&name"
+     ]
+    ],
+    "heap": [
+     [
+      "h",
+      "\"Ferris\""
+     ]
+    ],
+    "arrows": [
+     [
+      "name",
+      "h"
+     ],
+     [
+      "s",
+      "name",
+      "teal"
+     ]
+    ]
+   },
+   "program": "fn length(s: &String) -> usize {\n    s.len()\n}\n\nfn main() {\n    let name = String::from(\"Ferris\");\n    let n = length(&name);\n    println!(\"{name} has {n} letters\");\n}\n",
+   "sentences": [
+    {
+     "c": "Here's the picture. name owns the text on the heap."
+    },
+    {
+     "c": "s is just a pointer to name. It's a borrow arrow, not an owner arrow, so it never frees anything."
+    }
+   ]
+  },
+  {
+   "id": "mut-borrow",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn add_unit(s: &mut String) {",
+     "    s.push_str(\" °C\");",
+     "}",
+     "",
+     "let mut reading = String::from(\"21.5\");",
+     "add_unit(&mut reading);",
+     "println!(\"{reading}\");"
+    ],
+    "highlight": [
+     0,
+     5
+    ],
+    "note": "&mut lends it for writing",
+    "tone": "violet"
+   },
+   "program": "fn add_unit(s: &mut String) {\n    s.push_str(\" °C\");\n}\n\nfn main() {\n    let mut reading = String::from(\"21.5\");\n    add_unit(&mut reading);\n    println!(\"{reading}\");\n}\n",
+   "sentences": [
+    {
+     "c": "Need the function to change the value? Lend it with &mut.",
+     "s": "Need the function to change the value? Lend it with ampersand mut."
+    },
+    {
+     "c": "You write mut in three places: the variable, the call and the parameter. That's on purpose, so anyone reading the call knows it might change."
+    }
+   ]
+  },
+  {
+   "id": "rule",
+   "kind": "bullets",
+   "data": {
+    "heading": "The borrowing rule",
+    "items": [
+     "Many readers: any number of &T",
+     "Or one writer: exactly one &mut T",
+     "Never both at the same time",
+     "References must always be valid"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Here's the one rule to remember: many readers, or one writer. Never both."
+    },
+    {
+     "c": "Think of a shared spreadsheet. Ten people can read it, or one person can edit it. Editing while others read means they see half-finished rows."
+    },
+    {
+     "c": "Rust checks this while compiling, which is why data races simply can't happen in safe Rust."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let mut readings = vec![21.5, 22.0];",
+     "let first = &readings[0];",
+     "readings.push(23.0);",
+     "println!(\"{first}\");"
+    ],
+    "error": "error[E0502]: cannot borrow `readings` as mutable",
+    "detail": "push may move the list, so first would point at freed memory"
+   },
+   "program": "fn main() {\n    let mut readings = vec![21.5, 22.0];\n    let first = &readings[0];\n    readings.push(23.0);\n    println!(\"{first}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "Now the mistake everyone makes. We hold a reference to the first reading, then push to the list."
+    },
+    {
+     "c": "Error E0502. And it's not pedantry: push might move the whole list to a bigger block, leaving first pointing at freed memory.",
+     "s": "Error E, zero, five, zero, two. And it's not pedantry: push might move the whole list to a bigger block, leaving first pointing at freed memory."
+    }
+   ]
+  },
+  {
+   "id": "fix",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut readings = vec![21.5, 22.0];",
+     "let first = readings[0]; // f64 is Copy",
+     "readings.push(23.0);",
+     "println!(\"{first} of {}\", readings.len());"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Copy the number out, or finish reading before writing",
+    "tone": "good"
+   },
+   "program": "fn main() {\n    let mut readings = vec![21.5, 22.0];\n    let first = readings[0]; // f64 is Copy\n    readings.push(23.0);\n    println!(\"{first} of {}\", readings.len());\n}\n",
+   "sentences": [
+    {
+     "c": "Two easy fixes. Copy the number out, because floats are Copy."
+    },
+    {
+     "c": "Or just use first before the push. A borrow only lasts until its last use, so reordering lines fixes most borrow errors."
+    }
+   ]
+  },
+  {
+   "id": "signatures",
+   "kind": "code",
+   "data": {
+    "file": "clean.rs",
+    "lines": [
+     "fn mean(xs: &[f64]) -> f64",
+     "fn clamp(xs: &mut [f64], lo: f64, hi: f64)",
+     "fn archive(xs: Vec<f64>)"
+    ],
+    "note": "Read the signature: read, change, or take",
+    "tone": "teal"
+   },
+   "sentences": [
+    {
+     "c": "In real data code, the signatures tell the whole story."
+    },
+    {
+     "c": "mean takes a shared borrow, so it only reads. clamp takes &mut, so it can fix outliers in place, without copying.",
+     "s": "mean takes a shared borrow, so it only reads. clamp takes ampersand mut, so it can fix outliers in place, without copying."
+    },
+    {
+     "c": "And archive takes ownership, so the list is gone afterwards."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "& lends a value for reading",
+     "&mut lends it for writing",
+     "Many readers or one writer, never both"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap. & lends a value for reading, and &mut lends it for writing.",
+     "s": "Recap. Ampersand lends a value for reading, and ampersand mut lends it for writing."
+    },
+    {
+     "c": "And it's always many readers or one writer, never both."
+    },
+    {
+     "c": "Now go untangle some borrows in the exercises. You'll start spotting the pattern in no time."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,242 @@
+{
+ "name": "m08-l3",
+ "lesson": "m08-l3",
+ "title": "HashMap: counting and grouping",
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "HashMap: counting and grouping",
+    "subtitle": "Python's dict, Counter and defaultdict, the Rust way",
+    "tag": "Module 8 · Collections"
+   },
+   "sentences": [
+    {
+     "c": "Hi! If you've ever done a value counts or a group-by in pandas, this lesson is going to feel like home."
+    }
+   ]
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python dict",
+     "lines": [
+      "counts = {}",
+      "for w in text.split():",
+      "    counts[w] = counts.get(w, 0) + 1",
+      "",
+      "ages[\"Bob\"]   # KeyError"
+     ]
+    },
+    "right": {
+     "label": "Rust HashMap",
+     "lines": [
+      "let mut counts = HashMap::new();",
+      "for w in text.split_whitespace() {",
+      "    *counts.entry(w).or_insert(0) += 1;",
+      "}",
+      "ages.get(\"Bob\") // None"
+     ]
+    }
+   },
+   "sentences": [
+    {
+     "c": "Here's the same word count in both languages. A HashMap is Rust's dict: every key has one type, and every value has one type.",
+     "s": "Here's the same word count in both languages. A hash map is Rust's dict: every key has one type, and every value has one type."
+    },
+    {
+     "c": "And notice the last line. A missing key isn't a KeyError, it's just None."
+    }
+   ]
+  },
+  {
+   "id": "insert-get",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut ages: HashMap<String, u32> = HashMap::new();",
+     "ages.insert(String::from(\"Ada\"), 36);   // moved in",
+     "match ages.get(\"Ada\") {",
+     "    Some(a) => println!(\"Ada is {a}\"),",
+     "    None => println!(\"no Ada\"),",
+     "}"
+    ],
+    "highlight": [
+     1,
+     2
+    ],
+    "note": "insert takes ownership; get only needs a &str",
+    "tone": "teal"
+   },
+   "program": "use std::collections::HashMap;\n\nfn main() {\n    let mut ages: HashMap<String, u32> = HashMap::new();\n    ages.insert(String::from(\"Ada\"), 36);\n    match ages.get(\"Ada\") {\n        Some(a) => println!(\"Ada is {a}\"),\n        None => println!(\"no Ada\"),\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "Ownership still applies. Insert moves the String into the map, so the map owns it from now on."
+    },
+    {
+     "c": "Looking up only needs a borrowed str, and you get an Option back. No surprises, no crashes."
+    }
+   ]
+  },
+  {
+   "id": "entry",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut counts: HashMap<&str, usize> = HashMap::new();",
+     "for w in \"to be or not to be\".split_whitespace() {",
+     "    *counts.entry(w).or_insert(0) += 1;",
+     "}",
+     "println!(\"{}\", counts[\"to\"]);   // 2"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "One lookup: find the slot, fill it if empty, add one",
+    "tone": "good"
+   },
+   "program": "use std::collections::HashMap;\n\nfn main() {\n    let mut counts: HashMap<&str, usize> = HashMap::new();\n    for w in \"to be or not to be\".split_whitespace() {\n        *counts.entry(w).or_insert(0) += 1;\n    }\n    println!(\"{}\", counts[\"to\"]);\n}\n",
+   "sentences": [
+    {
+     "c": "This line is the star of the show. entry finds the slot for the word, or_insert puts a zero there if it's empty, and hands you a mutable reference.",
+     "s": "This line is the star of the show. Entry finds the slot for the word, or insert puts a zero there if it's empty, and hands you a mutable reference."
+    },
+    {
+     "c": "Then star, plus-equals one adds through that reference. One lookup, job done."
+    }
+   ]
+  },
+  {
+   "id": "group",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut by_ward: HashMap<&str, Vec<u32>> = HashMap::new();",
+     "for (ward, bed) in [(\"A\", 101), (\"B\", 7), (\"A\", 102)] {",
+     "    by_ward.entry(ward).or_default().push(bed);",
+     "}",
+     "println!(\"{:?}\", by_ward[\"A\"]);   // [101, 102]"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "or_default() is defaultdict(list)",
+    "tone": "violet"
+   },
+   "program": "use std::collections::HashMap;\n\nfn main() {\n    let mut by_ward: HashMap<&str, Vec<u32>> = HashMap::new();\n    for (ward, bed) in [(\"A\", 101), (\"B\", 7), (\"A\", 102)] {\n        by_ward.entry(ward).or_default().push(bed);\n    }\n    println!(\"{:?}\", by_ward[\"A\"]);\n}\n",
+   "sentences": [
+    {
+     "c": "Grouping is the same move. or_default drops in an empty Vec for a new key, and we push onto it.",
+     "s": "Grouping is the same move. Or default drops in an empty vec for a new key, and we push onto it."
+    },
+    {
+     "c": "That's defaultdict of list in one line, and it's the heart of every group-by you'll write."
+    }
+   ]
+  },
+  {
+   "id": "order",
+   "kind": "flow",
+   "data": {
+    "heading": "HashMap order is random: report it like this",
+    "steps": [
+     "Count or group with entry()",
+     "Collect the pairs into a Vec",
+     "Sort by count, then by name",
+     "Print the sorted rows",
+     "Or use BTreeMap: always sorted"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "One big difference from Python: a HashMap has no order, and it changes from run to run. That's on purpose, to protect servers from attacks.",
+     "s": "One big difference from Python: a hash map has no order, and it changes from run to run. That's on purpose, to protect servers from attacks."
+    },
+    {
+     "c": "So for a report, copy the pairs into a Vec and sort them, or use a BTreeMap, which keeps its keys sorted.",
+     "s": "So for a report, copy the pairs into a vec and sort them, or use a B-tree map, which keeps its keys sorted."
+    }
+   ]
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "for w in text.split_whitespace() {",
+     "    counts.entry(w).or_insert(0) += 1;",
+     "}"
+    ],
+    "error": "error[E0368]: binary assignment operation `+=`",
+    "detail": "cannot be applied to type `&mut u32`: add the * in front"
+   },
+   "program": "use std::collections::HashMap;\n\nfn main() {\n    let text = \"to be or not to be\";\n    let mut counts: HashMap<&str, u32> = HashMap::new();\n    for w in text.split_whitespace() {\n        counts.entry(w).or_insert(0) += 1;\n    }\n    println!(\"{counts:?}\");\n}\n",
+   "programFails": true,
+   "sentences": [
+    {
+     "c": "The mistake everyone makes once: forgetting the star.",
+     "s": "The mistake everyone makes once: forgetting the star."
+    },
+    {
+     "c": "Error E0368. or_insert gives you a reference, not a number, so you need the star to reach the count behind it.",
+     "s": "Error E, zero, three, six, eight. Or insert gives you a reference, not a number, so you need the star to reach the count behind it."
+    }
+   ]
+  },
+  {
+   "id": "hashset",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut seen = HashSet::new();",
+     "for id in [\"c7\", \"c2\", \"c7\", \"c3\"] {",
+     "    if seen.insert(id) {",
+     "        println!(\"new customer {id}\");",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "insert returns true only the first time",
+    "tone": "teal"
+   },
+   "program": "use std::collections::HashSet;\n\nfn main() {\n    let mut seen = HashSet::new();\n    for id in [\"c7\", \"c2\", \"c7\", \"c3\"] {\n        if seen.insert(id) {\n            println!(\"new customer {id}\");\n        }\n    }\n}\n",
+   "sentences": [
+    {
+     "c": "And when you only care about keys, use a HashSet. Insert tells you whether the value was new, so de-duplicating a stream is one if.",
+     "s": "And when you only care about keys, use a hash set. Insert tells you whether the value was new, so de-duplicating a stream is one if."
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "HashMap is dict: get returns an Option",
+     "*map.entry(k).or_insert(0) += 1 counts",
+     "entry(k).or_default().push(x) groups",
+     "No order: sort a Vec of pairs, or use BTreeMap"
+    ]
+   },
+   "sentences": [
+    {
+     "c": "Recap time! get gives you an Option, entry plus or_insert counts, and entry plus or_default groups.",
+     "s": "Recap time! Get gives you an Option, entry plus or insert counts, and entry plus or default groups."
+    },
+    {
+     "c": "And remember, no order, so sort before you print. Now go count some categories in the exercises!"
+    }
+   ]
+  }
+ ]
+}
