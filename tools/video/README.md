@@ -20,7 +20,7 @@ Pronunciation fixes live in the `SAY` list in render.py. Scenes are authored on 
 
 # Video lesson pipeline (Remotion, the one behind the current lesson 4.2 video)
 
-Vector scenes render crisp at 1920x1080 (30 fps, H.264 CRF 18 + AAC 192k) with the same Kokoro voice (`am_michael`, x0.95).
+Vector scenes render crisp at 1920x1080 (30 fps, H.264 CRF 18 + AAC 192k) with the same Kokoro voice (`am_puck`, x1.05: the most expressive male Kokoro voice; run `narrate_kokoro.py <name> --voice am_puck --speed 1.05`).
 
 1. Script: `lessons/<name>.json` (sentences = captions = speech; optional `"s"` is a phonetic spelling for the voice only).
 2. Voice: `python narrate_kokoro.py <name>` (needs `kokoro-onnx soundfile`; `KOKORO_DIR` points at the model folder). It writes

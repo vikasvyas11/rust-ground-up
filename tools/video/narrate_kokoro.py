@@ -14,8 +14,8 @@ LEAD, GAP, TAIL = 0.45, 0.35, 0.8   # quiet before a scene, between sentences, a
 
 def main():
     a = sys.argv[1:]
-    voice = a[a.index("--voice") + 1] if "--voice" in a else "am_michael"
-    speed = float(a[a.index("--speed") + 1]) if "--speed" in a else 0.95
+    voice = a[a.index("--voice") + 1] if "--voice" in a else "am_puck"
+    speed = float(a[a.index("--speed") + 1]) if "--speed" in a else 1.05
     name = a[0]
     kd = pathlib.Path(os.environ.get("KOKORO_DIR", "."))
     k = Kokoro(str(kd / "kokoro-v1.0.onnx"), str(kd / "voices-v1.0.bin"))
