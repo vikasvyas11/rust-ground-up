@@ -7,8 +7,9 @@ An interactive course that teaches Rust from zero: no programming knowledge assu
 ## What's inside
 
 - **17 modules, 35 lessons**, from "what is a program" to async web services and Python extensions in Rust.
-- **Each lesson:** a predict-first question, a short read with worked examples, a video clip cut to the exact chapter, a quiz with instant feedback, and coding exercises.
+- **Each lesson:** a predict-first question, a short read with worked examples, short video clips (8 minutes or less, played by a clip player that stops at the end), a quiz with instant feedback, and coding exercises.
 - **45 graded exercises** you write in the browser. Code compiles on the official [Rust Playground](https://play.rust-lang.org); hidden assertions tell you exactly which check failed, and common compiler errors are explained in plain English.
+- **Method checks:** every exercise also checks *how* you wrote it (for example one `println!` per line, a `for` loop instead of `.sum()`, `?` instead of `unwrap`). Right output with the wrong method gets a specific hint, hints unlock automatically after repeated misses, and missed methods become review cards.
 - **Step-through memory diagrams** for the stack, heap, moves, clones and borrows.
 - **Spaced-repetition review deck** (Leitner boxes: 1, 3, 7, 16, 35, 80 days), interleaved across topics.
 - **Weekly planner:** pick 10, 20, 30, 60 or 120 minutes a day and which days you study; the whole course re-plans, and long videos are split into day-sized clips with exact timestamps.
@@ -17,7 +18,7 @@ An interactive course that teaches Rust from zero: no programming knowledge assu
 - **Science page:** the research behind each feature (retrieval practice, spacing, interleaving, worked examples, feedback, dual coding).
 - XP, levels, streaks, an activity heatmap and confetti when you get things right.
 
-Progress is stored in your browser. Use **Settings → Export / Import** to move it between devices.
+Progress saves automatically in your browser. To carry it to another device, use **Settings → Make a sync link** (the link holds your progress; opening it on the other device merges both, losing nothing) or download a backup file.
 
 ## Run locally
 

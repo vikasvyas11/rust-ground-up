@@ -16,12 +16,31 @@ function resolveVideos(spec) {
   });
 }
 
+// Long chapters are cut into short clips (at most MAX_CLIP seconds each), played one at a time.
+export const MAX_CLIP = 8 * 60;
+const toSec = (t) => (typeof t === 'number' ? t : t.split(':').map(Number).reduce((a, n) => a * 60 + n, 0));
+const fmt = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60; const z = (n) => String(n).padStart(2, '0'); return h ? `${h}:${z(m)}:${z(x)}` : `${m}:${z(x)}`; };
+function splitClips(videos) {
+  const out = [];
+  for (const v of videos) {
+    if (!v.end) { out.push(v); continue; }
+    const s = toSec(v.start), e = toSec(v.end), len = e - s;
+    const n = Math.max(1, Math.ceil(len / MAX_CLIP));
+    if (n === 1) { out.push({ ...v, group: v.title, part: 1, parts: 1 }); continue; }
+    for (let k = 0; k < n; k++) {
+      const a = Math.round(s + (len * k) / n), b = Math.round(s + (len * (k + 1)) / n);
+      out.push({ ...v, start: fmt(a), end: fmt(b), group: v.title, part: k + 1, parts: n });
+    }
+  }
+  return out;
+}
+
 export const MODULES = RAW.map((m, mi) => ({
   ...m,
   index: mi,
   practice: (m.practice || []).map((k) => READING[k]).filter(Boolean),
   lessons: m.lessons.map((l, li) => {
-    const videos = resolveVideos(l.videoSpec);
+    const videos = splitClips(resolveVideos(l.videoSpec));
     // One chapter can serve two lessons; only the first lesson counts it in the plan.
     const quizCards = (l.quiz || []).map((q) => ({
       id: `${q.id}:card`, front: q.q, back: `${q.options[q.answer]}${q.why ? `\n\n${q.why}` : ''}`,
@@ -30,13 +49,27 @@ export const MODULES = RAW.map((m, mi) => ({
   }),
 }));
 
-// Avoid planning the same clip twice when two lessons share a chapter.
-const seenClips = new Set();
+// When two lessons use the same chapter, give each lesson its own run of parts
+// (first lesson gets the first parts, and so on) instead of repeating the chapter.
+const users = new Map();
+const keyOf = (v) => `${v.yt}#${v.group}`;
 for (const m of MODULES) for (const l of m.lessons) for (const v of l.videos) {
-  if (!v.core) continue;
-  const key = `${v.yt}@${v.start}`;
-  if (seenClips.has(key)) v.core = false, v.repeat = true;
-  else seenClips.add(key);
+  if (!v.group || !v.core) continue;
+  const key = keyOf(v);
+  if (!users.has(key)) users.set(key, []);
+  const list = users.get(key);
+  if (!list.includes(l)) list.push(l);
+}
+for (const [key, lessons] of users) {
+  if (lessons.length < 2) continue;
+  const parts = lessons[0].videos.filter((v) => keyOf(v) === key);
+  const per = Math.ceil(parts.length / lessons.length);
+  lessons.forEach((l, i) => {
+    const mine = parts.slice(i * per, (i + 1) * per).map((v) => ({ ...v }));
+    const at = Math.max(0, l.videos.findIndex((v) => keyOf(v) === key));
+    const others = l.videos.filter((v) => keyOf(v) !== key);
+    l.videos = [...others.slice(0, at), ...mine, ...others.slice(at)];
+  });
 }
 
 export { PROJECTS };

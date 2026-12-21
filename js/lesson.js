@@ -6,7 +6,8 @@ import { checkExercise, runRust, playgroundUrl } from './runner.js';
 import { get, update, addXP, todayKey } from './store.js';
 import { enroll } from './srs.js';
 import { confetti, floatXP, chime, toast } from './fx.js';
-import { esc, ytEmbed, ytLink, fmtMin, toSec } from './ui.js';
+import { esc, ytLink, fmtMin, toSec } from './ui.js';
+import { mountClip } from './clip.js';
 import { readMinutes, fmtTime } from './planner.js';
 
 export const actDone = (id) => !!get().activities[id]?.done;
@@ -86,7 +87,8 @@ export function renderLesson(root, id) {
     </section>` : ''}
 
     ${l.videos.length ? `<section class="videos">
-      ${l.videos.map((v, i) => videoCard(l, v, i)).join('')}
+      ${clipGroups(l).map((g) => clipCard(l, g)).join('')}
+      ${extrasList(l)}
     </section>` : ''}
 
     <section class="card prose" data-read>
@@ -146,21 +148,7 @@ export function renderLesson(root, id) {
     checkLessonComplete(l, root);
   });
 
-  root.querySelectorAll('[data-watched]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const i = +b.dataset.watched;
-      const v = l.videos[i];
-      if (markAct(`${l.id}:video:${i}`, (toSec(v.end) - toSec(v.start)) / 60, 15)) floatXP(b, '+15 XP');
-      b.textContent = '✓ Watched'; b.className = 'btn btn-done btn-sm';
-      checkLessonComplete(l, root);
-    })
-  );
-  root.querySelectorAll('[data-load-video]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const frame = b.closest('.video-card').querySelector('.video-frame');
-      frame.innerHTML = `<iframe src="${b.dataset.src}" title="${esc(b.dataset.title)}" loading="lazy" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-    })
-  );
+  root.querySelectorAll('[data-clipcard]').forEach((card) => wireClipCard(l, card, root));
 
   wireQuiz(l, root);
   l.exercises.forEach((x) => wireExercise(l, x, root));
@@ -171,28 +159,81 @@ function renderInline(s) {
   return renderMarkdown(s).replace(/^<p>|<\/p>$/g, '');
 }
 
-function videoCard(l, v, i) {
-  const id = `${l.id}:video:${i}`;
-  const s = toSec(v.start), e = v.end ? toSec(v.end) : null;
-  const len = e ? fmtMin((e - s) / 60) : '';
-  return `<div class="video-card card ${v.core ? 'core' : 'extra'}">
-    <div class="video-frame">
-      <button class="video-poster" data-load-video data-src="${ytEmbed(v)}" data-title="${esc(v.title)}" style="background-image:url(https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg)">
-        <span class="play">▶</span>
-        ${e ? `<span class="clip-badge">Clip ${fmtTime(s)} → ${fmtTime(e)}</span>` : ''}
-      </button>
-    </div>
+// Consecutive clips cut from one chapter form one card with a part picker.
+function clipGroups(l) {
+  const groups = [];
+  l.videos.forEach((v, i) => {
+    if (!v.core) return;
+    const last = groups[groups.length - 1];
+    if (last && last.key === `${v.yt}#${v.group}`) last.items.push({ v, i });
+    else groups.push({ key: `${v.yt}#${v.group}`, items: [{ v, i }] });
+  });
+  return groups;
+}
+
+function clipCard(l, g) {
+  const first = g.items.find(({ i }) => !actDone(`${l.id}:video:${i}`)) || g.items[0];
+  const v = first.v;
+  const total = g.items.reduce((t, { v }) => t + (toSec(v.end) - toSec(v.start)), 0);
+  const many = g.items.length > 1;
+  return `<div class="video-card card core" data-clipcard data-items="${g.items.map(({ i }) => i).join(',')}" data-current="${first.i}">
+    <div class="video-frame"><button class="video-poster" data-start-clip style="background-image:url(https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg)"><span class="play">▶</span><span class="clip-badge"></span></button></div>
     <div class="video-info">
-      <div class="video-tag">${v.core ? (v.repeat ? 'Same chapter as before' : 'Core clip') : 'Go deeper'}</div>
-      <strong>${esc(v.series ? `${v.series}: ${v.title}` : v.title)}</strong>
-      <div class="muted small">by ${esc(v.creator)}${len ? ` · ${len}` : ''}</div>
-      <p class="small">${esc(v.why || '')}</p>
+      <div class="video-tag">${many ? `${g.items.length} short clips · ${fmtMin(total / 60)} in all` : 'Short clip'}</div>
+      <strong>${esc(`${v.series}: ${v.group}`)}</strong>
+      <div class="muted small">by ${esc(v.creator)}</div>
+      ${many ? `<div class="part-chips" role="tablist">${g.items.map(({ v: p, i }) => `<button class="part-chip ${actDone(`${l.id}:video:${i}`) ? 'done' : ''}" data-part="${i}" title="${fmtTime(toSec(p.start))} → ${fmtTime(toSec(p.end))}">${actDone(`${l.id}:video:${i}`) ? '✓ ' : ''}Part ${p.part}<small>${fmtMin((toSec(p.end) - toSec(p.start)) / 60)}</small></button>`).join('')}</div>` : ''}
+      <p class="small clip-range"></p>
       <div class="video-actions">
-        <a class="btn btn-ghost btn-sm" href="${ytLink(v)}" target="_blank" rel="noopener">Open on YouTube ↗</a>
-        ${v.core ? `<button class="btn btn-sm ${actDone(id) ? 'btn-done' : 'btn-secondary'}" data-watched="${i}">${actDone(id) ? '✓ Watched' : 'Mark watched'}</button>` : ''}
+        <button class="btn btn-sm btn-secondary" data-watched>Mark this clip watched</button>
+        <a class="btn btn-ghost btn-sm" data-yt target="_blank" rel="noopener">Open on YouTube ↗</a>
       </div>
     </div>
   </div>`;
+}
+
+function extrasList(l) {
+  const extras = l.videos.filter((v) => !v.core);
+  if (!extras.length) return '';
+  return `<details class="card extras"><summary>📺 Go deeper: full videos on YouTube (optional, not in your plan)</summary><ul>${extras.map((v) => `<li><a href="${ytLink(v)}" target="_blank" rel="noopener">${esc(v.title)}</a> <span class="muted small">by ${esc(v.creator)}</span><div class="small">${esc(v.why || '')}</div></li>`).join('')}</ul></details>`;
+}
+
+function wireClipCard(l, card, root) {
+  let player = null;
+  const setPart = (i, play) => {
+    card.dataset.current = i;
+    const v = l.videos[i];
+    const s = toSec(v.start), e = toSec(v.end);
+    card.querySelector('.clip-range').textContent = `Plays ${fmtTime(s)} → ${fmtTime(e)} of the full course video, then stops (${fmtMin((e - s) / 60)}).`;
+    card.querySelector('.clip-badge') && (card.querySelector('.clip-badge').textContent = `Part ${v.part} · ${fmtTime(e - s)}`);
+    card.querySelector('[data-yt]').href = ytLink(v);
+    const done = actDone(`${l.id}:video:${i}`);
+    const btn = card.querySelector('[data-watched]');
+    btn.textContent = done ? '✓ Watched' : 'Mark this clip watched';
+    btn.className = `btn btn-sm ${done ? 'btn-done' : 'btn-secondary'}`;
+    card.querySelectorAll('.part-chip').forEach((c) => c.classList.toggle('on', +c.dataset.part === i));
+    if (play || player) {
+      player?.destroy();
+      player = mountClip(card.querySelector('.video-frame'), { yt: v.yt, from: s, to: e, title: v.title, autoplay: true, onEnd: () => markClip(i, true) });
+    }
+  };
+  const markClip = (i, auto) => {
+    const v = l.videos[i];
+    if (markAct(`${l.id}:video:${i}`, (toSec(v.end) - toSec(v.start)) / 60, 15)) floatXP(card.querySelector('[data-watched]'), '+15 XP');
+    const chip = card.querySelector(`.part-chip[data-part="${i}"]`);
+    if (chip && !chip.classList.contains('done')) { chip.classList.add('done'); chip.insertAdjacentText('afterbegin', '✓ '); }
+    if (+card.dataset.current === i) { const b = card.querySelector('[data-watched]'); b.textContent = '✓ Watched'; b.className = 'btn btn-sm btn-done'; }
+    checkLessonComplete(l, root);
+    if (auto) {
+      const items = card.dataset.items.split(',').map(Number);
+      const next = items[items.indexOf(i) + 1];
+      if (next !== undefined) toast(`Clip done. Part ${l.videos[next].part} is next when you're ready.`, 'good');
+    }
+  };
+  card.querySelector('[data-start-clip]')?.addEventListener('click', () => setPart(+card.dataset.current, true));
+  card.querySelectorAll('.part-chip').forEach((c) => c.addEventListener('click', () => setPart(+c.dataset.part, !!player)));
+  card.querySelector('[data-watched]').addEventListener('click', () => markClip(+card.dataset.current, false));
+  setPart(+card.dataset.current, false);
 }
 
 function wireQuiz(l, root) {
@@ -289,14 +330,25 @@ function wireExercise(l, x, root) {
     update((s) => { const e = (s.exercises[x.id] ||= {}); e.attempts = (e.attempts || 0) + 1; e.code = ed.get(); });
     if (solBtn && attempts() >= 3) solBtn.hidden = false;
     const checks = x.kind === 'tests' ? v.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓' : '✗'} ${esc(c.name)}${c.msg ? `<div class="check-msg">${esc(c.msg)}</div>` : ''}</li>`).join('') : '';
-    const diff = x.kind === 'stdout' && !v.ok && v.compiled ? `<div class="diff"><div><div class="label">Expected</div><pre>${esc(x.expected)}</pre></div><div><div class="label">Your output</div><pre>${esc(v.raw.stdout)}</pre></div></div>` : '';
+    const failedRules = (v.structure || []).filter((c) => !c.ok);
+    const method = failedRules.length ? `<div class="method ${v.methodOnly ? 'method-only' : ''}">
+        <strong>${v.methodOnly ? '🎯 Your output is right, but the method is not the one this exercise teaches.' : '🎯 Method checks'}</strong>
+        <ul>${failedRules.map((c) => `<li>${esc(c.msg)}</li>`).join('')}</ul>
+        ${v.methodOnly ? '<p class="small muted">Getting the right answer the intended way is what builds the skill, so this counts once the method matches.</p>' : ''}
+      </div>` : '';
+    if (failedRules.length) rememberMistakes(l, x, failedRules);
+    const diff = x.kind === 'stdout' && !v.outputOk && v.compiled ? `<div class="diff"><div><div class="label">Expected</div><pre>${esc(x.expected)}</pre></div><div><div class="label">Your output</div><pre>${esc(v.raw.stdout)}</pre></div></div>` : '';
     const tips = v.tips?.length ? `<div class="tips"><strong>What the error means</strong><ul>${v.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
     resultEl.innerHTML = `<div class="verdict ${v.ok ? 'pass' : 'fail'}">
         <span class="verdict-icon">${v.ok ? '✓' : '✗'}</span>
         <div><strong>${v.ok ? pickPraise() : 'Not yet.'}</strong> <span class="muted">${esc(v.summary)}</span></div>
       </div>
-      ${checks ? `<ul class="checks">${checks}</ul>` : ''}${diff}${tips}
-      ${!v.ok || v.raw.stderr.includes('warning') ? outputBlock(x.kind === 'stdout' ? v.raw.stdout : '', v.raw.stderr, v.raw.success, true) : ''}`;
+      ${method}${checks && !v.methodOnly ? `<ul class="checks">${checks}</ul>` : ''}${diff}${tips}
+      ${(!v.ok && !v.methodOnly) || v.raw.stderr.includes('warning') ? outputBlock(x.kind === 'stdout' ? v.raw.stdout : '', v.raw.stderr, v.raw.success, true) : ''}`;
+    if (!v.ok) {
+      // Adaptive help: from the second miss, release the next hint automatically.
+      if (attempts() >= 2 && hintN < (x.hints?.length || 0)) box.querySelector('[data-hint]')?.click();
+    }
     if (v.ok) {
       const first = !get().exercises[x.id]?.passed;
       update((s) => { s.exercises[x.id].passed = true; });
@@ -320,6 +372,20 @@ function wireExercise(l, x, root) {
   solBtn?.addEventListener('click', () => {
     resultEl.insertAdjacentHTML('beforeend', `<details class="solution" open><summary>One possible solution</summary><div class="codeblock"><pre><code>${esc(x.solution)}</code></pre></div><p class="small muted">Type it in yourself rather than pasting: generating it helps you remember.</p></details>`);
     solBtn.hidden = true;
+  });
+}
+
+// A method you missed becomes a flashcard, so it comes back in spaced review.
+function rememberMistakes(l, x, failed) {
+  update((s) => {
+    s.customCards ||= {};
+    failed.forEach((c) => {
+      const id = `${x.id}:method:${(x.rules || []).findIndex((r) => r.msg === c.msg)}`;
+      if (!s.customCards[id]) {
+        s.customCards[id] = { id, lessonId: l.id, moduleId: l.moduleId, front: `In "${x.title}", what is the right way to do it?`, back: c.msg };
+        s.cards[id] ||= { box: 0, due: todayKey(), reviews: 0, lapses: 0 };
+      }
+    });
   });
 }
 

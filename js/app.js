@@ -1,10 +1,11 @@
 import { MODULES, PROJECTS, LESSONS, LESSON_BY_ID, ALL_CARDS, EXERCISES } from './content/index.js';
 import { RESEARCH, JOBS, PRIOR_ART, VIDEOS, FCC_CHAPTERS, READING } from './content/sources.js';
-import { get, update, onChange, todayKey, streak, exportProgress, importProgress, resetProgress, addXP } from './store.js';
+import { get, update, onChange, todayKey, streak, exportProgress, importProgress, resetProgress, addXP, makeSyncCode, readSyncCode, mergeStates, markBackedUp, persistStorage } from './store.js';
 import { buildActivities, schedule, fmtTime } from './planner.js';
 import { dueCards, grade, deckStats, INTERVALS } from './srs.js';
 import { renderLesson, lessonProgress, actDone, markAct, wireCopy } from './lesson.js';
 import { renderMarkdown } from './md.js';
+import { mountClip } from './clip.js';
 import { createEditor } from './editor.js';
 import { runRust, playgroundUrl } from './runner.js';
 import { confetti, toast, floatXP } from './fx.js';
@@ -73,7 +74,7 @@ function updateChrome() {
   $('#hud-xp').textContent = `${s.xp} XP`;
   $('#hud-level').textContent = `Lv ${lv.lvl}`;
   $('#hud-streak').textContent = `🔥 ${streak()}`;
-  const due = deckStats(ALL_CARDS).due;
+  const due = deckStats(allCards()).due;
   const badge = $('#review-badge');
   badge.textContent = due; badge.hidden = !due;
 }
@@ -93,6 +94,7 @@ const routes = {
   play: playView,
   sources: sourcesView,
   settings: settingsView,
+  sync: syncView,
 };
 
 function route() {
@@ -116,7 +118,7 @@ function dashboard() {
   const todayPlan = result.days.find((d) => d.date === today);
   const upcoming = result.days.find((d) => d.date >= today);
   const lv = level(s.xp);
-  const stats = deckStats(ALL_CARDS);
+  const stats = deckStats(allCards());
   const doneLessons = LESSONS.filter((l) => lessonProgress(l).complete).length;
   const passed = EXERCISES.filter((x) => s.exercises[x.id]?.passed).length;
   const graded = EXERCISES.filter((x) => x.kind !== 'demo').length;
@@ -138,6 +140,7 @@ function dashboard() {
     <div class="hero-crab" aria-hidden="true">🦀</div>
   </section>
 
+  ${s.xp > 0 && (!s.lastBackup || Date.now() - Date.parse(s.lastBackup) > 7 * 864e5) ? `<a class="card nudge" href="#/settings#progress">💾 Your progress is saved in this browser. <strong>Make a sync link</strong> to carry it to your phone or laptop.</a>` : ''}
   <section class="stats-row">
     <div class="stat card"><div class="stat-num">🔥 ${streak()}</div><div class="stat-label">day streak</div></div>
     <div class="stat card"><div class="stat-num">Lv ${lv.lvl}</div><div class="stat-label">${s.xp} XP</div><div class="bar"><div class="fill" style="width:${(lv.into / lv.need) * 100}%"></div></div></div>
@@ -224,6 +227,11 @@ function todayView() {
     ${day.review ? `<a class="card today-item" href="#/review"><span class="si-icon">🔁</span><div><strong>Spaced review · ${day.review} min</strong><p class="muted small">Mixed cards from everything you have finished. Mixing topics feels harder and works better.</p></div></a>` : ''}
     </div>
     <p class="muted small">Tip: decide now when you will do tomorrow's session ("after breakfast at my desk"). Planning when and where roughly doubles follow-through in studies of implementation intentions.</p>`;
+  view.querySelectorAll('[data-today-clip]').forEach((f) =>
+    f.querySelector('.video-poster').addEventListener('click', () =>
+      mountClip(f, { yt: f.dataset.yt, from: +f.dataset.from, to: +f.dataset.to, autoplay: true })
+    )
+  );
   view.querySelectorAll('[data-clip-done]').forEach((b) =>
     b.addEventListener('click', () => {
       const id = b.dataset.clipDone, min = +b.dataset.min;
@@ -243,7 +251,7 @@ function todayItem(i) {
     const last = Math.abs(i.clip.to - v.e) < 1 ? 1 : 0;
     const doneToday = !!get().activities[i.id]?.clips?.[todayKey()] || actDone(i.id);
     return `<div class="card today-item video-today">
-      <div class="video-frame"><iframe src="${ytEmbed(v, i.clip.from, i.clip.to)}" title="${esc(v.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <div class="video-frame" data-today-clip data-yt="${v.yt}" data-from="${i.clip.from}" data-to="${i.clip.to}"><button class="video-poster" style="background-image:url(https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg)"><span class="play">▶</span><span class="clip-badge">${fmtTime(i.clip.to - i.clip.from)} clip</span></button></div>
       <div><strong>${icon} ${esc(a.label)}</strong>
       <p class="muted small">by ${esc(v.creator)} · today's clip ${fmtTime(i.clip.from)} → ${fmtTime(i.clip.to)} (${i.minutes} min). <a href="${ytLink(v, i.clip.from)}" target="_blank" rel="noopener">Open on YouTube ↗</a></p>
       <button class="btn btn-secondary btn-sm" data-clip-done="${i.id}" data-min="${i.minutes}" data-last="${last}" ${doneToday ? 'disabled' : ''}>${doneToday ? '✓ Done' : "I've watched today's clip"}</button></div>
@@ -342,9 +350,11 @@ function timeline(result) {
 }
 const dayDiff = (a, b) => { const p = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); };
 
+const allCards = () => [...ALL_CARDS, ...Object.values(get().customCards || {})];
+
 function reviewView() {
-  const stats = deckStats(ALL_CARDS);
-  const queue = dueCards(ALL_CARDS, 25);
+  const stats = deckStats(allCards());
+  const queue = dueCards(allCards(), 25);
   if (!stats.enrolled) {
     view.innerHTML = `<header class="page-head"><h1>Spaced review</h1></header><div class="card empty">Finish a lesson and its key ideas become flashcards here. They come back after 1, 3, 7, 16, 35 and 80 days, just before you would forget them.</div>`;
     return;
@@ -400,7 +410,7 @@ function markReviewDone() { update((s) => { (s.log[todayKey()] ||= { xp: 0, min:
 function deckBoxes() {
   const s = get();
   const counts = INTERVALS.map(() => 0);
-  for (const c of ALL_CARDS) if (s.cards[c.id]) counts[s.cards[c.id].box]++;
+  for (const c of allCards()) if (s.cards[c.id]) counts[s.cards[c.id].box]++;
   const max = Math.max(1, ...counts);
   return `<section class="card"><h2>Your deck</h2><div class="boxes">${counts.map((n, b) => `<div class="box"><div class="box-bar" style="height:${(n / max) * 100}%"></div><strong>${n}</strong><span class="small muted">${b === 0 ? 'new' : `${INTERVALS[b]}d`}</span></div>`).join('')}</div><p class="muted small">Cards move right each time you remember them, and back to the start when you forget.</p></section>`;
 }
@@ -543,24 +553,69 @@ function settingsView() {
     <div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map((t) => `<button class="${s.settings.theme === t ? 'on' : ''}" data-theme-set="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     <label class="switch"><input type="checkbox" id="sound" ${s.settings.sound ? 'checked' : ''}><span></span> Play a soft chime on success</label>
   </section>
-  <section class="card">
-    <h2>Use on another device</h2>
-    <p class="muted">Progress is saved in this browser. To continue on your phone or another computer, export a file here and import it there (or keep it in a cloud folder).</p>
-    <div class="ex-actions"><button class="btn btn-primary" id="export">⬇ Export progress</button><label class="btn btn-ghost">⬆ Import progress<input type="file" id="import" accept="application/json" hidden></label></div>
+  <section class="card" id="progress">
+    <h2>💾 Your progress</h2>
+    <p class="saved-line">✓ Saved automatically in this browser after every step. ${s.lastBackup ? `Last backup: ${new Date(s.lastBackup).toLocaleDateString()}.` : 'No backup made yet.'} <span id="persist-note" class="muted small"></span></p>
+    <h3>Move it to your phone or laptop</h3>
+    <p class="muted">Make a sync link here and open it on the other device. It adds this device's progress to that one, and nothing finished on either side is lost. The link holds your progress itself, so there is no account or server; anyone with the link could see your answers, so only send it to yourself.</p>
+    <div class="ex-actions"><button class="btn btn-primary" id="sync-make">📲 Make a sync link</button><button class="btn btn-ghost" id="sync-share" hidden>Share…</button></div>
+    <textarea id="sync-out" class="sync-out" rows="3" readonly hidden></textarea>
+    <p class="small muted" id="sync-note"></p>
+    <h3>Backup file</h3>
+    <p class="muted">A file you can keep in Google Drive or email to yourself. Restoring merges it in, the same way as a sync link.</p>
+    <div class="ex-actions"><button class="btn btn-secondary" id="export">⬇ Download backup</button><label class="btn btn-ghost">⬆ Restore from file<input type="file" id="import" accept="application/json" hidden></label></div>
   </section>
   <section class="card danger"><h2>Start over</h2><p class="muted">Clears lessons, exercises, cards and XP. Your plan settings stay.</p><button class="btn btn-danger" id="reset">Reset all progress</button></section>`;
   view.querySelectorAll('[data-theme-set]').forEach((b) => b.onclick = () => { update((st) => { st.settings.theme = b.dataset.themeSet; }); applyTheme(); settingsView(); });
   $('#sound').onchange = (e) => update((st) => { st.settings.sound = e.target.checked; });
+  persistStorage().then((ok) => { const n = $('#persist-note'); if (n) n.textContent = ok ? 'This browser has agreed to keep it even when space is low.' : ''; });
+  $('#sync-make').onclick = async () => {
+    const code = await makeSyncCode();
+    const link = `${location.origin}${location.pathname}#/sync/${code}`;
+    const out = $('#sync-out');
+    out.hidden = false; out.value = link; out.select();
+    try { await navigator.clipboard.writeText(link); $('#sync-note').textContent = `Copied (${Math.round(link.length / 1024)} KB link). Paste it into a note or message to yourself and open it on the other device.`; }
+    catch { $('#sync-note').textContent = 'Copy the link above and open it on the other device.'; }
+    markBackedUp();
+    if (navigator.share) { const b = $('#sync-share'); b.hidden = false; b.onclick = () => navigator.share({ title: 'rust-ground-up progress', url: link }).catch(() => {}); }
+  };
   $('#export').onclick = () => {
     const blob = new Blob([exportProgress()], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `rust-ground-up-progress-${todayKey()}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    markBackedUp();
   };
   $('#import').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { importProgress(await f.text()); toast('Progress imported', 'good'); applyTheme(); route(); } catch (err) { toast(err.message, 'bad'); }
+    try { importProgress(await f.text()); toast('Backup merged into this device', 'good'); applyTheme(); route(); } catch (err) { toast(err.message, 'bad'); }
   };
   $('#reset').onclick = () => { if (confirm('Reset all progress? This cannot be undone.')) { resetProgress(); toast('Progress reset'); route(); } };
+}
+
+async function syncView(code) {
+  let incoming;
+  try { incoming = JSON.parse(await readSyncCode(code || '')); } catch { incoming = null; }
+  if (!incoming || incoming.app !== 'rust-ground-up') {
+    view.innerHTML = '<div class="card empty">This sync link is incomplete or damaged. Make a new one in Settings on the other device.</div>';
+    return;
+  }
+  const other = incoming.state;
+  const lessonsDone = (st) => LESSONS.filter((l) => st.activities?.[`${l.id}:complete`]?.done).length;
+  const passed = (st) => Object.values(st.exercises || {}).filter((e) => e.passed).length;
+  view.innerHTML = `<header class="page-head"><h1>Bring in progress from another device</h1><p class="muted">Both devices' progress will be combined. Nothing finished on either side is lost.</p></header>
+  <div class="grid-2">
+    <div class="card"><h2>From the link</h2><p>${lessonsDone(other)} lessons · ${passed(other)} exercises · ${other.xp || 0} XP</p></div>
+    <div class="card"><h2>On this device</h2><p>${lessonsDone(get())} lessons · ${passed(get())} exercises · ${get().xp} XP</p></div>
+  </div>
+  <div class="ex-actions"><button class="btn btn-primary btn-lg" id="do-merge">Combine progress</button><a class="btn btn-ghost" href="#/">Cancel</a></div>`;
+  $('#do-merge').onclick = () => {
+    const merged = mergeStates(get(), { ...other, settings: get().settings });
+    update((st) => Object.assign(st, merged));
+    history.replaceState(null, '', `${location.pathname}#/`);
+    toast('Progress combined', 'good');
+    confetti($('#do-merge'));
+    route();
+  };
 }
 
 // ---------- boot ----------

@@ -32,11 +32,25 @@ function finishField() {
         return { name: l.slice(0, i).trim(), code: l.slice(i + 2).trim() };
       });
       break;
+    case 'rules': target.rules = parseRules(raw, target.id); break;
+    case 'wrong': (target.wrong ||= []).push(fence(raw)); break;
     case 'quiz': target.quiz = parseQuiz(raw, target.id); break;
     case 'cards': target.cards = parseCards(raw, target.id); break;
     default: target[field] = raw;
   }
   field = null;
+}
+
+function parseRules(raw, id) {
+  return raw.split('\n').filter((l) => l.trim()).map((l) => {
+    const i = l.indexOf(' :: ');
+    if (i < 0) throw new Error(`Rule without message in ${id}: ${l}`);
+    const head = l.slice(0, i).trim(), msg = l.slice(i + 4).trim();
+    let m;
+    if ((m = head.match(/^(has|not)\s+(.+)$/))) { new RegExp(m[2]); return { kind: m[1], re: m[2], msg }; }
+    if ((m = head.match(/^count\s+(.+)\s+(>=|<=|==)\s*(\d+)$/))) { new RegExp(m[1]); return { kind: 'count', re: m[1], op: m[2], n: +m[3], msg }; }
+    throw new Error(`Bad rule in ${id}: ${l}`);
+  });
 }
 
 function parseQuiz(raw, lessonId) {
@@ -120,6 +134,7 @@ for (const m of modules) for (const l of m.lessons) {
     if (x.kind !== 'demo' && !x.solution) throw new Error(`Exercise ${x.id} has no solution`);
     if (x.kind === 'tests' && !(x.tests || []).length) throw new Error(`Exercise ${x.id} has no tests`);
     if (x.kind === 'stdout' && x.expected === undefined) throw new Error(`Exercise ${x.id} has no expected output`);
+    if (x.kind !== 'demo' && !(x.rules || []).length) throw new Error(`Exercise ${x.id} has no method rules`);
   }
 }
 

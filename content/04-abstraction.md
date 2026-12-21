@@ -122,6 +122,10 @@ mod geometry {
 @tests
 distance 3-4-5 :: { use geometry::Point; assert_eq!(geometry::distance(&Point { x: 0.0, y: 0.0 }, &Point { x: 3.0, y: 4.0 }), 5.0); }
 square perimeter :: { use geometry::Point; let sq = [Point { x: 0.0, y: 0.0 }, Point { x: 1.0, y: 0.0 }, Point { x: 1.0, y: 1.0 }, Point { x: 0.0, y: 1.0 }]; assert_eq!(geometry::perimeter(&sq), 4.0); }
+@rules
+has mod\s+geometry :: Put everything in mod geometry.
+has (^|[^b] )fn\s+square|^\s*fn\s+square :: Keep a helper fn square inside the module.
+not pub\s+fn\s+square :: square is a private helper, so leave out pub.
 @hints
 - (i + 1) % n wraps the last point back to the first.
 
@@ -246,6 +250,9 @@ pounds and pence :: assert_eq!(Money { pence: 1234 }.to_string(), "£12.34");
 small :: assert_eq!(Money { pence: 5 }.to_string(), "£0.05");
 negative :: assert_eq!(Money { pence: -350 }.to_string(), "-£3.50");
 zero :: assert_eq!(format!("{}", Money { pence: 0 }), "£0.00");
+@rules
+has impl\s+fmt::Display|impl\s+Display :: Implement Display for Money.
+has \{:02\}|:02\} :: Pad the pence to two digits with {:02}.
 @hints
 - Work with the absolute value and add the sign separately.
 
@@ -401,6 +408,9 @@ chars :: assert_eq!(largest(&['r', 'u', 's']), Some('u'));
 empty :: assert_eq!(largest::<i32>(&[]), None);
 stack :: { let mut s = Stack::new(); s.push("a"); s.push("b"); assert_eq!(s.peek(), Some(&"b")); assert_eq!(s.pop(), Some("b")); assert_eq!(s.len(), 1); }
 stack empty pop :: { let mut s: Stack<u8> = Stack::new(); assert_eq!(s.pop(), None); }
+@rules
+has fn\s+largest\s*<\s*T :: largest must stay generic over T.
+has impl\s*<\s*T\s*>\s*Stack\s*<\s*T\s*> :: Implement the methods for every T: impl<T> Stack<T>.
 @hints
 - items.first()? returns early with None if the slice is empty.
 - Vec already has pop() and last(); your methods can just call them.
@@ -553,6 +563,10 @@ fn describe_all(items: &[&dyn Describe]) -> Vec<String> {
 dataset override :: assert_eq!(Dataset { title: String::from("NHS A&E"), rows: 120 }.describe(), "NHS A&E (120 rows)");
 model default :: assert_eq!(Model { kind: String::from("random forest") }.describe(), "This is a random forest model.");
 mixed list :: { let d = Dataset { title: String::from("x"), rows: 1 }; let m = Model { kind: String::from("linear") }; assert_eq!(describe_all(&[&d, &m]), vec![String::from("x (1 rows)"), String::from("This is a linear model.")]); }
+@rules
+has trait\s+Describe\s*\{[\s\S]*fn\s+describe\s*\(\s*&self\s*\)\s*->\s*String\s*\{ :: Give describe a default body inside the trait.
+count fn\s+describe\s*\( <= 2 :: Model should use the default describe, so only the trait and Dataset define it.
+has impl\s+Describe\s+for\s+Model :: Implement Describe for Model too.
 @hints
 - `&dyn Describe` is a trait object, covered in the next lesson; it lets one slice hold different types.
 
@@ -704,6 +718,10 @@ impl From<(f64, f64)> for Point {
 squares :: { let v: Vec<Box<dyn Shape>> = vec![Box::new(Square(2.0)), Box::new(Square(3.0))]; assert_eq!(total_area(&v), 13.0); }
 mixed :: { let v: Vec<Box<dyn Shape>> = vec![Box::new(Square(1.0)), Box::new(Circle(1.0))]; assert!((total_area(&v) - (1.0 + std::f64::consts::PI)).abs() < 1e-9); }
 into point :: { let p: Point = (1.0, 2.0).into(); assert_eq!(p, Point { x: 1.0, y: 2.0 }); }
+@rules
+has impl\s+Shape\s+for\s+Square :: Implement Shape for Square.
+has impl\s+Shape\s+for\s+Circle :: Implement Shape for Circle.
+has impl\s+From\s*<\s*\(\s*f64\s*,\s*f64\s*\)\s*>\s+for\s+Point :: Implement From<(f64, f64)> for Point so .into() works.
 @hints
 - impl From<(f64, f64)> for Point { fn from(t: (f64, f64)) -> Self { ... } }
 
@@ -860,6 +878,10 @@ tie returns first :: assert_eq!(longest("ab", "cd"), "ab");
 first sentence :: { let s = String::from("Rust is fast. It is safe."); let e = Excerpt { text: &s }; assert_eq!(e.first_sentence(), "Rust is fast."); }
 no full stop :: assert_eq!(Excerpt { text: "no stop" }.first_sentence(), "no stop");
 longest word :: assert_eq!(longest_word("the borrow checker helps"), "checker");
+@rules
+has fn\s+longest\s*<\s*'a :: longest needs a lifetime parameter: fn longest<'a>.
+has impl\s*<\s*'a\s*> :: Methods on Excerpt need impl<'a> Excerpt<'a>.
+not 'static :: Use a lifetime parameter, not 'static.
 @hints
 - impl<'a> Excerpt<'a> { ... }
 - &self.text[..=i] includes the full stop.

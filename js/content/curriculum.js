@@ -19,6 +19,23 @@ export const MODULES = [
       "starter": "fn main() {\n    // print the two lines here\n}",
       "solution": "fn main() {\n    println!(\"Hello, Rust!\");\n    println!(\"I am learning from the ground up.\");\n}",
       "expected": "Hello, Rust!\nI am learning from the ground up.",
+      "rules": [
+       {
+        "kind": "count",
+        "re": "println!",
+        "op": ">=",
+        "n": 2,
+        "msg": "Print each line with its own println!. One println! per line is the method this exercise practises."
+       },
+       {
+        "kind": "not",
+        "re": "\"[^\"]*\\\\n",
+        "msg": "You put a line break (\\n) inside one string. It prints the right text, but here each line should get its own println!."
+       }
+      ],
+      "wrong": [
+       "fn main() {\n    println!(\"Hello, Rust!\\nI am learning from the ground up.\");\n}"
+      ],
       "hints": [
        "Each line needs its own println!(\"...\");",
        "Text goes inside double quotes. Check the full stop at the end of the second line."
@@ -100,6 +117,20 @@ export const MODULES = [
       "starter": "fn main() {\n    println!(\"Rust is fast.\")\n    println(\"Rust is safe.\");\n}",
       "solution": "fn main() {\n    println!(\"Rust is fast.\");\n    println!(\"Rust is safe.\");\n}",
       "expected": "Rust is fast.\nRust is safe.",
+      "rules": [
+       {
+        "kind": "count",
+        "re": "println!\\(",
+        "op": ">=",
+        "n": 2,
+        "msg": "Both lines should use println! with the exclamation mark."
+       },
+       {
+        "kind": "not",
+        "re": "\"[^\"]*\\\\n",
+        "msg": "Fix the two broken lines rather than merging them into one string with \\n."
+       }
+      ],
       "hints": [
        "The first line is missing something at the very end.",
        "The second line calls println without the character that makes it a macro."
@@ -203,6 +234,25 @@ export const MODULES = [
       "starter": "fn main() {\n    let count = 0;\n    println!(\"count = {count}\");\n    count = count + 1;\n    println!(\"count = {count}\");\n    count = count + 1;\n    println!(\"count = {count}\");\n    count += 1;\n    println!(\"count = {count}\");\n}",
       "solution": "fn main() {\n    let mut count = 0;\n    println!(\"count = {count}\");\n    count = count + 1;\n    println!(\"count = {count}\");\n    count = count + 1;\n    println!(\"count = {count}\");\n    count += 1;\n    println!(\"count = {count}\");\n}",
       "expected": "count = 0\ncount = 1\ncount = 2\ncount = 3",
+      "rules": [
+       {
+        "kind": "has",
+        "re": "let\\s+mut\\s+count",
+        "msg": "The fix is to declare count as mutable: let mut count = 0;"
+       },
+       {
+        "kind": "not",
+        "re": "println!\\(\"count = \\d",
+        "msg": "Print the variable with {count}, not a typed number."
+       },
+       {
+        "kind": "count",
+        "re": "count\\s*(\\+=|=\\s*count\\s*\\+)",
+        "op": ">=",
+        "n": 3,
+        "msg": "Keep the three lines that add 1 to count; the point is to change the variable."
+       }
+      ],
       "hints": [
        "Read the help line in the error.",
        "Only the first line needs to change."
@@ -217,6 +267,23 @@ export const MODULES = [
       "starter": "fn main() {\n    let item = \"Coffee\";\n    let qty = 2;\n    // your three println! lines\n}",
       "solution": "fn main() {\n    let item = \"Coffee\";\n    let qty = 2;\n    println!(\"Item: {item}\");\n    println!(\"Qty: {}\", qty);\n    println!(\"Name: {item}, Qty: {qty}\");\n}",
       "expected": "Item: Coffee\nQty: 2\nName: Coffee, Qty: 2",
+      "rules": [
+       {
+        "kind": "count",
+        "re": "println!",
+        "op": ">=",
+        "n": 3,
+        "msg": "Print the three lines with three println! calls."
+       },
+       {
+        "kind": "not",
+        "re": "println!\\(\"[^\"]*(Coffee|\\b2\\b)",
+        "msg": "Use placeholders like {item} and {qty} instead of typing Coffee or 2 into the text."
+       }
+      ],
+      "wrong": [
+       "fn main() {\n    let item = \"Coffee\";\n    let qty = 2;\n    println!(\"Item: Coffee\");\n    println!(\"Qty: 2\");\n    println!(\"Name: Coffee, Qty: 2\");\n}"
+      ],
       "hints": [
        "println!(\"Item: {item}\"); is one way to write the first line."
       ]
@@ -297,6 +364,30 @@ export const MODULES = [
       "starter": "fn main() {\n    let temp = \" 21.5 \";\n    // let temp = ...  (trim)\n    // let temp = ...  (parse)\n    // let temp = ...  (convert)\n    println!(\"{:.1}\", temp);\n}",
       "solution": "fn main() {\n    let temp = \" 21.5 \";\n    let temp = temp.trim();\n    let temp = temp.parse::<f64>().unwrap();\n    let temp = temp * 9.0 / 5.0 + 32.0;\n    println!(\"{:.1}\", temp);\n}",
       "expected": "70.7",
+      "rules": [
+       {
+        "kind": "count",
+        "re": "let\\s+temp\\b",
+        "op": ">=",
+        "n": 4,
+        "msg": "Use shadowing: several let temp = ... lines, one per step (trim, parse, convert)."
+       },
+       {
+        "kind": "has",
+        "re": "\\.trim\\(\\)",
+        "msg": "Remove the spaces with .trim()."
+       },
+       {
+        "kind": "has",
+        "re": "parse",
+        "msg": "Turn the text into a number with .parse::<f64>()."
+       },
+       {
+        "kind": "not",
+        "re": "70\\.7",
+        "msg": "Compute the answer; do not type 70.7 yourself."
+       }
+      ],
       "hints": [
        "Floats must be written with a decimal point: 9.0, not 9.",
        "21.5 × 9 / 5 + 32 = 70.7"
@@ -412,6 +503,21 @@ export const MODULES = [
         "code": "assert_eq!(celsius_to_fahrenheit(-40.0), -40.0);"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\* *9\\.0|9\\.0 *\\*|1\\.8",
+        "msg": "Use the formula C × 9 / 5 + 32."
+       },
+       {
+        "kind": "not",
+        "re": "\\bif\\b|\\bmatch\\b",
+        "msg": "One formula works for every temperature; no if or match needed."
+       }
+      ],
+      "wrong": [
+       "fn celsius_to_fahrenheit(c: f64) -> f64 {\n    if c == 0.0 { 32.0 } else if c == 100.0 { 212.0 } else if c == -40.0 { -40.0 } else { c * 1.8 + 32.0 }\n}"
+      ],
       "hints": [
        "Use 9.0 and 5.0, not 9 and 5.",
        "No semicolon after the last expression."
@@ -437,6 +543,18 @@ export const MODULES = [
        {
         "name": "negatives",
         "code": "assert_eq!(average(-3, 0, 3), 0.0);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "as f64",
+        "msg": "Convert the integer total to a float with as f64 before dividing."
+       },
+       {
+        "kind": "not",
+        "re": "\\bif\\b|\\bmatch\\b",
+        "msg": "One expression is enough; no special cases."
        }
       ],
       "hints": [
@@ -542,6 +660,18 @@ export const MODULES = [
         "code": "assert_eq!(min_max(4, 4), (4, 4));"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bif\\b",
+        "msg": "Use an if / else expression that returns a tuple."
+       },
+       {
+        "kind": "not",
+        "re": "\\.min\\(|\\.max\\(|cmp::",
+        "msg": "Practise the if expression rather than min() and max()."
+       }
+      ],
       "hints": [
        "Each branch of the if returns a tuple, with no semicolon."
       ]
@@ -563,6 +693,26 @@ export const MODULES = [
         "name": "a week",
         "code": "assert_eq!(total([1000, 2000, 3000, 4000, 5000, 6000, 7000]), 28000);"
        }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bfor\\b",
+        "msg": "Add the values with a for loop."
+       },
+       {
+        "kind": "has",
+        "re": "let\\s+mut",
+        "msg": "Keep a running total in a let mut variable."
+       },
+       {
+        "kind": "not",
+        "re": "\\.sum\\(",
+        "msg": ".sum() would work, but this exercise practises the for loop. You will use .sum() in module 13."
+       }
+      ],
+      "wrong": [
+       "fn total(steps: [u32; 7]) -> u32 {\n    steps.iter().sum()\n}"
       ],
       "hints": [
        "Start with let mut sum = 0; and add each value with sum += s;",
@@ -683,6 +833,23 @@ export const MODULES = [
         "code": "assert!(is_even(0));"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "n\\s*\\*\\s*n|pow\\(",
+        "msg": "square should multiply n by itself."
+       },
+       {
+        "kind": "has",
+        "re": "%\\s*2",
+        "msg": "is_even should use the remainder operator: n % 2 == 0."
+       },
+       {
+        "kind": "not",
+        "re": "todo!\\(",
+        "msg": "Replace every todo!() with real code."
+       }
+      ],
       "hints": [
        "todo!() is a placeholder macro that panics. Replace it."
       ]
@@ -703,6 +870,18 @@ export const MODULES = [
        {
         "name": "another",
         "code": "assert_eq!(bmi(90.0, 1.80), 27.8);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\.round\\(\\)",
+        "msg": "Round with (x * 10.0).round() / 10.0."
+       },
+       {
+        "kind": "has",
+        "re": "height_m\\s*\\*\\s*height_m|height_m\\.powi\\(2\\)|powf\\(2",
+        "msg": "Divide by height squared: height_m * height_m."
        }
       ],
       "hints": [
@@ -785,6 +964,28 @@ export const MODULES = [
       "starter": "fn main() {\n    for n in 1..=15 {\n        // your if / else if / else here\n    }\n}",
       "solution": "fn main() {\n    for n in 1..=15 {\n        if n % 15 == 0 {\n            println!(\"FizzBuzz\");\n        } else if n % 3 == 0 {\n            println!(\"Fizz\");\n        } else if n % 5 == 0 {\n            println!(\"Buzz\");\n        } else {\n            println!(\"{n}\");\n        }\n    }\n}",
       "expected": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz",
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bfor\\b",
+        "msg": "Loop over 1..=15 with for."
+       },
+       {
+        "kind": "has",
+        "re": "%",
+        "msg": "Decide with the remainder operator %."
+       },
+       {
+        "kind": "count",
+        "re": "println!",
+        "op": "<=",
+        "n": 5,
+        "msg": "Use a loop with if / else if / else, not a separate println! for every line."
+       }
+      ],
+      "wrong": [
+       "fn main() {\n    println!(\"1\\n2\\nFizz\\n4\\nBuzz\\nFizz\\n7\\n8\\nFizz\\nBuzz\\n11\\nFizz\\n13\\n14\\nFizzBuzz\");\n}"
+      ],
       "hints": [
        "Check the \"both\" case first, otherwise 15 prints Fizz.",
        "Divisible by both 3 and 5 means divisible by 15."
@@ -822,6 +1023,23 @@ export const MODULES = [
        {
         "name": "collatz 27",
         "code": "assert_eq!(collatz_steps(27), 111);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bfor\\b",
+        "msg": "factorial should use a for loop over 1..=n."
+       },
+       {
+        "kind": "has",
+        "re": "\\bwhile\\b",
+        "msg": "collatz_steps should use a while loop that runs until n is 1."
+       },
+       {
+        "kind": "not",
+        "re": "todo!\\(",
+        "msg": "Replace every todo!() with real code."
        }
       ],
       "hints": [
@@ -922,6 +1140,27 @@ export const MODULES = [
       "starter": "fn main() {\n    let outer = 1;\n    {\n        let inner = 2;\n    }\n    println!(\"inner: {inner}\");\n    println!(\"outer: {outer}\");\n}",
       "solution": "fn main() {\n    let outer = 1;\n    {\n        let inner = 2;\n        println!(\"inner: {inner}\");\n    }\n    println!(\"outer: {outer}\");\n}",
       "expected": "inner: 2\nouter: 1",
+      "rules": [
+       {
+        "kind": "count",
+        "re": "let\\s+inner",
+        "op": ">=",
+        "n": 1,
+        "msg": "Keep the inner variable."
+       },
+       {
+        "kind": "count",
+        "re": "let\\s+inner",
+        "op": "<=",
+        "n": 1,
+        "msg": "Move the println! into the block instead of creating inner a second time."
+       },
+       {
+        "kind": "not",
+        "re": "println!\\(\"inner: 2\"\\)",
+        "msg": "Print the variable {inner}, not typed text."
+       }
+      ],
       "hints": [
        "`inner` stops existing at the closing brace of its block."
       ]
@@ -1001,6 +1240,23 @@ export const MODULES = [
       "starter": "fn main() {\n    let original = String::from(\"data.csv\");\n    let backup = original;\n    println!(\"original: {original}\");\n    println!(\"backup: {backup}\");\n}",
       "solution": "fn main() {\n    let original = String::from(\"data.csv\");\n    let backup = original.clone();\n    println!(\"original: {original}\");\n    println!(\"backup: {backup}\");\n}",
       "expected": "original: data.csv\nbackup: data.csv",
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\.clone\\(\\)",
+        "msg": "Make backup a deep copy with .clone()."
+       },
+       {
+        "kind": "count",
+        "re": "String::from",
+        "op": "<=",
+        "n": 1,
+        "msg": "Copy the existing String with .clone() rather than building a second one."
+       }
+      ],
+      "wrong": [
+       "fn main() {\n    let original = String::from(\"data.csv\");\n    let backup = String::from(\"data.csv\");\n    println!(\"original: {original}\");\n    println!(\"backup: {backup}\");\n}"
+      ],
       "hints": [
        "Make backup a deep copy instead of a move."
       ]
@@ -1021,6 +1277,18 @@ export const MODULES = [
        {
         "name": "empty name",
         "code": "assert_eq!(with_extension(String::new()), \".csv\");"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "push_str",
+        "msg": "Add .csv with push_str on a mutable String."
+       },
+       {
+        "kind": "not",
+        "re": "format!",
+        "msg": "format! makes a new String; this exercise practises changing the one you own with push_str."
        }
       ],
       "hints": [
@@ -1138,6 +1406,23 @@ export const MODULES = [
         "code": "{ let mut s = String::from(\"Report\"); make_title(&mut s); assert_eq!(s, \"Title: Report\"); }"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "split_whitespace|split\\(",
+        "msg": "Count words by splitting the text."
+       },
+       {
+        "kind": "has",
+        "re": "insert_str|insert\\(",
+        "msg": "Change the text in place with insert_str."
+       },
+       {
+        "kind": "not",
+        "re": "\\.clone\\(\\)",
+        "msg": "No clone needed: borrowing is the whole point here."
+       }
+      ],
       "hints": [
        "Methods are called on references just like on owned values."
       ]
@@ -1151,6 +1436,23 @@ export const MODULES = [
       "starter": "fn main() {\n    let mut scores = vec![10, 20, 30];\n    let count = &scores;\n    scores.push(40);\n    println!(\"before: {}\", count.len());\n    println!(\"after: {}\", scores.len());\n}",
       "solution": "fn main() {\n    let mut scores = vec![10, 20, 30];\n    let count = &scores;\n    println!(\"before: {}\", count.len());\n    scores.push(40);\n    println!(\"after: {}\", scores.len());\n}",
       "expected": "before: 3\nafter: 4",
+      "rules": [
+       {
+        "kind": "not",
+        "re": "\\.clone\\(\\)|to_vec\\(\\)",
+        "msg": "Reorder the lines instead of copying the vector."
+       },
+       {
+        "kind": "has",
+        "re": "scores\\.push\\(40\\)",
+        "msg": "Keep the push; just move it after the last use of count."
+       },
+       {
+        "kind": "has",
+        "re": "let\\s+count\\s*=\\s*&scores",
+        "msg": "Keep count as a borrow (&scores)."
+       }
+      ],
       "hints": [
        "The shared borrow `count` must finish being used before `push` changes the vector."
       ]
@@ -1252,6 +1554,23 @@ export const MODULES = [
         "code": "assert_eq!(initials(\"Grace Brewster Hopper\"), \"GBH\");"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\[\\s*\\.\\.|split|find",
+        "msg": "first_word should return a slice of the input, for example &s[..i]."
+       },
+       {
+        "kind": "has",
+        "re": "chars\\(\\)",
+        "msg": "Take the first character of each word with .chars().next()."
+       },
+       {
+        "kind": "not",
+        "re": "\\.as_bytes\\(\\)\\[0\\]",
+        "msg": "Use chars(), not bytes, so names like Émile work."
+       }
+      ],
       "hints": [
        "s.find(' ') gives Some(index) or None. Module 7 covers match fully.",
        "if let Some(c) = word.chars().next() { out.push(c); }"
@@ -1277,6 +1596,18 @@ export const MODULES = [
        {
         "name": "works with Vec",
         "code": "{ let v = vec![0.0, 1.0, 2.0, 3.0]; assert_eq!(trimmed_mean(&v), 1.5); }"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\[\\s*1\\s*\\.\\.",
+        "msg": "Take the middle with a slice like &values[1..values.len() - 1]."
+       },
+       {
+        "kind": "not",
+        "re": "to_vec\\(\\)|Vec::new|vec!\\[",
+        "msg": "No copy needed: a slice is a view into the data."
        }
       ],
       "hints": [
@@ -1390,6 +1721,18 @@ export const MODULES = [
         "code": "assert_eq!(format!(\"{:?}\", Rect { width: 1.0, height: 2.0 }), \"Rect { width: 1.0, height: 2.0 }\");"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "#\\[derive\\(",
+        "msg": "Derive Debug and PartialEq with #[derive(...)] instead of writing them by hand."
+       },
+       {
+        "kind": "has",
+        "re": "struct\\s+Rect",
+        "msg": "Define struct Rect."
+       }
+      ],
       "hints": [
        "#[derive(Debug, PartialEq)] goes on the line above struct."
       ]
@@ -1487,6 +1830,23 @@ export const MODULES = [
         "code": "{ let mut c = Counter::new(); c.add(5); c.reset(); assert_eq!(c.value(), 0); }"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "impl\\s+Counter",
+        "msg": "Put the methods in an impl Counter block."
+       },
+       {
+        "kind": "has",
+        "re": "&mut\\s+self",
+        "msg": "Methods that change the count take &mut self."
+       },
+       {
+        "kind": "has",
+        "re": "fn\\s+value\\s*\\(\\s*&self",
+        "msg": "value only reads, so it takes &self."
+       }
+      ],
       "hints": [
        "fn new() -> Self { Self { count: 0 } }"
       ]
@@ -1516,6 +1876,21 @@ export const MODULES = [
         "name": "count",
         "code": "{ let mut s = RunningStats::new(); for _ in 0..7 { s.push(1.0); } assert_eq!(s.count(), 7); }"
        }
+      ],
+      "rules": [
+       {
+        "kind": "not",
+        "re": "Vec<",
+        "msg": "Track count, sum and max as fields; do not store every value."
+       },
+       {
+        "kind": "has",
+        "re": "NEG_INFINITY",
+        "msg": "Start max at f64::NEG_INFINITY so negative values work."
+       }
+      ],
+      "wrong": [
+       "struct RunningStats { v: Vec<f64> }\nimpl RunningStats {\n    fn new() -> Self { Self { v: Vec::new() } }\n    fn push(&mut self, x: f64) { self.v.push(x); }\n    fn count(&self) -> u64 { self.v.len() as u64 }\n    fn mean(&self) -> f64 { if self.v.is_empty() { 0.0 } else { self.v.iter().sum::<f64>() / self.v.len() as f64 } }\n    fn max(&self) -> f64 { self.v.iter().cloned().fold(f64::NEG_INFINITY, f64::max) }\n}"
       ],
       "hints": [
        "A method and a field may share a name: self.max is the field, s.max() is the method."
@@ -1626,6 +2001,18 @@ export const MODULES = [
         "code": "assert_eq!(area(&Shape::Triangle { base: 4.0, height: 3.0 }), 6.0);"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bmatch\\b",
+        "msg": "Use match to handle each variant."
+       },
+       {
+        "kind": "has",
+        "re": "Triangle\\s*\\{",
+        "msg": "Triangle carries named fields: Triangle { base: f64, height: f64 }."
+       }
+      ],
       "hints": [
        "In each arm, the pattern names the data: Shape::Rect(w, h) => w * h"
       ]
@@ -1654,6 +2041,18 @@ export const MODULES = [
        {
         "name": "percent of zero",
         "code": "assert_eq!(percent(5, 0), None);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bNone\\b",
+        "msg": "Return None when the divisor is zero."
+       },
+       {
+        "kind": "not",
+        "re": "unwrap\\(\\)",
+        "msg": "No unwrap: return the Option."
        }
       ],
       "hints": [
@@ -1753,6 +2152,18 @@ export const MODULES = [
        {
         "name": "crisis",
         "code": "assert_eq!(classify_bp(185, 100), \"crisis\");"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bmatch\\b",
+        "msg": "Use match on the (systolic, diastolic) tuple."
+       },
+       {
+        "kind": "has",
+        "re": "120\\s*\\.\\.=\\s*139",
+        "msg": "Use a range pattern 120..=139 for the elevated band."
        }
       ],
       "hints": [
@@ -1878,6 +2289,18 @@ export const MODULES = [
         "code": "assert_eq!(median(&[]), None);"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "total_cmp|partial_cmp",
+        "msg": "Sort floats with sort_by and total_cmp."
+       },
+       {
+        "kind": "has",
+        "re": "is_empty\\(\\)|len\\(\\)\\s*==\\s*0",
+        "msg": "Handle the empty slice and return None."
+       }
+      ],
       "hints": [
        "`for &v in values` copies each f64 out of the slice.",
        "After sorting, the middle index is n / 2."
@@ -1980,6 +2403,23 @@ export const MODULES = [
         "code": "assert!(!is_palindrome(\"Rust\"));"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "split_whitespace",
+        "msg": "Split words with split_whitespace."
+       },
+       {
+        "kind": "has",
+        "re": "chars\\(\\)",
+        "msg": "Work character by character with .chars()."
+       },
+       {
+        "kind": "has",
+        "re": "join\\(",
+        "msg": "Put the words back together with .join(\" \")."
+       }
+      ],
       "hints": [
        "let mut words: Vec<&str> = s.split_whitespace().collect();",
        "\"aeiou\".contains(c) checks if c is a vowel."
@@ -2080,6 +2520,18 @@ export const MODULES = [
        {
         "name": "empty",
         "code": "assert_eq!(top_word(\"\"), None);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\.entry\\(",
+        "msg": "Count with the entry API: *counts.entry(w).or_insert(0) += 1."
+       },
+       {
+        "kind": "has",
+        "re": "to_lowercase",
+        "msg": "Make counting case-insensitive with to_lowercase."
        }
       ],
       "hints": [
@@ -2200,6 +2652,18 @@ export const MODULES = [
         "code": "assert_eq!(parse_age(\"-1\"), Err(String::from(\"out of range\")));"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "parse",
+        "msg": "Parse the text with .parse()."
+       },
+       {
+        "kind": "not",
+        "re": "unwrap\\(\\)|expect\\(",
+        "msg": "Do not unwrap user input; return an Err instead."
+       }
+      ],
       "hints": [
        "Parse into a wider type like i64 first so -1 and 200 parse, then check the range.",
        "(0..=130).contains(&n) checks a range."
@@ -2299,6 +2763,23 @@ export const MODULES = [
         "code": "assert_eq!(sum_or_report(\"1,,2\"), \"bad input\");"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\)\\?;",
+        "msg": "Use the ? operator after parse to pass errors up."
+       },
+       {
+        "kind": "not",
+        "re": "unwrap\\(\\)|expect\\(",
+        "msg": "Handle errors with ? and match, not unwrap."
+       },
+       {
+        "kind": "has",
+        "re": "\\bmatch\\b|if let|map_or|unwrap_or",
+        "msg": "In sum_or_report, handle both Ok and Err."
+       }
+      ],
       "hints": [
        "let n: i64 = part.trim().parse()?;",
        "An empty part like \"\" fails to parse, which is what makes \"1,,2\" bad."
@@ -2332,6 +2813,23 @@ export const MODULES = [
        {
         "name": "display",
         "code": "assert_eq!(ReadingError::NotANumber(String::from(\"x\")).to_string(), \"not a number: x\");"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "impl\\s+(fmt::)?Display",
+        "msg": "Implement fmt::Display for ReadingError."
+       },
+       {
+        "kind": "has",
+        "re": "map_err|match",
+        "msg": "Turn the parse error into your own error, for example with map_err."
+       },
+       {
+        "kind": "not",
+        "re": "unwrap\\(\\)|expect\\(",
+        "msg": "Return errors; do not unwrap."
        }
       ],
       "hints": [
@@ -2441,6 +2939,23 @@ export const MODULES = [
         "code": "{ use geometry::Point; let sq = [Point { x: 0.0, y: 0.0 }, Point { x: 1.0, y: 0.0 }, Point { x: 1.0, y: 1.0 }, Point { x: 0.0, y: 1.0 }]; assert_eq!(geometry::perimeter(&sq), 4.0); }"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "mod\\s+geometry",
+        "msg": "Put everything in mod geometry."
+       },
+       {
+        "kind": "has",
+        "re": "(^|[^b] )fn\\s+square|^\\s*fn\\s+square",
+        "msg": "Keep a helper fn square inside the module."
+       },
+       {
+        "kind": "not",
+        "re": "pub\\s+fn\\s+square",
+        "msg": "square is a private helper, so leave out pub."
+       }
+      ],
       "hints": [
        "(i + 1) % n wraps the last point back to the first."
       ]
@@ -2536,6 +3051,18 @@ export const MODULES = [
        {
         "name": "zero",
         "code": "assert_eq!(format!(\"{}\", Money { pence: 0 }), \"£0.00\");"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "impl\\s+fmt::Display|impl\\s+Display",
+        "msg": "Implement Display for Money."
+       },
+       {
+        "kind": "has",
+        "re": "\\{:02\\}|:02\\}",
+        "msg": "Pad the pence to two digits with {:02}."
        }
       ],
       "hints": [
@@ -2660,6 +3187,18 @@ export const MODULES = [
         "code": "{ let mut s: Stack<u8> = Stack::new(); assert_eq!(s.pop(), None); }"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "fn\\s+largest\\s*<\\s*T",
+        "msg": "largest must stay generic over T."
+       },
+       {
+        "kind": "has",
+        "re": "impl\\s*<\\s*T\\s*>\\s*Stack\\s*<\\s*T\\s*>",
+        "msg": "Implement the methods for every T: impl<T> Stack<T>."
+       }
+      ],
       "hints": [
        "items.first()? returns early with None if the slice is empty.",
        "Vec already has pop() and last(); your methods can just call them."
@@ -2753,6 +3292,25 @@ export const MODULES = [
         "code": "{ let d = Dataset { title: String::from(\"x\"), rows: 1 }; let m = Model { kind: String::from(\"linear\") }; assert_eq!(describe_all(&[&d, &m]), vec![String::from(\"x (1 rows)\"), String::from(\"This is a linear model.\")]); }"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "trait\\s+Describe\\s*\\{[\\s\\S]*fn\\s+describe\\s*\\(\\s*&self\\s*\\)\\s*->\\s*String\\s*\\{",
+        "msg": "Give describe a default body inside the trait."
+       },
+       {
+        "kind": "count",
+        "re": "fn\\s+describe\\s*\\(",
+        "op": "<=",
+        "n": 2,
+        "msg": "Model should use the default describe, so only the trait and Dataset define it."
+       },
+       {
+        "kind": "has",
+        "re": "impl\\s+Describe\\s+for\\s+Model",
+        "msg": "Implement Describe for Model too."
+       }
+      ],
       "hints": [
        "`&dyn Describe` is a trait object, covered in the next lesson; it lets one slice hold different types."
       ]
@@ -2843,6 +3401,23 @@ export const MODULES = [
        {
         "name": "into point",
         "code": "{ let p: Point = (1.0, 2.0).into(); assert_eq!(p, Point { x: 1.0, y: 2.0 }); }"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "impl\\s+Shape\\s+for\\s+Square",
+        "msg": "Implement Shape for Square."
+       },
+       {
+        "kind": "has",
+        "re": "impl\\s+Shape\\s+for\\s+Circle",
+        "msg": "Implement Shape for Circle."
+       },
+       {
+        "kind": "has",
+        "re": "impl\\s+From\\s*<\\s*\\(\\s*f64\\s*,\\s*f64\\s*\\)\\s*>\\s+for\\s+Point",
+        "msg": "Implement From<(f64, f64)> for Point so .into() works."
        }
       ],
       "hints": [
@@ -2966,6 +3541,23 @@ export const MODULES = [
         "code": "assert_eq!(longest_word(\"the borrow checker helps\"), \"checker\");"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "fn\\s+longest\\s*<\\s*'a",
+        "msg": "longest needs a lifetime parameter: fn longest<'a>."
+       },
+       {
+        "kind": "has",
+        "re": "impl\\s*<\\s*'a\\s*>",
+        "msg": "Methods on Excerpt need impl<'a> Excerpt<'a>."
+       },
+       {
+        "kind": "not",
+        "re": "'static",
+        "msg": "Use a lifetime parameter, not 'static."
+       }
+      ],
       "hints": [
        "impl<'a> Excerpt<'a> { ... }",
        "&self.text[..=i] includes the full stop.",
@@ -3082,6 +3674,18 @@ export const MODULES = [
         "code": "{ let mut a = counter(); let mut b = counter(); a(); a(); assert_eq!(b(), 1); }"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\bmove\\b",
+        "msg": "Returned closures that capture values need move."
+       },
+       {
+        "kind": "has",
+        "re": "impl\\s+FnMut",
+        "msg": "counter returns impl FnMut, because it changes captured state."
+       }
+      ],
       "hints": [
        "For counter, keep `let mut n = 0;` outside and `move` it into the closure."
       ]
@@ -3181,6 +3785,23 @@ export const MODULES = [
        {
         "name": "moving average",
         "code": "assert_eq!(moving_avg(&[1.0, 2.0, 3.0, 4.0], 2), vec![1.5, 2.5, 3.5]);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "not",
+        "re": "\\bfor\\s+[\\w(),\\s]+\\s+in\\b|\\bwhile\\b|\\bloop\\b",
+        "msg": "Use iterator methods (filter, map, fold, windows) instead of loops in this exercise."
+       },
+       {
+        "kind": "has",
+        "re": "\\.windows\\(",
+        "msg": "moving_avg should use .windows(k)."
+       },
+       {
+        "kind": "has",
+        "re": "\\.filter\\(",
+        "msg": "mean_stay_over should use .filter()."
        }
       ],
       "hints": [
@@ -3303,6 +3924,18 @@ export const MODULES = [
         "code": "{ use Expr::*; let e = Add(Box::new(Num(1.0)), Box::new(Div(Box::new(Num(1.0)), Box::new(Num(0.0))))); assert_eq!(eval(&e), None); }"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "Box\\s*<\\s*Expr\\s*>",
+        "msg": "Recursive variants hold Box<Expr>."
+       },
+       {
+        "kind": "has",
+        "re": "\\)\\?",
+        "msg": "Use ? to stop early when a sub-expression is None."
+       }
+      ],
       "hints": [
        "eval(a)? + eval(b)? works because Box<Expr> derefs to Expr automatically."
       ]
@@ -3401,6 +4034,23 @@ export const MODULES = [
        {
         "name": "mutex count",
         "code": "assert_eq!(count_with_mutex(8, 1000), 8000);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "thread::scope|scope\\(",
+        "msg": "Split the sum across scoped threads with std::thread::scope."
+       },
+       {
+        "kind": "has",
+        "re": "Arc::(new|clone)",
+        "msg": "Share the counter across threads with Arc."
+       },
+       {
+        "kind": "has",
+        "re": "Mutex",
+        "msg": "Protect the counter with a Mutex."
        }
       ],
       "hints": [
@@ -3534,6 +4184,23 @@ export const MODULES = [
        {
         "name": "unknown key",
         "code": "assert_eq!(parse_config(\"host = a\\nport = 1\\ncolour = red\"), Err(String::from(\"unknown key: colour\")));"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "split_once|splitn\\(|split\\(",
+        "msg": "Split each line on =."
+       },
+       {
+        "kind": "not",
+        "re": "unwrap\\(\\)|expect\\(",
+        "msg": "Return errors with ?, ok_or and map_err instead of unwrap."
+       },
+       {
+        "kind": "has",
+        "re": "\\bmatch\\b",
+        "msg": "Use match on the key to handle each setting and unknown keys."
        }
       ],
       "hints": [
@@ -3722,6 +4389,18 @@ export const MODULES = [
         "code": "assert_eq!(group_mean(&[\"x\", \"y\"], &[1.0]), vec![]);"
        }
       ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "\\.zip\\(",
+        "msg": "Walk both columns together with .zip()."
+       },
+       {
+        "kind": "has",
+        "re": "BTreeMap|HashMap",
+        "msg": "Accumulate per-key totals in a map."
+       }
+      ],
       "hints": [
        "Keep (sum, count) per key in a BTreeMap, then turn it into means.",
        "keys.iter().zip(values) walks both columns together."
@@ -3821,6 +4500,18 @@ export const MODULES = [
        {
         "name": "both empty",
         "code": "assert_eq!(similarity(\"\", \"\"), 1.0);"
+       }
+      ],
+      "rules": [
+       {
+        "kind": "has",
+        "re": "chars\\(\\)",
+        "msg": "Compare characters with .chars(), not bytes, so é counts as one."
+       },
+       {
+        "kind": "not",
+        "re": "as_bytes|\\.bytes\\(\\)",
+        "msg": "Work on chars, not bytes."
        }
       ],
       "hints": [

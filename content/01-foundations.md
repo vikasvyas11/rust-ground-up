@@ -107,6 +107,15 @@ fn main() {
 Hello, Rust!
 I am learning from the ground up.
 ```
+@rules
+count println! >= 2 :: Print each line with its own println!. One println! per line is the method this exercise practises.
+not "[^"]*\\n :: You put a line break (\n) inside one string. It prints the right text, but here each line should get its own println!.
+@wrong
+```rust
+fn main() {
+    println!("Hello, Rust!\nI am learning from the ground up.");
+}
+```
 @hints
 - Each line needs its own println!("...");
 - Text goes inside double quotes. Check the full stop at the end of the second line.
@@ -233,6 +242,9 @@ fn main() {
 Rust is fast.
 Rust is safe.
 ```
+@rules
+count println!\( >= 2 :: Both lines should use println! with the exclamation mark.
+not "[^"]*\\n :: Fix the two broken lines rather than merging them into one string with \n.
 @hints
 - The first line is missing something at the very end.
 - The second line calls println without the character that makes it a macro.
@@ -375,6 +387,10 @@ count = 1
 count = 2
 count = 3
 ```
+@rules
+has let\s+mut\s+count :: The fix is to declare count as mutable: let mut count = 0;
+not println!\("count = \d :: Print the variable with {count}, not a typed number.
+count count\s*(\+=|=\s*count\s*\+) >= 3 :: Keep the three lines that add 1 to count; the point is to change the variable.
 @hints
 - Read the help line in the error.
 - Only the first line needs to change.
@@ -413,6 +429,19 @@ fn main() {
 Item: Coffee
 Qty: 2
 Name: Coffee, Qty: 2
+```
+@rules
+count println! >= 3 :: Print the three lines with three println! calls.
+not println!\("[^"]*(Coffee|\b2\b) :: Use placeholders like {item} and {qty} instead of typing Coffee or 2 into the text.
+@wrong
+```rust
+fn main() {
+    let item = "Coffee";
+    let qty = 2;
+    println!("Item: Coffee");
+    println!("Qty: 2");
+    println!("Name: Coffee, Qty: 2");
+}
 ```
 @hints
 - println!("Item: {item}"); is one way to write the first line.
@@ -526,6 +555,11 @@ fn main() {
 ```text
 70.7
 ```
+@rules
+count let\s+temp\b >= 4 :: Use shadowing: several let temp = ... lines, one per step (trim, parse, convert).
+has \.trim\(\) :: Remove the spaces with .trim().
+has parse :: Turn the text into a number with .parse::<f64>().
+not 70\.7 :: Compute the answer; do not type 70.7 yourself.
 @hints
 - Floats must be written with a decimal point: 9.0, not 9.
 - 21.5 × 9 / 5 + 32 = 70.7
@@ -646,6 +680,15 @@ freezing point :: assert_eq!(celsius_to_fahrenheit(0.0), 32.0);
 boiling point :: assert_eq!(celsius_to_fahrenheit(100.0), 212.0);
 body temperature :: assert!((celsius_to_fahrenheit(37.0) - 98.6).abs() < 1e-9);
 minus forty :: assert_eq!(celsius_to_fahrenheit(-40.0), -40.0);
+@rules
+has \* *9\.0|9\.0 *\*|1\.8 :: Use the formula C × 9 / 5 + 32.
+not \bif\b|\bmatch\b :: One formula works for every temperature; no if or match needed.
+@wrong
+```rust
+fn celsius_to_fahrenheit(c: f64) -> f64 {
+    if c == 0.0 { 32.0 } else if c == 100.0 { 212.0 } else if c == -40.0 { -40.0 } else { c * 1.8 + 32.0 }
+}
+```
 @hints
 - Use 9.0 and 5.0, not 9 and 5.
 - No semicolon after the last expression.
@@ -669,6 +712,9 @@ fn average(a: i32, b: i32, c: i32) -> f64 {
 whole result :: assert_eq!(average(3, 3, 3), 3.0);
 fraction kept :: assert!((average(1, 2, 2) - 5.0 / 3.0).abs() < 1e-9);
 negatives :: assert_eq!(average(-3, 0, 3), 0.0);
+@rules
+has as f64 :: Convert the integer total to a float with as f64 before dividing.
+not \bif\b|\bmatch\b :: One expression is enough; no special cases.
 @hints
 - Add the integers first, then convert with `as f64` before dividing.
 
@@ -764,6 +810,9 @@ fn min_max(a: i32, b: i32) -> (i32, i32) {
 already ordered :: assert_eq!(min_max(1, 2), (1, 2));
 reversed :: assert_eq!(min_max(9, -3), (-3, 9));
 equal :: assert_eq!(min_max(4, 4), (4, 4));
+@rules
+has \bif\b :: Use an if / else expression that returns a tuple.
+not \.min\(|\.max\(|cmp:: :: Practise the if expression rather than min() and max().
 @hints
 - Each branch of the if returns a tuple, with no semicolon.
 
@@ -789,6 +838,16 @@ fn total(steps: [u32; 7]) -> u32 {
 @tests
 all zero :: assert_eq!(total([0; 7]), 0);
 a week :: assert_eq!(total([1000, 2000, 3000, 4000, 5000, 6000, 7000]), 28000);
+@rules
+has \bfor\b :: Add the values with a for loop.
+has let\s+mut :: Keep a running total in a let mut variable.
+not \.sum\( :: .sum() would work, but this exercise practises the for loop. You will use .sum() in module 13.
+@wrong
+```rust
+fn total(steps: [u32; 7]) -> u32 {
+    steps.iter().sum()
+}
+```
 @hints
 - Start with let mut sum = 0; and add each value with sum += s;
 - Return sum on the last line, with no semicolon.
@@ -914,6 +973,10 @@ square negative :: assert_eq!(square(-3), 9);
 4 is even :: assert!(is_even(4));
 7 is odd :: assert!(!is_even(7));
 0 is even :: assert!(is_even(0));
+@rules
+has n\s*\*\s*n|pow\( :: square should multiply n by itself.
+has %\s*2 :: is_even should use the remainder operator: n % 2 == 0.
+not todo!\( :: Replace every todo!() with real code.
 @hints
 - todo!() is a placeholder macro that panics. Replace it.
 
@@ -936,6 +999,9 @@ fn bmi(weight_kg: f64, height_m: f64) -> f64 {
 @tests
 typical :: assert_eq!(bmi(70.0, 1.75), 22.9);
 another :: assert_eq!(bmi(90.0, 1.80), 27.8);
+@rules
+has \.round\(\) :: Round with (x * 10.0).round() / 10.0.
+has height_m\s*\*\s*height_m|height_m\.powi\(2\)|powf\(2 :: Divide by height squared: height_m * height_m.
 @hints
 - Compute the raw value into a variable first, then round it on the last line.
 
@@ -1062,6 +1128,16 @@ Fizz
 14
 FizzBuzz
 ```
+@rules
+has \bfor\b :: Loop over 1..=15 with for.
+has % :: Decide with the remainder operator %.
+count println! <= 5 :: Use a loop with if / else if / else, not a separate println! for every line.
+@wrong
+```rust
+fn main() {
+    println!("1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz");
+}
+```
 @hints
 - Check the "both" case first, otherwise 15 prints Fizz.
 - Divisible by both 3 and 5 means divisible by 15.
@@ -1109,6 +1185,10 @@ fn collatz_steps(n: u64) -> u32 {
 collatz 1 :: assert_eq!(collatz_steps(1), 0);
 collatz 6 :: assert_eq!(collatz_steps(6), 8);
 collatz 27 :: assert_eq!(collatz_steps(27), 111);
+@rules
+has \bfor\b :: factorial should use a for loop over 1..=n.
+has \bwhile\b :: collatz_steps should use a while loop that runs until n is 1.
+not todo!\( :: Replace every todo!() with real code.
 @hints
 - Parameters are immutable. Shadow it: let mut n = n;
 - for i in 1..=n runs zero times when n is 0, which leaves acc at 1.

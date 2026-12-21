@@ -52,11 +52,63 @@ const norm = (s) =>
     .join('\n')
     .trim();
 
+/** Remove // comments so that rules only look at real code. Strings are kept. */
+export function stripComments(code) {
+  return (code || '')
+    .split('\n')
+    .map((line) => {
+      let inStr = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"' && line[i - 1] !== '\\') inStr = !inStr;
+        if (!inStr && c === '/' && line[i + 1] === '/') return line.slice(0, i);
+      }
+      return line;
+    })
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+/**
+ * Check HOW the code is written, not only what it prints.
+ * Rules (from content Markdown):
+ *   { kind: 'has', re, msg }            the pattern must appear
+ *   { kind: 'not', re, msg }            the pattern must not appear
+ *   { kind: 'count', re, op: '>='|'<='|'==', n, msg }
+ */
+export function checkStructure(exercise, userCode) {
+  const code = stripComments(userCode);
+  return (exercise.rules || []).map((r) => {
+    const re = new RegExp(r.re, 'g');
+    const hits = (code.match(re) || []).length;
+    let ok;
+    if (r.kind === 'has') ok = hits > 0;
+    else if (r.kind === 'not') ok = hits === 0;
+    else ok = r.op === '>=' ? hits >= r.n : r.op === '<=' ? hits <= r.n : hits === r.n;
+    return { ok, msg: r.msg, kind: r.kind };
+  });
+}
+
 /**
  * Judge the result of running the program.
  * Returns { ok, checks: [{name, ok, msg}], summary }.
  */
-export function judge(exercise, { success, stdout, stderr }) {
+export function judge(exercise, raw, userCode) {
+  const base = judgeOutput(exercise, raw);
+  const structure = userCode === undefined ? [] : checkStructure(exercise, userCode);
+  const structOk = structure.every((c) => c.ok);
+  const methodOnly = base.ok && !structOk;
+  return {
+    ...base,
+    ok: base.ok && structOk,
+    outputOk: base.ok,
+    structure,
+    methodOnly,
+    summary: methodOnly ? 'Right result, but not the method this exercise is practising' : base.summary,
+  };
+}
+
+function judgeOutput(exercise, { success, stdout, stderr }) {
   if (exercise.kind === 'tests') {
     const lines = (stdout || '').split('\n');
     const checks = [];

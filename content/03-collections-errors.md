@@ -155,6 +155,9 @@ remove negatives :: assert_eq!(remove_negatives(&[3.0, -1.0, 0.0, -0.5, 2.0]), v
 median odd :: assert_eq!(median(&[9.0, 1.0, 5.0]), Some(5.0));
 median even :: assert_eq!(median(&[4.0, 1.0, 3.0, 2.0]), Some(2.5));
 median empty :: assert_eq!(median(&[]), None);
+@rules
+has total_cmp|partial_cmp :: Sort floats with sort_by and total_cmp.
+has is_empty\(\)|len\(\)\s*==\s*0 :: Handle the empty slice and return None.
 @hints
 - `for &v in values` copies each f64 out of the slice.
 - After sorting, the middle index is n / 2.
@@ -284,6 +287,10 @@ reverse extra spaces :: assert_eq!(reverse_words("  a  b "), "b a");
 vowels :: assert_eq!(count_vowels("Data Science"), 5);
 palindrome :: assert!(is_palindrome("A man, a plan, a canal: Panama"));
 not palindrome :: assert!(!is_palindrome("Rust"));
+@rules
+has split_whitespace :: Split words with split_whitespace.
+has chars\(\) :: Work character by character with .chars().
+has join\( :: Put the words back together with .join(" ").
 @hints
 - let mut words: Vec<&str> = s.split_whitespace().collect();
 - "aeiou".contains(c) checks if c is a vowel.
@@ -413,6 +420,9 @@ case and punctuation :: { let m = word_freq("Rust! rust, RUST."); assert_eq!(m.l
 top word :: assert_eq!(top_word("b a b c a b"), Some(String::from("b")));
 tie goes alphabetical :: assert_eq!(top_word("zeta alpha zeta alpha"), Some(String::from("alpha")));
 empty :: assert_eq!(top_word(""), None);
+@rules
+has \.entry\( :: Count with the entry API: *counts.entry(w).or_insert(0) += 1.
+has to_lowercase :: Make counting case-insensitive with to_lowercase.
 @hints
 - raw.trim_matches(|c: char| ".,!?".contains(c)) removes punctuation at both ends.
 - For top_word, keep the best (word, count) so far in an Option.
@@ -532,6 +542,9 @@ spaces :: assert_eq!(parse_age("  7 "), Ok(7));
 not a number :: assert_eq!(parse_age("forty"), Err(String::from("not a number")));
 too old :: assert_eq!(parse_age("200"), Err(String::from("out of range")));
 negative :: assert_eq!(parse_age("-1"), Err(String::from("out of range")));
+@rules
+has parse :: Parse the text with .parse().
+not unwrap\(\)|expect\( :: Do not unwrap user input; return an Err instead.
 @hints
 - Parse into a wider type like i64 first so -1 and 200 parse, then check the range.
 - (0..=130).contains(&n) checks a range.
@@ -659,6 +672,10 @@ spaces :: assert_eq!(sum_line(" 10 , -2 "), Ok(8));
 error propagates :: assert!(sum_line("1,x,3").is_err());
 report ok :: assert_eq!(sum_or_report("3,4,5"), "total: 12");
 report bad :: assert_eq!(sum_or_report("1,,2"), "bad input");
+@rules
+has \)\?; :: Use the ? operator after parse to pass errors up.
+not unwrap\(\)|expect\( :: Handle errors with ? and match, not unwrap.
+has \bmatch\b|if let|map_or|unwrap_or :: In sum_or_report, handle both Ok and Err.
 @hints
 - let n: i64 = part.trim().parse()?;
 - An empty part like "" fails to parse, which is what makes "1,,2" bad.
@@ -717,6 +734,10 @@ empty :: assert_eq!(parse_reading("   "), Err(ReadingError::Empty));
 nan text :: assert_eq!(parse_reading("abc"), Err(ReadingError::NotANumber(String::from("abc"))));
 negative :: assert_eq!(parse_reading("-2"), Err(ReadingError::Negative(-2.0)));
 display :: assert_eq!(ReadingError::NotANumber(String::from("x")).to_string(), "not a number: x");
+@rules
+has impl\s+(fmt::)?Display :: Implement fmt::Display for ReadingError.
+has map_err|match :: Turn the parse error into your own error, for example with map_err.
+not unwrap\(\)|expect\( :: Return errors; do not unwrap.
 @hints
 - .map_err(|_| ReadingError::NotANumber(t.to_string()))? converts the parse error into your error and propagates it.
 - to_string() comes for free once Display is implemented.

@@ -138,6 +138,9 @@ apply :: assert_eq!(apply(&[1.0, 2.0], |x| x * 10.0), vec![10.0, 20.0]);
 scaler :: { let s = make_scaler(10.0, 20.0); assert_eq!((s(10.0), s(15.0), s(20.0)), (0.0, 0.5, 1.0)); }
 counter :: { let mut c = counter(); c(); c(); assert_eq!(c(), 3); }
 independent counters :: { let mut a = counter(); let mut b = counter(); a(); a(); assert_eq!(b(), 1); }
+@rules
+has \bmove\b :: Returned closures that capture values need move.
+has impl\s+FnMut :: counter returns impl FnMut, because it changes captured state.
 @hints
 - For counter, keep `let mut n = 0;` outside and `move` it into the closure.
 
@@ -298,6 +301,10 @@ no match :: assert_eq!(mean_stay_over(&[("A", 20, 3.0)], 65), None);
 wards :: assert_eq!(wards_sorted(&[("C", 1, 1.0), ("A", 1, 1.0), ("C", 2, 2.0)]), vec![String::from("A"), String::from("C")]);
 max by ward :: { let m = max_stay_by_ward(&[("A", 1, 2.0), ("A", 2, 9.0), ("B", 3, 1.5)]); assert_eq!(m["A"], 9.0); assert_eq!(m["B"], 1.5); }
 moving average :: assert_eq!(moving_avg(&[1.0, 2.0, 3.0, 4.0], 2), vec![1.5, 2.5, 3.5]);
+@rules
+not \bfor\s+[\w(),\s]+\s+in\b|\bwhile\b|\bloop\b :: Use iterator methods (filter, map, fold, windows) instead of loops in this exercise.
+has \.windows\( :: moving_avg should use .windows(k).
+has \.filter\( :: mean_stay_over should use .filter().
 @hints
 - Destructure tuples in closure arguments: |(ward, age, stay)| ...
 - windows(k) yields slices of length k.
@@ -443,6 +450,9 @@ number :: assert_eq!(eval(&Expr::Num(3.0)), Some(3.0));
 nested :: { use Expr::*; let e = Mul(Box::new(Add(Box::new(Num(1.0)), Box::new(Num(2.0)))), Box::new(Sub(Box::new(Num(10.0)), Box::new(Num(6.0))))); assert_eq!(eval(&e), Some(12.0)); }
 division :: { use Expr::*; assert_eq!(eval(&Div(Box::new(Num(9.0)), Box::new(Num(3.0)))), Some(3.0)); }
 divide by zero :: { use Expr::*; let e = Add(Box::new(Num(1.0)), Box::new(Div(Box::new(Num(1.0)), Box::new(Num(0.0))))); assert_eq!(eval(&e), None); }
+@rules
+has Box\s*<\s*Expr\s*> :: Recursive variants hold Box<Expr>.
+has \)\? :: Use ? to stop early when a sub-expression is None.
 @hints
 - eval(a)? + eval(b)? works because Box<Expr> derefs to Expr automatically.
 
@@ -608,6 +618,10 @@ large :: { let v: Vec<u64> = (1..=100_000).collect(); assert_eq!(parallel_sum(&v
 empty :: assert_eq!(parallel_sum(&[], 4), 0);
 more threads than items :: assert_eq!(parallel_sum(&[7, 8], 16), 15);
 mutex count :: assert_eq!(count_with_mutex(8, 1000), 8000);
+@rules
+has thread::scope|scope\( :: Split the sum across scoped threads with std::thread::scope.
+has Arc::(new|clone) :: Share the counter across threads with Arc.
+has Mutex :: Protect the counter with a Mutex.
 @hints
 - Round up: (len + n - 1) / n.
 - Inside thread::scope, spawned closures may borrow chunk; `move` moves the &[u64] reference in.
@@ -773,6 +787,10 @@ comments and defaults :: assert_eq!(parse_config("# api\n\nport=3000\nhost=0.0.0
 missing host :: assert_eq!(parse_config("port = 1"), Err(String::from("missing host")));
 bad port :: assert_eq!(parse_config("host = a\nport = 99999"), Err(String::from("bad port")));
 unknown key :: assert_eq!(parse_config("host = a\nport = 1\ncolour = red"), Err(String::from("unknown key: colour")));
+@rules
+has split_once|splitn\(|split\( :: Split each line on =.
+not unwrap\(\)|expect\( :: Return errors with ?, ok_or and map_err instead of unwrap.
+has \bmatch\b :: Use match on the key to handle each setting and unknown keys.
 @hints
 - line.split_once('=') gives Some((key, value)).
 - host.ok_or("missing host")? turns an Option into a Result and propagates the error. A &str error converts into String via From.
@@ -1018,6 +1036,9 @@ fn group_mean(keys: &[&str], values: &[f64]) -> Vec<(String, f64)> {
 group :: assert_eq!(group_mean(&["b", "a", "b", "a", "a"], &[4.0, 1.0, 6.0, 2.0, 3.0]), vec![(String::from("a"), 2.0), (String::from("b"), 5.0)]);
 single :: assert_eq!(group_mean(&["x"], &[7.5]), vec![(String::from("x"), 7.5)]);
 mismatched :: assert_eq!(group_mean(&["x", "y"], &[1.0]), vec![]);
+@rules
+has \.zip\( :: Walk both columns together with .zip().
+has BTreeMap|HashMap :: Accumulate per-key totals in a map.
 @hints
 - Keep (sum, count) per key in a BTreeMap, then turn it into means.
 - keys.iter().zip(values) walks both columns together.
@@ -1150,6 +1171,9 @@ empty :: assert_eq!(levenshtein("", "abc"), 3);
 unicode :: assert_eq!(levenshtein("café", "cafe"), 1);
 similarity :: assert_eq!(similarity("smith", "smyth"), 0.8);
 both empty :: assert_eq!(similarity("", ""), 1.0);
+@rules
+has chars\(\) :: Compare characters with .chars(), not bytes, so é counts as one.
+not as_bytes|\.bytes\(\) :: Work on chars, not bytes.
 @hints
 - Keep only two rows of the dynamic-programming table: prev and cur.
 - cur[j + 1] = min(prev[j] + cost, prev[j + 1] + 1, cur[j] + 1)

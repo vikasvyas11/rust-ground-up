@@ -112,6 +112,10 @@ fn main() {
 inner: 2
 outer: 1
 ```
+@rules
+count let\s+inner >= 1 :: Keep the inner variable.
+count let\s+inner <= 1 :: Move the println! into the block instead of creating inner a second time.
+not println!\("inner: 2"\) :: Print the variable {inner}, not typed text.
 @hints
 - `inner` stops existing at the closing brace of its block.
 
@@ -226,6 +230,18 @@ fn main() {
 original: data.csv
 backup: data.csv
 ```
+@rules
+has \.clone\(\) :: Make backup a deep copy with .clone().
+count String::from <= 1 :: Copy the existing String with .clone() rather than building a second one.
+@wrong
+```rust
+fn main() {
+    let original = String::from("data.csv");
+    let backup = String::from("data.csv");
+    println!("original: {original}");
+    println!("backup: {backup}");
+}
+```
 @hints
 - Make backup a deep copy instead of a move.
 
@@ -249,6 +265,9 @@ fn with_extension(name: String) -> String {
 @tests
 adds extension :: assert_eq!(with_extension(String::from("sales")), "sales.csv");
 empty name :: assert_eq!(with_extension(String::new()), ".csv");
+@rules
+has push_str :: Add .csv with push_str on a mutable String.
+not format! :: format! makes a new String; this exercise practises changing the one you own with push_str.
 @hints
 - Shadow the parameter as mutable: let mut name = name;
 - You can also write the parameter as `mut name: String`.
@@ -396,6 +415,10 @@ counts words :: assert_eq!(word_count(&String::from("the quick brown fox")), 4);
 extra spaces :: assert_eq!(word_count(&String::from("  a   b ")), 2);
 caller keeps ownership :: { let s = String::from("one two"); let n = word_count(&s); assert_eq!((n, s.len()), (2, 7)); }
 edits in place :: { let mut s = String::from("Report"); make_title(&mut s); assert_eq!(s, "Title: Report"); }
+@rules
+has split_whitespace|split\( :: Count words by splitting the text.
+has insert_str|insert\( :: Change the text in place with insert_str.
+not \.clone\(\) :: No clone needed: borrowing is the whole point here.
 @hints
 - Methods are called on references just like on owned values.
 
@@ -432,6 +455,10 @@ fn main() {
 before: 3
 after: 4
 ```
+@rules
+not \.clone\(\)|to_vec\(\) :: Reorder the lines instead of copying the vector.
+has scores\.push\(40\) :: Keep the push; just move it after the last use of count.
+has let\s+count\s*=\s*&scores :: Keep count as a borrow (&scores).
 @hints
 - The shared borrow `count` must finish being used before `push` changes the vector.
 
@@ -547,6 +574,10 @@ single word :: assert_eq!(first_word("rust"), "rust");
 works with String :: { let s = String::from("data science"); assert_eq!(first_word(&s), "data"); }
 two names :: assert_eq!(initials("Ada Lovelace"), "AL");
 three names :: assert_eq!(initials("Grace Brewster Hopper"), "GBH");
+@rules
+has \[\s*\.\.|split|find :: first_word should return a slice of the input, for example &s[..i].
+has chars\(\) :: Take the first character of each word with .chars().next().
+not \.as_bytes\(\)\[0\] :: Use chars(), not bytes, so names like Émile work.
 @hints
 - s.find(' ') gives Some(index) or None. Module 7 covers match fully.
 - if let Some(c) = word.chars().next() { out.push(c); }
@@ -575,6 +606,9 @@ fn trimmed_mean(values: &[f64]) -> f64 {
 three values :: assert_eq!(trimmed_mean(&[1.0, 5.0, 100.0]), 5.0);
 outliers ignored :: assert_eq!(trimmed_mean(&[-50.0, 2.0, 4.0, 6.0, 999.0]), 4.0);
 works with Vec :: { let v = vec![0.0, 1.0, 2.0, 3.0]; assert_eq!(trimmed_mean(&v), 1.5); }
+@rules
+has \[\s*1\s*\.\. :: Take the middle with a slice like &values[1..values.len() - 1].
+not to_vec\(\)|Vec::new|vec!\[ :: No copy needed: a slice is a view into the data.
 @hints
 - `for v in middle` gives you `&f64` values; `sum += v` works because Rust adds a &f64 to an f64.
 - Convert the length with `as f64` before dividing.
@@ -695,6 +729,9 @@ fn area(r: &Rect) -> f64 {
 area :: assert_eq!(area(&Rect { width: 3.0, height: 4.0 }), 12.0);
 equality :: assert_eq!(Rect { width: 1.0, height: 2.0 }, Rect { width: 1.0, height: 2.0 });
 debug print :: assert_eq!(format!("{:?}", Rect { width: 1.0, height: 2.0 }), "Rect { width: 1.0, height: 2.0 }");
+@rules
+has #\[derive\( :: Derive Debug and PartialEq with #[derive(...)] instead of writing them by hand.
+has struct\s+Rect :: Define struct Rect.
 @hints
 - #[derive(Debug, PartialEq)] goes on the line above struct.
 
@@ -828,6 +865,10 @@ starts at zero :: assert_eq!(Counter::new().value(), 0);
 increments :: { let mut c = Counter::new(); c.increment(); c.increment(); assert_eq!(c.value(), 2); }
 adds :: { let mut c = Counter::new(); c.add(10); c.increment(); assert_eq!(c.value(), 11); }
 resets :: { let mut c = Counter::new(); c.add(5); c.reset(); assert_eq!(c.value(), 0); }
+@rules
+has impl\s+Counter :: Put the methods in an impl Counter block.
+has &mut\s+self :: Methods that change the count take &mut self.
+has fn\s+value\s*\(\s*&self :: value only reads, so it takes &self.
 @hints
 - fn new() -> Self { Self { count: 0 } }
 
@@ -885,6 +926,20 @@ empty :: { let s = RunningStats::new(); assert_eq!((s.count(), s.mean()), (0, 0.
 mean :: { let mut s = RunningStats::new(); for x in [2.0, 4.0, 9.0] { s.push(x); } assert_eq!(s.mean(), 5.0); }
 max with negatives :: { let mut s = RunningStats::new(); s.push(-5.0); s.push(-2.0); assert_eq!(s.max(), -2.0); }
 count :: { let mut s = RunningStats::new(); for _ in 0..7 { s.push(1.0); } assert_eq!(s.count(), 7); }
+@rules
+not Vec< :: Track count, sum and max as fields; do not store every value.
+has NEG_INFINITY :: Start max at f64::NEG_INFINITY so negative values work.
+@wrong
+```rust
+struct RunningStats { v: Vec<f64> }
+impl RunningStats {
+    fn new() -> Self { Self { v: Vec::new() } }
+    fn push(&mut self, x: f64) { self.v.push(x); }
+    fn count(&self) -> u64 { self.v.len() as u64 }
+    fn mean(&self) -> f64 { if self.v.is_empty() { 0.0 } else { self.v.iter().sum::<f64>() / self.v.len() as f64 } }
+    fn max(&self) -> f64 { self.v.iter().cloned().fold(f64::NEG_INFINITY, f64::max) }
+}
+```
 @hints
 - A method and a field may share a name: self.max is the field, s.max() is the method.
 
@@ -1014,6 +1069,9 @@ fn area(s: &Shape) -> f64 {
 circle :: assert!((area(&Shape::Circle(1.0)) - std::f64::consts::PI).abs() < 1e-9);
 rect :: assert_eq!(area(&Shape::Rect(2.0, 5.0)), 10.0);
 triangle :: assert_eq!(area(&Shape::Triangle { base: 4.0, height: 3.0 }), 6.0);
+@rules
+has \bmatch\b :: Use match to handle each variant.
+has Triangle\s*\{ :: Triangle carries named fields: Triangle { base: f64, height: f64 }.
 @hints
 - In each arm, the pattern names the data: Shape::Rect(w, h) => w * h
 
@@ -1049,6 +1107,9 @@ divides :: assert_eq!(safe_div(10, 3), Some(3));
 by zero :: assert_eq!(safe_div(1, 0), None);
 percent :: assert_eq!(percent(1, 3), Some(33.3));
 percent of zero :: assert_eq!(percent(5, 0), None);
+@rules
+has \bNone\b :: Return None when the divisor is zero.
+not unwrap\(\) :: No unwrap: return the Option.
 @hints
 - return None; exits early.
 
@@ -1169,6 +1230,9 @@ elevated :: assert_eq!(classify_bp(125, 70), "elevated");
 high by diastolic :: assert_eq!(classify_bp(125, 92), "high");
 high by systolic :: assert_eq!(classify_bp(150, 70), "high");
 crisis :: assert_eq!(classify_bp(185, 100), "crisis");
+@rules
+has \bmatch\b :: Use match on the (systolic, diastolic) tuple.
+has 120\s*\.\.=\s*139 :: Use a range pattern 120..=139 for the elevated band.
 @hints
 - Put the most serious case first, because arms are tried top to bottom.
 - (120..=139, d) if d < 80 => "elevated"

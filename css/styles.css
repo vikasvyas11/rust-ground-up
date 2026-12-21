@@ -224,6 +224,30 @@ th { font-weight: 700; color: var(--ink-2); background: var(--bg-2); }
 .extra .video-tag { color: var(--violet); }
 .video-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 
+/* clip player */
+.video-frame .clip { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.clip-screen { position: relative; flex: 1; background: #000; }
+.clip-screen iframe, .clip-screen .clip-target { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.clip-cover { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .7); }
+.clip-replay { border: 0; border-radius: 12px; padding: .6rem 1rem; font: inherit; font-weight: 700; background: var(--accent); color: #fff; cursor: pointer; }
+.clip-bar { display: flex; align-items: center; gap: .4rem; padding: .35rem .5rem; background: #111218; color: #eee; font-family: var(--mono); font-size: .75rem; }
+.clip-btn { border: 0; background: rgba(255, 255, 255, .1); color: #fff; border-radius: 8px; padding: .25rem .5rem; cursor: pointer; font: inherit; }
+.clip-btn:hover { background: rgba(255, 255, 255, .2); }
+.clip-track { flex: 1; height: 8px; background: rgba(255, 255, 255, .18); border-radius: 99px; cursor: pointer; overflow: hidden; }
+.clip-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .25s linear; }
+.clip-time { white-space: nowrap; }
+.video-frame { aspect-ratio: auto !important; min-height: 0; }
+.video-frame::before { content: ''; display: block; padding-top: calc(56.25% + 34px); }
+.part-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; }
+.part-chip { border: 1.5px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 10px; padding: .25rem .55rem; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.part-chip small { font-weight: 400; color: var(--muted); font-size: .7rem; }
+.part-chip.on { border-color: var(--accent); color: var(--accent); }
+.part-chip.done { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.clip-range { color: var(--muted); }
+.extras summary { cursor: pointer; font-weight: 600; }
+.extras ul { margin: .6rem 0 0; padding-left: 1.2rem; }
+.extras li { margin-bottom: .5rem; }
+
 /* quiz */
 .q { padding: 1rem 0; border-top: 1px solid var(--line); }
 .q:first-of-type { border-top: 0; }
@@ -279,6 +303,10 @@ th { font-weight: 700; color: var(--ink-2); background: var(--bg-2); }
 .diff pre, .output pre { background: var(--code-bg); color: var(--code-ink); padding: .8rem; border-radius: 12px; font-family: var(--mono); font-size: .82rem; overflow-x: auto; margin: .3rem 0; white-space: pre-wrap; }
 .output .stderr { color: #ffb4a8; }
 .label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--muted); cursor: pointer; }
+.method { padding: .8rem 1rem; border-radius: 12px; background: #efeaff; margin: .8rem 0; font-size: .93rem; border-left: 4px solid var(--violet); animation: rise .3s; }
+[data-theme='dark'] .method { background: #1f1a3a; }
+.method ul { margin: .3rem 0 .2rem; padding-left: 1.2rem; }
+.method.method-only { background: #fff4e0; border-left-color: #f59e0b; } [data-theme='dark'] .method.method-only { background: #2e2310; }
 .tips { padding: .8rem 1rem; border-radius: 12px; background: var(--teal-soft); margin: .8rem 0; font-size: .92rem; }
 .tips ul { margin: .3rem 0 0; padding-left: 1.2rem; }
 .solution { margin-top: .8rem; }
@@ -395,6 +423,11 @@ th { font-weight: 700; color: var(--ink-2); background: var(--bg-2); }
 .seg button { border: 0; background: var(--card); color: var(--ink-2); padding: .5rem 1rem; font: inherit; cursor: pointer; }
 .seg button.on { background: var(--accent); color: #fff; }
 .danger { border-color: var(--bad-soft); }
+
+.sync-out { width: 100%; margin-top: .8rem; font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line); border-radius: 12px; padding: .6rem; background: var(--bg-2); color: var(--ink); resize: vertical; }
+.saved-line { color: var(--good); font-weight: 600; }
+.nudge { display: block; color: var(--ink); border-color: var(--teal); background: var(--teal-soft); }
+.nudge:hover { text-decoration: none; }
 
 /* effects */
 .fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 100; }

@@ -61,7 +61,7 @@ export async function runRust(code, { mode = 'debug' } = {}) {
 export async function checkExercise(exercise, userCode) {
   const program = buildProgram(exercise, userCode);
   const raw = await runRust(program);
-  const verdict = judge(exercise, raw);
+  const verdict = judge(exercise, raw, userCode);
   return { ...verdict, raw, tips: explainError(raw.stderr) };
 }
 

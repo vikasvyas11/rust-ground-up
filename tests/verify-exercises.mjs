@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const dir = mkdtempSync(join(tmpdir(), 'rgu-'));
-let ok = 0, bad = 0, n = 0;
+let ok = 0, bad = 0, n = 0, wrongSamples = 0;
 const only = process.argv[2];
 
 function run(ex, code, tag) {
@@ -28,17 +28,26 @@ for (const m of MODULES) for (const l of m.lessons) for (const ex of l.exercises
   if (only && !ex.id.includes(only)) continue;
   n++;
   const res = run(ex, ex.solution, 'sol');
-  const v = judge(ex, res);
+  const v = judge(ex, res, ex.solution);
   if (!v.ok) {
     bad++;
     console.log(`✘ ${l.id} ${ex.id}: ${v.summary}`);
     console.log(res.stderr.split('\n').slice(0, 15).join('\n'));
     v.checks.filter((c) => !c.ok).forEach((c) => console.log('   ', c.name, c.msg || ''));
+    v.structure.filter((c) => !c.ok).forEach((c) => console.log('    rule:', c.msg));
     continue;
   }
-  const st = judge(ex, run(ex, ex.starter || '', 'start'));
+  const st = judge(ex, run(ex, ex.starter || '', 'start'), ex.starter || '');
   if (st.ok) { bad++; console.log(`✘ ${ex.id}: the starter code already passes`); continue; }
+  let wrongOk = true;
+  (ex.wrong || []).forEach((w, k) => {
+    const wv = judge(ex, run(ex, w, `wrong${k}`), w);
+    if (wv.ok) { wrongOk = false; console.log(`✘ ${ex.id}: wrong-method sample ${k} was accepted`); }
+    else if (!wv.methodOnly) { wrongOk = false; console.log(`✘ ${ex.id}: wrong-method sample ${k} should give the right output and fail only on method (${wv.summary})`); }
+    else wrongSamples++;
+  });
+  if (!wrongOk) { bad++; continue; }
   ok++;
 }
-console.log(`\n${ok}/${n} exercises verified`);
+console.log(`\n${ok}/${n} exercises verified; ${wrongSamples} right-output-wrong-method samples correctly rejected`);
 process.exit(bad ? 1 : 0);
