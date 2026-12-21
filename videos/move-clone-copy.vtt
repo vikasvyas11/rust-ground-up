@@ -1,52 +1,55 @@
 WEBVTT
 
-00:00:04.350 --> 00:00:06.898
-A String keeps its text on the heap.
+00:00:00.467 --> 00:00:05.600
+Welcome back! Today: what really happens when you assign a String in Rust.
 
-00:00:06.898 --> 00:00:11.985
+00:00:06.867 --> 00:00:10.500
+Let's start with a String. Its text lives on the heap.
+
+00:00:10.833 --> 00:00:15.767
 The variable a, on the stack, owns it: a pointer, a length and a capacity.
 
-00:00:13.350 --> 00:00:16.517
-let b = a does not copy the text.
+00:00:17.000 --> 00:00:20.667
+Now, let b equal a. This does not copy the text.
 
-00:00:16.517 --> 00:00:20.174
+00:00:21.000 --> 00:00:24.500
 Ownership moves to b, and a is no longer valid.
 
-00:00:20.174 --> 00:00:22.551
-Only one owner frees the memory.
+00:00:24.833 --> 00:00:28.433
+That's on purpose: only one owner may free the memory.
 
-00:00:23.517 --> 00:00:31.419
-Use a after the move and the compiler stops you with error E0382: borrow of moved value.
+00:00:29.667 --> 00:00:37.567
+Use a after the move, and the compiler stops you with error E0382: borrow of moved value.
 
-00:00:31.419 --> 00:00:34.351
-This is a bug caught before the program runs.
+00:00:37.933 --> 00:00:42.600
+It sounds annoying, but it's a bug caught before your program ever runs.
 
-00:00:35.317 --> 00:00:36.990
-Fix one: clone.
+00:00:43.867 --> 00:00:45.733
+Fix number one: clone.
 
-00:00:36.990 --> 00:00:42.141
+00:00:46.100 --> 00:00:51.067
 Now there are two Strings with two heap blocks, so both a and b are valid.
 
-00:00:42.141 --> 00:00:45.862
+00:00:51.433 --> 00:00:54.967
 Cloning costs time and memory, so use it on purpose.
 
-00:00:46.817 --> 00:00:49.471
-Fix two, often the best: borrow.
+00:00:56.200 --> 00:00:59.367
+Fix number two, and often the best: borrow.
 
-00:00:49.471 --> 00:00:51.507
-b is a reference to a.
+00:00:59.733 --> 00:01:06.067
+Here, b is just a reference to a. Nothing moves, nothing is copied, and a stays the owner.
 
-00:00:51.507 --> 00:00:55.293
-Nothing moves, nothing is copied, and a stays the owner.
+00:01:07.333 --> 00:01:11.300
+Small values like integers, floats and bools are different.
 
-00:00:56.250 --> 00:01:01.657
-Small values like integers, floats and bools live entirely on the stack.
+00:01:11.667 --> 00:01:17.900
+They live entirely on the stack, so they are Copy. Assigning them simply copies the value.
 
-00:01:01.657 --> 00:01:05.719
-They are Copy, so assigning them simply copies the value.
+00:01:19.133 --> 00:01:22.167
+So, to sum up: assigning a String moves it.
 
-00:01:06.683 --> 00:01:12.943
-So: assignment moves a String, clone makes a deliberate copy, and a reference borrows.
+00:01:22.533 --> 00:01:26.233
+Clone makes a deliberate copy, and a reference borrows.
 
-00:01:12.943 --> 00:01:15.513
-Next, try the exercises below.
+00:01:26.600 --> 00:01:30.000
+Next, try the exercises below. You've got this!

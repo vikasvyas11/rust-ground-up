@@ -120,7 +120,7 @@ not println!\("inner: 2"\) :: Print the variable {inner}, not typed text.
 - `inner` stops existing at the closing brace of its block.
 
 ## LESSON m04-l2 | Move, clone and copy
-@ownvideo videos/move-clone-copy | Move, clone and copy | 68
+@ownvideo videos/move-clone-copy | Move, clone and copy | 91
 @videos fcc:Ownership, v:lgrOwnership
 @goals
 - Predict when assigning or passing a value moves it.

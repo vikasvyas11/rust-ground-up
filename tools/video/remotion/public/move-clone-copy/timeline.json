@@ -1,0 +1,156 @@
+{
+ "name": "move-clone-copy",
+ "title": "Move, clone and copy",
+ "fps": 30,
+ "frames": 2725,
+ "voice": "am_michael",
+ "speed": 0.95,
+ "scenes": [
+  {
+   "id": "title",
+   "frames": 192,
+   "sentences": [
+    {
+     "c": "Welcome back! Today: what really happens when you assign a String in Rust.",
+     "f0": 14,
+     "f1": 168
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "owner",
+   "frames": 305,
+   "sentences": [
+    {
+     "c": "Let's start with a String. Its text lives on the heap.",
+     "f0": 206,
+     "f1": 315
+    },
+    {
+     "c": "The variable a, on the stack, owns it: a pointer, a length and a capacity.",
+     "f0": 325,
+     "f1": 473
+    }
+   ],
+   "from": 192
+  },
+  {
+   "id": "move",
+   "frames": 380,
+   "sentences": [
+    {
+     "c": "Now, let b equal a. This does not copy the text.",
+     "f0": 510,
+     "f1": 620
+    },
+    {
+     "c": "Ownership moves to b, and a is no longer valid.",
+     "f0": 630,
+     "f1": 735
+    },
+    {
+     "c": "That's on purpose: only one owner may free the memory.",
+     "f0": 745,
+     "f1": 853
+    }
+   ],
+   "from": 497
+  },
+  {
+   "id": "error",
+   "frames": 425,
+   "sentences": [
+    {
+     "c": "Use a after the move, and the compiler stops you with error E0382: borrow of moved value.",
+     "f0": 890,
+     "f1": 1127
+    },
+    {
+     "c": "It sounds annoying, but it's a bug caught before your program ever runs.",
+     "f0": 1138,
+     "f1": 1278
+    }
+   ],
+   "from": 877
+  },
+  {
+   "id": "clone",
+   "frames": 371,
+   "sentences": [
+    {
+     "c": "Fix number one: clone.",
+     "f0": 1316,
+     "f1": 1372
+    },
+    {
+     "c": "Now there are two Strings with two heap blocks, so both a and b are valid.",
+     "f0": 1383,
+     "f1": 1532
+    },
+    {
+     "c": "Cloning costs time and memory, so use it on purpose.",
+     "f0": 1543,
+     "f1": 1649
+    }
+   ],
+   "from": 1302
+  },
+  {
+   "id": "borrow",
+   "frames": 333,
+   "sentences": [
+    {
+     "c": "Fix number two, and often the best: borrow.",
+     "f0": 1686,
+     "f1": 1781
+    },
+    {
+     "c": "Here, b is just a reference to a. Nothing moves, nothing is copied, and a stays the owner.",
+     "f0": 1792,
+     "f1": 1982
+    }
+   ],
+   "from": 1673
+  },
+  {
+   "id": "copy",
+   "frames": 355,
+   "sentences": [
+    {
+     "c": "Small values like integers, floats and bools are different.",
+     "f0": 2020,
+     "f1": 2139
+    },
+    {
+     "c": "They live entirely on the stack, so they are Copy. Assigning them simply copies the value.",
+     "f0": 2150,
+     "f1": 2337
+    }
+   ],
+   "from": 2006
+  },
+  {
+   "id": "rules",
+   "frames": 364,
+   "sentences": [
+    {
+     "c": "So, to sum up: assigning a String moves it.",
+     "f0": 2374,
+     "f1": 2465
+    },
+    {
+     "c": "Clone makes a deliberate copy, and a reference borrows.",
+     "f0": 2476,
+     "f1": 2587
+    },
+    {
+     "c": "Next, try the exercises below. You've got this!",
+     "f0": 2598,
+     "f1": 2700
+    }
+   ],
+   "from": 2361
+  }
+ ]
+}
