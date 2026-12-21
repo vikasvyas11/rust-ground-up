@@ -25,6 +25,8 @@ if (fileArg) {
   MODULES = JSON.parse(readFileSync(out, 'utf8')).modules;
 } else {
   MODULES = (await import('../js/content/curriculum.js')).MODULES;
+  const { PRACTICE } = await import('../js/content/practice.js');
+  for (const m of MODULES) for (const l of m.lessons) l.practice = PRACTICE[l.id] || [];
 }
 
 const sh = (cmd, a, timeout) => new Promise((res) => {

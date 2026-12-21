@@ -459,3 +459,39 @@ th { font-weight: 700; color: var(--ink-2); background: var(--bg-2); }
   .hud .pill:nth-child(2) { display: none; }
   .hbar { grid-template-columns: 100px 1fr 44px; }
 }
+
+/* ---------- Practice gym ---------- */
+.gym-stats { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+.gym-total { display: flex; flex-direction: column; margin-right: 12px; }
+.gym-total strong { font-size: 2rem; line-height: 1; }
+.gym-level { display: flex; flex-direction: column; gap: 2px; min-width: 90px; }
+.lvl { font-size: .72rem; letter-spacing: 1px; white-space: nowrap; color: var(--accent); }
+.lvl-1, .lvl-2 { color: #16a34a; } .lvl-3 { color: #d97706; } .lvl-4 { color: #ea580c; } .lvl-5 { color: #dc2626; }
+.gym-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.gym-module { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; transition: transform .15s ease, box-shadow .15s ease; }
+.gym-module:hover { transform: translateY(-2px); }
+.gym-module-head { display: flex; gap: 10px; align-items: center; }
+.gym-module-head > div { flex: 1; }
+.gym-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.gym-module .bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.gym-module .bar .fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2, var(--accent))); }
+.gym-list { display: flex; flex-direction: column; gap: 6px; }
+.gym-row { display: grid; grid-template-columns: 22px 64px 1fr auto auto; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: inherit; transition: background .15s ease; }
+.gym-row:hover { background: var(--bg-2)); }
+.gym-row.done .gym-title { opacity: .65; }
+.gym-check { color: #16a34a; font-weight: 700; }
+.type-badge { font-size: .75rem; padding: 2px 8px; border-radius: 99px; background: var(--bg-2)); white-space: nowrap; }
+.type-fix { background: rgba(234,88,12,.12); } .type-predict { background: rgba(124,58,237,.12); } .type-blank { background: rgba(14,165,233,.12); }
+.type-refactor { background: rgba(16,185,129,.12); } .type-challenge { background: rgba(220,38,38,.12); }
+.gym-lesson-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip-filter { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 99px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: .85rem; }
+.chip-filter.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gym-callout { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px dashed var(--accent); }
+.crumbs { margin-bottom: 10px; }
+.predict-label { display: block; font-weight: 600; margin: 8px 0 6px; }
+.predict-answer { width: 100%; box-sizing: border-box; font-family: var(--mono, ui-monospace, monospace); font-size: .95rem; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink); resize: vertical; font-variant-ligatures: none; }
+@media (max-width: 640px) {
+  .gym-row { grid-template-columns: 20px 1fr auto; }
+  .gym-row .lvl, .gym-row .gym-min { display: none; }
+}

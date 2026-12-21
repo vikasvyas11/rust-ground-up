@@ -9,7 +9,7 @@ jobs:
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
       - name: Course data is up to date
-        run: node tools/build-content.mjs && git diff --exit-code js/content/curriculum.js
+        run: node tools/build-content.mjs && git diff --exit-code js/content/curriculum.js js/content/practice.js
       - name: Every exercise solution passes, every starter fails
         run: node tests/verify-exercises.mjs
       - name: Planner

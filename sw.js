@@ -1,11 +1,11 @@
 // Offline support: cache the app shell so lessons open without a connection.
 // Running code still needs the internet (it compiles on the Rust Playground).
-const CACHE = 'rgu-v4';
+const CACHE = 'rgu-v5';
 const SHELL = [
   './', './index.html', './css/styles.css', './manifest.webmanifest', './assets/icon.svg',
   './js/app.js', './js/lesson.js', './js/clip.js', './js/editor.js', './js/runner.js', './js/runner-core.js', './js/planner.js',
   './js/srs.js', './js/store.js', './js/md.js', './js/viz.js', './js/fx.js', './js/ui.js',
-  './js/content/index.js', './js/content/curriculum.js', './js/content/sources.js',
+  './js/content/index.js', './js/content/curriculum.js', './js/content/practice.js', './js/gym.js', './js/content/sources.js',
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(

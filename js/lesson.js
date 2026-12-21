@@ -9,6 +9,7 @@ import { confetti, floatXP, chime, toast } from './fx.js';
 import { esc, ytLink, fmtMin, toSec } from './ui.js';
 import { mountClip } from './clip.js';
 import { readMinutes, fmtTime } from './planner.js';
+import { lessonPracticeCard } from './gym.js';
 
 export const actDone = (id) => !!get().activities[id]?.done;
 
@@ -33,7 +34,7 @@ export function lessonProgress(l) {
   return { done, total: ids.length, complete: done === ids.length };
 }
 
-function celebrate(el, xp) {
+export function celebrate(el, xp) {
   confetti(el);
   floatXP(el, `+${xp} XP`);
   chime(get().settings.sound);
@@ -110,6 +111,8 @@ export function renderLesson(root, id) {
     </section>` : ''}
 
     ${l.exercises.map((x) => exerciseShell(l, x)).join('')}
+
+    ${lessonPracticeCard(l)}
 
     <section class="card skills">
       <h2>💼 Job-ready skills from this module</h2>
@@ -273,12 +276,12 @@ function wireQuiz(l, root) {
   });
 }
 
-function exerciseShell(l, x) {
+export function exerciseShell(l, x, opts = {}) {
   const st = get().exercises[x.id];
   const passed = st?.passed;
   return `<section class="card exercise ${passed ? 'passed' : ''}" data-ex="${x.id}">
     <div class="ex-head">
-      <div><div class="eyebrow">${x.kind === 'demo' ? '▶️ Try it' : '⌨️ Your turn'} · ${x.minutes} min</div><h2>${esc(x.title)}</h2></div>
+      <div><div class="eyebrow">${opts.eyebrow || `${x.kind === 'demo' ? '▶️ Try it' : '⌨️ Your turn'} · ${x.minutes} min`}</div><h2>${esc(x.title)}</h2></div>
       <span class="ex-status">${passed ? '✓ Passed' : ''}</span>
     </div>
     <div class="prose">${renderMarkdown(x.prompt || '')}</div>
@@ -295,7 +298,7 @@ function exerciseShell(l, x) {
   </section>`;
 }
 
-function wireExercise(l, x, root) {
+export function wireExercise(l, x, root, opts = {}) {
   const box = root.querySelector(`[data-ex="${x.id}"]`);
   const saved = get().exercises[x.id]?.code;
   let hintN = 0;
@@ -354,9 +357,10 @@ function wireExercise(l, x, root) {
       update((s) => { s.exercises[x.id].passed = true; });
       box.classList.add('passed');
       box.querySelector('.ex-status').textContent = '✓ Passed';
-      if (first) { markAct(`${l.id}:ex:${x.id}`, x.minutes, 30); celebrate(box.querySelector('.verdict'), 30); }
+      const xp = opts.xp ?? 30;
+      if (first) { markAct(opts.actId || `${l.id}:ex:${x.id}`, x.minutes, xp); celebrate(box.querySelector('.verdict'), xp); }
       else confetti(box.querySelector('.verdict'));
-      checkLessonComplete(l, root);
+      if (opts.onPass) opts.onPass(first); else checkLessonComplete(l, root);
     }
   }
 
@@ -392,7 +396,7 @@ function rememberMistakes(l, x, failed) {
 const PRAISE = ['Nailed it!', 'Compiles and passes. Lovely.', 'The borrow checker approves.', 'Clean pass!', 'Ferris is proud of you. 🦀', 'Spot on.'];
 const pickPraise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 
-function outputBlock(stdout, stderr, success, compact = false) {
+export function outputBlock(stdout, stderr, success, compact = false) {
   return `<div class="output ${compact ? 'compact' : ''}">
     ${stdout ? `<div class="label">Output</div><pre class="stdout">${esc(stdout)}</pre>` : ''}
     ${stderr && (!success || compact) ? `<details ${success ? '' : 'open'}><summary class="label">Compiler messages</summary><pre class="stderr">${esc(stderr)}</pre></details>` : ''}

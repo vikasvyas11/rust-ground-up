@@ -4,6 +4,7 @@ import { get, update, onChange, todayKey, streak, exportProgress, importProgress
 import { buildActivities, schedule, fmtTime } from './planner.js';
 import { dueCards, grade, deckStats, INTERVALS } from './srs.js';
 import { renderLesson, lessonProgress, actDone, markAct, wireCopy } from './lesson.js';
+import { gymView, practiceTotals, nextProblems, LEVELS, TYPES } from './gym.js';
 import { renderMarkdown } from './md.js';
 import { mountClip } from './clip.js';
 import { createEditor } from './editor.js';
@@ -95,15 +96,16 @@ const routes = {
   sources: sourcesView,
   settings: settingsView,
   sync: syncView,
+  practice: (mid, xid) => gymView(view, mid, xid),
 };
 
 function route() {
   const [path, anchor] = location.hash.slice(1).split('#');
-  const [, name = '', arg] = (path || '/').split('/');
+  const [, name = '', arg, arg2] = (path || '/').split('/');
   const fn = routes[name] || dashboard;
   document.querySelectorAll('.nav a, .tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.route === name || (name === 'lesson' && a.dataset.route === 'learn') || (name === 'project' && a.dataset.route === 'projects')));
   view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
-  fn(arg ? decodeURIComponent(arg) : undefined);
+  fn(arg ? decodeURIComponent(arg) : undefined, arg2 ? decodeURIComponent(arg2) : undefined);
   wireCopy(view);
   if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   else window.scrollTo({ top: 0 });
@@ -131,7 +133,7 @@ function dashboard() {
     <div>
       <div class="eyebrow">${hello} 👋</div>
       <h1>${doneLessons ? 'Welcome back to Rust.' : 'Learn Rust from the ground up.'}</h1>
-      <p class="muted">${doneLessons ? `You have finished ${doneLessons} of ${LESSONS.length} lessons.` : `${LESSONS.length} lessons, ${graded} coding exercises checked by the real Rust compiler, and ${PROJECTS.length} portfolio projects. Plan: ${s.settings.minutes} minutes a day.`}</p>
+      <p class="muted">${doneLessons ? `You have finished ${doneLessons} of ${LESSONS.length} lessons.` : `${LESSONS.length} lessons, ${graded} lesson exercises and ${practiceTotals()} practice problems checked by the real Rust compiler, and ${PROJECTS.length} portfolio projects. Plan: ${s.settings.minutes} minutes a day.`}</p>
       <div class="hero-actions">
         <a class="btn btn-primary btn-lg" href="#/today">${todayPlan ? "Start today's session" : 'Open my next session'} →</a>
         <a class="btn btn-ghost" href="#/lesson/${nl.id}">Continue: ${esc(nl.title)}</a>
@@ -226,7 +228,14 @@ function todayView() {
     <div class="today-list">${day.items.map((i) => todayItem(i)).join('')}
     ${day.review ? `<a class="card today-item" href="#/review"><span class="si-icon">🔁</span><div><strong>Spaced review · ${day.review} min</strong><p class="muted small">Mixed cards from everything you have finished. Mixing topics feels harder and works better.</p></div></a>` : ''}
     </div>
+    <section class="card" data-gym-next><h2>🏋️ Extra practice (optional)</h2><p class="muted small">Finding problems at your level…</p></section>
     <p class="muted small">Tip: decide now when you will do tomorrow's session ("after breakfast at my desk"). Planning when and where roughly doubles follow-through in studies of implementation intentions.</p>`;
+  nextProblems(3).then((next) => {
+    const box = view.querySelector('[data-gym-next]');
+    if (!box) return;
+    box.innerHTML = `<h2>🏋️ Extra practice (optional)</h2><p class="muted small">If you have time left, try these. They match the lessons you have finished, easiest first.</p>
+      ${next.length ? `<div class="gym-list">${next.map(({ x, l }) => `<a class="gym-row" href="#/practice/${l.moduleId}/${x.id}"><span class="gym-check"></span><span class="lvl lvl-${x.level}">${'●'.repeat(x.level)}${'○'.repeat(5 - x.level)}</span><span class="gym-title">${esc(x.title)}</span><span class="type-badge type-${x.type}">${TYPES[x.type].icon} ${TYPES[x.type].label}</span><span class="muted small gym-min">${x.minutes} min</span></a>`).join('')}</div>` : '<p class="muted">All caught up. <a href="#/practice">Browse the practice gym</a></p>'}`;
+  }).catch(() => {});
   view.querySelectorAll('[data-today-clip]').forEach((f) =>
     f.querySelector('.video-poster').addEventListener('click', () =>
       mountClip(f, { yt: f.dataset.yt, from: +f.dataset.from, to: +f.dataset.to, autoplay: true })
