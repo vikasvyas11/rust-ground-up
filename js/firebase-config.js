@@ -1,4 +1,4 @@
-// Firebase settings for optional accounts (username + password, progress synced across devices).
+// Firebase settings for optional accounts (email or username, plus a password; progress synced across devices).
 // Paste the firebaseConfig object from the Firebase console here
 // (Project settings > General > Your apps > Web app > SDK setup and configuration > Config).
 // These values are not secrets: every Firebase web app ships them to the browser.

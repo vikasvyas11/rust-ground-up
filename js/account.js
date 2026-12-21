@@ -1,4 +1,4 @@
-// Optional accounts: a username and password, with progress synced through Firebase
+// Optional accounts: an email or a username, plus a password, with progress synced through Firebase
 // (Auth for sign-in, Firestore for one progress document per account).
 // Nothing here runs until js/firebase-config.js holds a real config, so the app
 // keeps working exactly as before without it.
@@ -8,6 +8,7 @@ import { get, update, onChange, mergeStates } from './store.js';
 export const enabled = !!firebaseConfig.apiKey && !/^PASTE/i.test(firebaseConfig.apiKey);
 
 export const USERNAME_RULE = /^[a-z0-9_-]{3,24}$/;
+const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD = 8;
 const DIRTY_KEY = 'rust-ground-up:sync-dirty';
 const MAX_DOC_CHARS = 900_000; // a Firestore document holds up to about 1 MB
@@ -24,12 +25,17 @@ const emit = () => listeners.forEach((fn) => fn(account()));
 export const onAccountChange = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 
 export function account() {
-  return { enabled, ready, signedIn: !!user, username: user ? usernameOf(user) : '', status: { ...status } };
+  return { enabled, ready, signedIn: !!user, username: user ? displayName(user) : '', kind: user ? kindOf(user) : '', status: { ...status } };
 }
 
-const usernameOf = (u) => (u.email || '').split('@')[0];
+// Username accounts sign in to Firebase with a private address on USERNAME_DOMAIN that is never mailed.
+const isUsernameEmail = (email) => String(email || '').toLowerCase().endsWith(`@${USERNAME_DOMAIN}`);
+const kindOf = (u) => (isUsernameEmail(u.email) ? 'username' : 'email');
+const displayName = (u) => (kindOf(u) === 'username' ? u.email.split('@')[0] : u.email || '');
 export const normaliseUsername = (name) => String(name || '').trim().toLowerCase();
-const emailFor = (name) => `${normaliseUsername(name)}@${USERNAME_DOMAIN}`;
+/** An email signs in as itself; anything without @ is a username. */
+export const isEmail = (id) => String(id || '').includes('@');
+const emailFor = (id) => (isEmail(id) ? String(id).trim().toLowerCase() : `${normaliseUsername(id)}@${USERNAME_DOMAIN}`);
 
 const setDirty = (v) => { try { v ? localStorage.setItem(DIRTY_KEY, '1') : localStorage.removeItem(DIRTY_KEY); } catch {} };
 const isDirty = () => { try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch { return false; } };
@@ -80,12 +86,22 @@ export function checkUsername(name) {
   return '';
 }
 
+export function checkEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!EMAIL_RULE.test(e) || isUsernameEmail(e)) return 'Enter a full email address, like name@example.com.';
+  return '';
+}
+
+/** Check a sign-up or sign-in name: an email if it has @, otherwise a username. */
+export const checkId = (id) => (isEmail(id) ? checkEmail(id) : checkUsername(id));
+
 const MESSAGES = {
-  'auth/email-already-in-use': 'That username is taken. Try another one.',
-  'auth/invalid-credential': 'That username and password do not match an account.',
-  'auth/wrong-password': 'That username and password do not match an account.',
-  'auth/user-not-found': 'That username and password do not match an account.',
-  'auth/invalid-email': 'Usernames are 3 to 24 characters: letters, numbers, _ and - only.',
+  'auth/email-already-in-use': 'That email or username already has an account. Sign in instead, or pick another.',
+  'auth/invalid-credential': 'Those details do not match an account. Check the email or username and the password.',
+  'auth/wrong-password': 'Those details do not match an account. Check the email or username and the password.',
+  'auth/user-not-found': 'Those details do not match an account. Check the email or username and the password.',
+  'auth/invalid-email': 'That email or username is not valid.',
+  'auth/missing-email': 'Enter the email address you signed up with.',
   'auth/weak-password': `Use a password of at least ${MIN_PASSWORD} characters.`,
   'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
   'auth/network-request-failed': 'No connection to the account service. Check your internet and try again.',
@@ -95,7 +111,7 @@ const MESSAGES = {
 const friendly = (err) => MESSAGES[err?.code] || 'Something went wrong. Please try again.';
 
 export async function signUp(name, password) {
-  const bad = checkUsername(name);
+  const bad = checkId(name);
   if (bad) throw new Error(bad);
   if (String(password).length < MIN_PASSWORD) throw new Error(`Use a password of at least ${MIN_PASSWORD} characters.`);
   const { auth, authInst } = await load();
@@ -104,10 +120,19 @@ export async function signUp(name, password) {
 }
 
 export async function signIn(name, password) {
-  if (checkUsername(name)) throw new Error('That username and password do not match an account.');
+  if (checkId(name)) throw new Error(MESSAGES['auth/invalid-credential']);
   const { auth, authInst } = await load();
   try { await auth.signInWithEmailAndPassword(authInst, emailFor(name), password); }
   catch (err) { throw new Error(friendly(err)); }
+}
+
+/** Email accounts only: Firebase emails a reset link from its own address (free plan, no email service). */
+export async function resetPassword(email) {
+  const bad = checkEmail(email);
+  if (bad) throw new Error(isEmail(email) ? bad : 'Username accounts cannot reset a password. Only accounts made with an email can.');
+  const { auth, authInst } = await load();
+  try { await auth.sendPasswordResetEmail(authInst, String(email).trim().toLowerCase()); }
+  catch (err) { if (err?.code !== 'auth/user-not-found') throw new Error(friendly(err)); }
 }
 
 export async function signOutAccount() {
@@ -163,7 +188,8 @@ async function syncOnce() {
     let upload = mergedText;
     if (upload.length > MAX_DOC_CHARS) upload = JSON.stringify(slim(merged));
     if (upload !== remoteText) {
-      await store.setDoc(ref, { app: 'rust-ground-up', v: 1, username: usernameOf(u), data: upload, updatedAt: store.serverTimestamp() });
+      const who = kindOf(u) === 'username' ? { username: displayName(u) } : {};
+      await store.setDoc(ref, { app: 'rust-ground-up', v: 1, kind: kindOf(u), ...who, data: upload, updatedAt: store.serverTimestamp() });
     }
     setDirty(false);
     status = { state: 'synced', at: new Date().toISOString(), error: '' };

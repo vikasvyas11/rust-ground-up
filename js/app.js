@@ -10,7 +10,7 @@ import { mountClip } from './clip.js';
 import { createEditor } from './editor.js';
 import { runRust, playgroundUrl } from './runner.js';
 import { confetti, toast, floatXP } from './fx.js';
-import { enabled as accountsOn, account, initAccount, onAccountChange, signUp, signIn, signOutAccount, syncNow, checkUsername, normaliseUsername, MIN_PASSWORD } from './account.js';
+import { enabled as accountsOn, account, initAccount, onAccountChange, signUp, signIn, signOutAccount, syncNow, resetPassword, checkId, isEmail, normaliseUsername, MIN_PASSWORD } from './account.js';
 import { esc, ytEmbed, ytLink, fmtDate, fmtMin, ring, toSec } from './ui.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -632,8 +632,10 @@ function settingsView() {
 }
 
 // ---------- account (optional; only shown once js/firebase-config.js is filled in) ----------
-const NO_RECOVERY = `<div class="callout warn" role="note"><strong>⚠️ There is no way to recover or reset a forgotten password.</strong> Accounts have no email address attached, so nobody can send you a reset link or get you back in, not even the site owner. Write your password down somewhere safe or keep it in a password manager. If you do lose it, the progress on this device stays here, and backup files still work.</div>`;
+const NO_RECOVERY = `<div class="callout warn" role="note"><strong>⚠️ There is no way to recover or reset a forgotten password.</strong> Username accounts have no email address attached, so nobody can send you a reset link or get you back in, not even the site owner. Write your password down somewhere safe or keep it in a password manager. If you do lose it, the progress on this device stays here, and backup files still work.</div>`;
 let accountTab = 'signup';
+let signupKind = 'email';
+let resetOpen = false;
 
 function renderAccount() {
   const box = $('#account-box');
@@ -643,48 +645,84 @@ function renderAccount() {
   if (a.signedIn) {
     const st = a.status;
     const line = st.state === 'syncing' ? 'Syncing…' : st.state === 'error' ? `⚠️ ${esc(st.error)}` : st.at ? `✓ Synced ${new Date(st.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
+    const reminder = a.kind === 'username'
+      ? 'Reminder: this is a username account, so a forgotten password cannot be recovered or reset. Keep it written down or in a password manager.'
+      : 'If you ever forget your password, use Forgot password on the sign-in form and we will email you a reset link.';
     box.innerHTML = `<h2>👤 Account</h2>
       <p>Signed in as <strong>${esc(a.username)}</strong>. Your progress is saved to your account and follows you to any device where you sign in.</p>
       <p class="small ${st.state === 'error' ? 'bad-text' : 'muted'}" id="account-status">${line}</p>
       <div class="ex-actions"><button class="btn btn-secondary" id="acc-sync">🔄 Sync now</button><button class="btn btn-ghost" id="acc-out">Sign out</button></div>
-      <p class="small muted">Signing out keeps a copy of your progress on this device. Reminder: a forgotten password cannot be recovered or reset, so keep it written down or in a password manager.</p>`;
+      <p class="small muted">Signing out keeps a copy of your progress on this device. ${reminder}</p>`;
     $('#acc-sync').onclick = () => syncNow();
     $('#acc-out').onclick = async () => { await signOutAccount(); toast('Signed out'); };
     return;
   }
   if (a.status.state === 'error' && a.status.error) { box.innerHTML = `<h2>👤 Account</h2><p class="bad-text">${esc(a.status.error)}</p>`; return; }
   const up = accountTab === 'signup';
+  const byEmail = signupKind === 'email';
+  let form;
+  if (up) {
+    form = `<div class="seg seg-sm" role="group" aria-label="Sign up with"><button type="button" class="${byEmail ? 'on' : ''}" aria-pressed="${byEmail}" data-acc-kind="email">With email</button><button type="button" class="${byEmail ? '' : 'on'}" aria-pressed="${!byEmail}" data-acc-kind="username">With a username</button></div>
+      ${byEmail
+        ? `<label>Email<input name="ident" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+           <p class="small muted">Used only to sign in and to send you a reset link if you forget your password. No newsletters, and no checking email needed.</p>`
+        : `<label>Username<input name="ident" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24"></label>
+           <p class="small muted">3 to 24 characters: letters, numbers, _ and -. Not case-sensitive. Avoid using your full name.</p>`}
+      <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="${MIN_PASSWORD}"></label>
+      <label>Password again<input name="password2" type="password" autocomplete="new-password" required></label>
+      ${byEmail ? '' : `${NO_RECOVERY}
+      <p class="small muted">Want to be able to reset a forgotten password? <button type="button" class="linkish" data-acc-kind="email">Sign up with an email instead</button>.</p>
+      <label class="check"><input type="checkbox" name="ack" required> I understand that a forgotten password cannot be recovered or reset.</label>`}`;
+  } else if (resetOpen) {
+    form = `<p class="muted">Enter the email you signed up with and we will send you a link to choose a new password. Check your spam folder if it does not arrive in a few minutes.</p>
+      <label>Email<input name="ident" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>`;
+  } else {
+    form = `<label>Email or username<input name="ident" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>`;
+  }
+  const submit = up ? 'Create account' : resetOpen ? 'Send reset link' : 'Sign in';
+  const after = up ? ''
+    : resetOpen ? '<p class="small"><button type="button" class="linkish" id="acc-reset-back">Back to sign in</button></p>'
+    : '<p class="small"><button type="button" class="linkish" id="acc-forgot">Forgot password?</button> <span class="muted">Only accounts made with an email can reset a password. A username account cannot be recovered, but you can make a new account and the progress on this device comes with you.</span></p>';
   box.innerHTML = `<h2>👤 Account</h2>
-    <p class="muted">Optional. Make an account with a username and password to keep your progress on all your devices. No email needed. The progress already on this device is added to your account when you sign in.</p>
+    <p class="muted">Optional. Make an account with your email or a username, plus a password, to keep your progress on all your devices. The progress already on this device is added to your account when you sign in.</p>
     <div class="seg" role="tablist" aria-label="Account"><button role="tab" aria-selected="${up}" class="${up ? 'on' : ''}" data-acc-tab="signup">Create account</button><button role="tab" aria-selected="${!up}" class="${up ? '' : 'on'}" data-acc-tab="signin">Sign in</button></div>
     <form id="acc-form" class="acc-form" novalidate>
-      <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24"></label>
-      ${up ? '<p class="small muted">3 to 24 characters: letters, numbers, _ and -. Not case-sensitive. Avoid using your full name.</p>' : ''}
-      <label>Password<input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required minlength="${up ? MIN_PASSWORD : 1}"></label>
-      ${up ? `<label>Password again<input name="password2" type="password" autocomplete="new-password" required></label>
-      ${NO_RECOVERY}
-      <label class="check"><input type="checkbox" name="ack" required> I understand that a forgotten password cannot be recovered or reset.</label>` : ''}
+      ${form}
       <p class="small bad-text" id="acc-err" role="alert"></p>
-      <button class="btn btn-primary" type="submit">${up ? 'Create account' : 'Sign in'}</button>
+      <p class="small good-text" id="acc-ok" role="status"></p>
+      <button class="btn btn-primary" type="submit">${submit}</button>
     </form>
-    ${up ? '' : '<p class="small muted">Forgot your password? It cannot be reset. You can make a new account with a different username, and the progress on this device comes with you.</p>'}`;
-  box.querySelectorAll('[data-acc-tab]').forEach((b) => b.onclick = () => { accountTab = b.dataset.accTab; renderAccount(); });
+    ${after}`;
+  const keep = (fn) => () => { const v = box.querySelector('[name=ident]')?.value || ''; fn(); renderAccount(); const f = box.querySelector('[name=ident]'); if (f && v) f.value = v; };
+  box.querySelectorAll('[data-acc-tab]').forEach((b) => b.onclick = keep(() => { accountTab = b.dataset.accTab; resetOpen = false; }));
+  box.querySelectorAll('[data-acc-kind]').forEach((b) => b.onclick = () => { signupKind = b.dataset.accKind; renderAccount(); });
+  const forgot = $('#acc-forgot'); if (forgot) forgot.onclick = keep(() => { resetOpen = true; });
+  const back = $('#acc-reset-back'); if (back) back.onclick = keep(() => { resetOpen = false; });
   $('#acc-form').onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target, err = $('#acc-err'), btn = f.querySelector('[type=submit]');
-    const name = f.username.value, pw = f.password.value;
-    err.textContent = '';
+    const f = e.target, err = $('#acc-err'), ok = $('#acc-ok'), btn = f.querySelector('[type=submit]');
+    const id = f.ident.value.trim(), pw = f.password?.value || '';
+    err.textContent = ''; ok.textContent = '';
     if (up) {
-      const bad = checkUsername(name);
+      if (byEmail !== isEmail(id)) return (err.textContent = byEmail ? 'Enter a full email address, like name@example.com.' : 'Usernames cannot contain @. To sign up with an email, choose "With email" above.');
+      const bad = checkId(id);
       if (bad) return (err.textContent = bad);
       if (pw.length < MIN_PASSWORD) return (err.textContent = `Use a password of at least ${MIN_PASSWORD} characters.`);
       if (pw !== f.password2.value) return (err.textContent = 'The two passwords do not match.');
-      if (!f.ack.checked) return (err.textContent = 'Please tick the box to confirm you have read the warning about passwords.');
-    } else if (!name || !pw) return (err.textContent = 'Enter your username and password.');
+      if (!byEmail && !f.ack.checked) return (err.textContent = 'Please tick the box to confirm you have read the warning about passwords.');
+    } else if (!id || (!resetOpen && !pw)) return (err.textContent = resetOpen ? 'Enter the email you signed up with.' : 'Enter your email or username and your password.');
     btn.disabled = true;
     try {
-      await (up ? signUp(name, pw) : signIn(name, pw));
-      toast(up ? `Account ${normaliseUsername(name)} created` : `Signed in as ${normaliseUsername(name)}`, 'good');
+      if (resetOpen && !up) {
+        await resetPassword(id);
+        ok.textContent = `If ${id} has an account, a reset link is on its way. Open it, choose a new password, then sign in here.`;
+        btn.disabled = false;
+        return;
+      }
+      await (up ? signUp(id, pw) : signIn(id, pw));
+      const shown = isEmail(id) ? id.toLowerCase() : normaliseUsername(id);
+      toast(up ? `Account created for ${shown}` : `Signed in as ${shown}`, 'good');
     } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
   };
 }
@@ -696,6 +734,7 @@ function updateAccountChrome() {
   pill.hidden = !a.ready;
   pill.textContent = a.signedIn ? `👤 ${a.username}${a.status.state === 'error' ? ' ⚠️' : ''}` : '👤 Sign in';
   pill.title = a.signedIn ? `Signed in as ${a.username}` : 'Make an account or sign in to sync your progress';
+  if (a.signedIn && a.kind === 'email') pill.textContent = `👤 ${a.username.split('@')[0]}${a.status.state === 'error' ? ' ⚠️' : ''}`;
 }
 
 onAccountChange(() => {

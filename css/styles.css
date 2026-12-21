@@ -540,3 +540,8 @@ body.big-video { overflow: hidden; }
 .callout.warn { background: rgba(217, 119, 6, .12); border: 1px solid rgba(217, 119, 6, .45); color: var(--ink); }
 .bad-text { color: var(--bad); }
 .bad-text:empty { display: none; }
+.seg-sm { margin-bottom: .2rem; }
+.seg-sm button { padding: .35rem .8rem; font-size: .88rem; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.good-text { color: var(--good); }
+.good-text:empty { display: none; }

@@ -71,7 +71,8 @@ REQ = [
  ("7. Phase 2", "A narration script per lesson for the PC to render", "34 new scripts in tools/video/lessons, checked for length and code", "done", "Videos appear in lessons once rendered and pushed"),
  ("7. Phase 2", "Render a 1080p video for every lesson", "PC render list handed over", "pending", "Needs the PC session"),
  ("8. Accounts", "Simple username and password sign-in so progress follows you across devices, with no email verification", "Optional accounts in Settings on Firebase's free Spark plan; progress synced through Firestore", "partial", "Switched on once the Firebase config is added to js/firebase-config.js"),
- ("8. Accounts", "Warn people that a forgotten password cannot be restored", "Warning on the sign-up form (with a tick box) and in Settings when signed in", "done", ""),
+ ("8. Accounts", "Warn people that a forgotten password cannot be restored", "Warning on the username sign-up form (with a tick box) and in Settings when signed in", "done", ""),
+ ("8. Accounts", "Sign up with an email or a username", "Choice of email or username on sign-up; one sign-in field takes either; Forgot password emails a reset link for email accounts", "partial", "Firebase's own reset emails, free on Spark; switched on with the config"),
  ("8. Accounts", "Everything free", "Firebase Spark plan, no card; the app works as before without an account", "done", ""),
 ]
 
@@ -165,7 +166,7 @@ page("index.html", "Blueprint and PRD", f"""
 <tr><td>Optional videos without a public chapter list are cut by time</td><td>YouTube blocked automated reading of video pages; cutting by time still keeps clips short.</td></tr>
 <tr><td>Personal and CV details stay out of the repo</td><td>The repo is public.</td></tr>
 <tr><td>Cloud writes the scripts; your PC renders the videos</td><td>Remotion and voice models cannot be downloaded in the cloud build; your PC has them, and a lesson links its video automatically once the MP4 and captions are pushed.</td></tr>
-<tr><td>Optional accounts use Firebase (Spark plan) with a username turned into a private sign-in address</td><td>Free with no card and no email service; Firebase handles password storage; see the Accounts page.</td></tr>
+<tr><td>Optional accounts use Firebase (Spark plan): email or username, plus a password</td><td>Free with no card and no email service of our own; Firebase handles password storage and reset emails for email accounts; usernames become a private sign-in address. See the Accounts page.</td></tr>
 <tr><td>Every code sample in lessons, guides and video scripts is compiled in CI</td><td>Samples marked rust,check must run; rust,check-fail must fail to compile, so the "common mistakes" really are mistakes.</td></tr></tbody></table>
 
 <h2>Repository map</h2>
@@ -175,14 +176,15 @@ page("index.html", "Blueprint and PRD", f"""
 """)
 # ---------------- Accounts ----------------
 page("accounts.html", "Accounts", """
-<h1>Accounts: username and password sync</h1>
-<p class="muted">Optional accounts so a learner's progress follows them to any device. Free, with no email address and no verification emails.</p>
+<h1>Accounts: email or username, with a password</h1>
+<p class="muted">Optional accounts so a learner's progress follows them to any device. Free, with no email service to run and no verification step.</p>
 
 <h2>How it works for learners</h2>
 <ul>
 <li>Settings has an <strong>Account</strong> section with <em>Create account</em> and <em>Sign in</em>. A 👤 button in the top bar leads there.</li>
-<li>Usernames are 3 to 24 characters: letters, numbers, <code>_</code> and <code>-</code>, not case-sensitive. Passwords are at least 8 characters and typed twice on sign-up.</li>
-<li><strong>There is no way to recover or reset a forgotten password.</strong> No email is attached to an account, so nobody can send a reset link, not even the site owner. The sign-up form says this and asks the learner to tick a box confirming they understand; Settings repeats it while signed in.</li>
+<li>Sign-up offers two kinds of account: <strong>with email</strong> (the default) or <strong>with a username</strong>. Passwords are at least 8 characters and typed twice. Sign-in has one field that takes either: anything with <code>@</code> is treated as an email.</li>
+<li><strong>Email accounts</strong> can use <em>Forgot password?</em> on the sign-in form. Firebase emails a reset link from its own address (free on the Spark plan, about 150 a day); the learner chooses a new password on Firebase's page and signs in again. No email is sent at sign-up and no verification is needed.</li>
+<li><strong>Username accounts</strong> are 3 to 24 characters: letters, numbers, <code>_</code> and <code>-</code>, not case-sensitive. <strong>A forgotten password cannot be recovered or reset</strong>, because no email is attached, not even by the site owner. The sign-up form says this, suggests an email instead, and asks the learner to tick a box confirming they understand; Settings repeats it while signed in.</li>
 <li>On sign-in, the progress already on the device is merged into the account (nothing finished on either side is lost), then kept in sync: a few seconds after each change, when the app comes back into view, and when the connection returns.</li>
 <li>Plan settings follow the most recent edit: a device that changed its plan since the last sync pushes it; otherwise it takes the account's plan.</li>
 <li>Signing out keeps a copy of the progress on that device. Using the app without an account works exactly as before, and the sync link and backup file still work for everyone.</li>
@@ -190,8 +192,8 @@ page("accounts.html", "Accounts", """
 
 <h2>How it works inside</h2>
 <ul>
-<li><strong>Firebase Authentication</strong> (Email/Password provider). Each username becomes a private sign-in address, <code>username@users.rust-ground-up.app</code>, that is never shown or mailed. Firebase stores the password hashed; this app does not keep it.</li>
-<li><strong>Cloud Firestore</strong> keeps one document per account at <code>progress/{uid}</code> with fields <code>data</code> (the progress as JSON text), <code>username</code>, <code>app</code>, <code>v</code> and <code>updatedAt</code>. If progress ever grows past about 900 KB, saved exercise code is left out of the upload; results are kept.</li>
+<li><strong>Firebase Authentication</strong> (Email/Password provider) for both kinds. Email accounts sign in with their own address. Each username becomes a private sign-in address, <code>username@users.rust-ground-up.app</code>, that is never shown or mailed; real emails on that domain are refused. Firebase stores the password hashed; this app does not keep it.</li>
+<li><strong>Cloud Firestore</strong> keeps one document per account at <code>progress/{uid}</code> with fields <code>data</code> (the progress as JSON text), <code>kind</code> (email or username), <code>username</code> (username accounts only), <code>app</code>, <code>v</code> and <code>updatedAt</code>. Email addresses are not copied into the document. If progress ever grows past about 900 KB, saved exercise code is left out of the upload; results are kept.</li>
 <li>The Firebase web SDK loads from Google's CDN (<code>www.gstatic.com/firebasejs</code>) only when accounts are switched on. Code: <code>js/account.js</code>; settings: <code>js/firebase-config.js</code>.</li>
 <li>While <code>apiKey</code> in <code>js/firebase-config.js</code> still starts with <code>PASTE</code>, all account UI is hidden and no Firebase code loads.</li>
 </ul>
@@ -199,7 +201,7 @@ page("accounts.html", "Accounts", """
 <h2>Setting up Firebase (free Spark plan)</h2>
 <ol>
 <li>In the <a href="https://console.firebase.google.com/">Firebase console</a>, create a project. Google Analytics is not needed. Stay on the Spark (no-cost) plan.</li>
-<li><strong>Authentication</strong> &gt; Get started &gt; Sign-in method: enable <strong>Email/Password</strong> (leave "Email link" off).</li>
+<li><strong>Authentication</strong> &gt; Get started &gt; Sign-in method: enable <strong>Email/Password</strong> (leave "Email link (passwordless sign-in)" off: the free plan allows only 5 of those emails a day). Password reset emails need no extra setup; their wording can be changed under Authentication &gt; Templates.</li>
 <li><strong>Authentication</strong> &gt; Settings &gt; Authorized domains: add <code>vikasvyas11.github.io</code>.</li>
 <li><strong>Firestore Database</strong> &gt; Create database (production mode, any nearby location), then set these rules and publish:
 <pre><code>rules_version = '2';
@@ -215,11 +217,11 @@ service cloud.firestore {
 </ol>
 
 <h2>Free-plan limits</h2>
-<p>The Spark plan's daily Firestore allowance (tens of thousands of reads and writes) is far more than one learner needs: a handful of reads and a few dozen writes a day. If a limit is ever reached, sync pauses until the next day and progress keeps saving in the browser.</p>
+<p>Firebase sends up to about 150 password reset emails a day on the free plan, from an address on <code>firebaseapp.com</code>, so a learner may need to check their spam folder. The Spark plan's daily Firestore allowance (tens of thousands of reads and writes) is far more than one learner needs: a handful of reads and a few dozen writes a day. If a limit is ever reached, sync pauses until the next day and progress keeps saving in the browser.</p>
 
 <h2>Known limits</h2>
 <ul>
-<li>No password reset or recovery, by design (no email).</li>
+<li>Username accounts have no password reset or recovery, by design (no email).</li>
 <li>No change-password or delete-account button yet; an account can be deleted in the Firebase console (Authentication &gt; Users, and its <code>progress</code> document).</li>
 <li>Usernames cannot be changed.</li>
 </ul>
