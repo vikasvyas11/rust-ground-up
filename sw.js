@@ -1,6 +1,6 @@
 // Offline support: cache the app shell so lessons open without a connection.
 // Running code still needs the internet (it compiles on the Rust Playground).
-const CACHE = 'rgu-v3';
+const CACHE = 'rgu-v4';
 const SHELL = [
   './', './index.html', './css/styles.css', './manifest.webmanifest', './assets/icon.svg',
   './js/app.js', './js/lesson.js', './js/clip.js', './js/editor.js', './js/runner.js', './js/runner-core.js', './js/planner.js',
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   if (url.origin === location.origin) {
     // Network first so updates show up; fall back to cache offline.
-    e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request)));
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request)));
   } else if (url.hostname === 'cdnjs.cloudflare.com' || url.hostname.endsWith('gstatic.com') || url.hostname === 'fonts.googleapis.com') {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; })));
   }

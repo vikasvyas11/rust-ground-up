@@ -41,11 +41,18 @@ export function mountClip(host, opts) {
       </div>
     </div>`;
   const q = (s) => host.querySelector(s);
-  let player, timer, speedI = 0, destroyed = false;
+  let player, timer, readyTimer, speedI = 0, destroyed = false, fellBack = false;
 
   const fallback = () => {
+    if (destroyed || fellBack) return;
+    fellBack = true;
+    player = null;
+    clearInterval(timer);
+    const screen = q('.clip-screen');
+    screen.querySelectorAll('iframe, .clip-target').forEach((n) => n.remove());
+    q('.clip-cover').hidden = true;
     // API unavailable: the plain embed still honours start and end.
-    q('.clip-target').outerHTML = `<iframe src="${ytEmbed({ yt }, from, to)}&autoplay=${opts.autoplay ? 1 : 0}" title="${title || 'Video clip'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    screen.insertAdjacentHTML('afterbegin', `<iframe src="${ytEmbed({ yt }, from, to)}&autoplay=${opts.autoplay ? 1 : 0}" title="${title || 'Video clip'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`);
     q('.clip-bar').innerHTML = `<span class="clip-time">Clip ${fmtTime(from)} → ${fmtTime(to)} (${fmtTime(len)}); the player stops at the end.</span>`;
   };
 
@@ -77,11 +84,16 @@ export function mountClip(host, opts) {
   (plain ? Promise.reject(new Error('plain')) : loadApi())
     .then((YT) => {
       if (destroyed) return;
+      readyTimer = setTimeout(() => { try { player?.destroy(); } catch {} fallback(); }, 15000);
       player = new YT.Player(q('.clip-target'), {
         host: 'https://www.youtube-nocookie.com',
         videoId: yt,
         playerVars: { start: Math.floor(from), end: Math.ceil(to), controls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, disablekb: 1, autoplay: opts.autoplay ? 1 : 0 },
         events: {
+          onReady: () => clearTimeout(readyTimer),
+          // A video that refuses the controlled player (error 101/150, region or
+          // network blocks) gets YouTube's plain embed, which still stops at `to`.
+          onError: () => { clearTimeout(readyTimer); clearInterval(timer); try { player.destroy(); } catch {} fallback(); },
           onStateChange: (e) => {
             const playing = e.data === YT.PlayerState.PLAYING;
             q('[data-act="play"]').textContent = playing ? '❚❚' : '▶';
@@ -112,5 +124,5 @@ export function mountClip(host, opts) {
     }
   });
 
-  return { destroy() { destroyed = true; clearInterval(timer); player?.destroy?.(); } };
+  return { destroy() { destroyed = true; clearInterval(timer); clearTimeout(readyTimer); player?.destroy?.(); } };
 }
