@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.633
+Up to now, our data has been loose variables. A station name here, a temperature there.
+
+00:00:06.000 --> 00:00:12.333
+Today we bundle them into our own types with structs. If you know Python dataclasses, you'll feel right at home.
+
+00:00:13.600 --> 00:00:15.900
+Here's the same record in both languages.
+
+00:00:16.233 --> 00:00:19.567
+The struct declares a brand-new type with named, typed fields.
+
+00:00:19.933 --> 00:00:26.000
+And the derive line gives you printing, copying and equality, much like the dataclass decorator does.
+
+00:00:27.267 --> 00:00:31.867
+To make one, you fill in every field. There's no such thing as a half-built record.
+
+00:00:32.233 --> 00:00:38.400
+You read fields with a dot. And because we derived Debug, the question-mark format prints the whole thing.
+
+00:00:39.667 --> 00:00:45.633
+Ownership works field by field. The struct owns its station String, and that String owns its text.
+
+00:00:45.967 --> 00:00:51.900
+Drop the reading and everything inside goes with it. Assign it somewhere else and the whole record moves.
+
+00:00:53.200 --> 00:00:58.167
+Two handy shortcuts. If a variable has the same name as a field, just write it once.
+
+00:00:58.500 --> 00:01:06.233
+And dot dot fills the remaining fields from another record. Careful, though: it moves String fields, which is why we clone first.
+
+00:01:07.533 --> 00:01:14.233
+The first mistake almost everyone hits: printing a struct with the question-mark format, without deriving Debug.
+
+00:01:14.600 --> 00:01:22.833
+Error E0277: Reading doesn't implement Debug. One line fixes it: add derive Debug above the struct.
+
+00:01:24.067 --> 00:01:27.700
+Last trick: tuple structs. Wrap a plain number in a named type.
+
+00:01:28.033 --> 00:01:31.833
+Now you can't pass a Fahrenheit value where Celsius is expected.
+
+00:01:32.200 --> 00:01:39.233
+Unit mix-ups have literally lost spacecraft. Here the compiler catches them for free, with zero run-time cost.
+
+00:01:40.500 --> 00:01:43.233
+Recap. A struct is your own type with named fields.
+
+00:01:43.600 --> 00:01:49.167
+Derive gives you printing, cloning and equality for free. And newtypes stop unit mix-ups.
+
+00:01:49.500 --> 00:01:53.467
+Now model some real records in the exercises. Have fun with it!

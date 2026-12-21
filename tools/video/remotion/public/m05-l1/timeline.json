@@ -1,0 +1,312 @@
+{
+ "name": "m05-l1",
+ "title": "References and borrowing",
+ "fps": 30,
+ "frames": 3861,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "References and borrowing",
+    "subtitle": "Use a value without taking it",
+    "tag": "Module 5 \u00b7 Borrowing"
+   },
+   "frames": 343,
+   "sentences": [
+    {
+     "c": "Last time, passing a String to a function meant giving it away. That gets old really fast.",
+     "f0": 14,
+     "f1": 175
+    },
+    {
+     "c": "Today we fix it with borrowing, the feature you'll use more than any other in Rust.",
+     "f0": 186,
+     "f1": 318
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "first-borrow",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn length(s: &String) -> usize {",
+     "    s.len()",
+     "}",
+     "",
+     "let name = String::from(\"Ferris\");",
+     "let n = length(&name);",
+     "println!(\"{name} has {n} letters\");"
+    ],
+    "highlight": [
+     5
+    ],
+    "note": "&name lends the String: no move, no copy",
+    "tone": "good"
+   },
+   "frames": 380,
+   "sentences": [
+    {
+     "c": "Put an ampersand in front of name, and you create a reference.",
+     "f0": 356,
+     "f1": 454
+    },
+    {
+     "c": "The function can read the String, but it doesn't own it, so nothing is dropped when it returns.",
+     "f0": 464,
+     "f1": 612
+    },
+    {
+     "c": "And name is still perfectly usable afterwards.",
+     "f0": 623,
+     "f1": 699
+    }
+   ],
+   "from": 343
+  },
+  {
+   "id": "picture",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "name",
+      "ptr len=6 cap=6"
+     ],
+     [
+      "s",
+      "&name"
+     ]
+    ],
+    "heap": [
+     [
+      "h",
+      "\"Ferris\""
+     ]
+    ],
+    "arrows": [
+     [
+      "name",
+      "h"
+     ],
+     [
+      "s",
+      "name",
+      "teal"
+     ]
+    ]
+   },
+   "frames": 298,
+   "sentences": [
+    {
+     "c": "Here's the picture. name owns the text on the heap.",
+     "f0": 736,
+     "f1": 816
+    },
+    {
+     "c": "s is just a pointer to name. It's a borrow arrow, not an owner arrow, so it never frees anything.",
+     "f0": 827,
+     "f1": 997
+    }
+   ],
+   "from": 723
+  },
+  {
+   "id": "mut-borrow",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn add_unit(s: &mut String) {",
+     "    s.push_str(\" \u00b0C\");",
+     "}",
+     "",
+     "let mut reading = String::from(\"21.5\");",
+     "add_unit(&mut reading);",
+     "println!(\"{reading}\");"
+    ],
+    "highlight": [
+     0,
+     5
+    ],
+    "note": "&mut lends it for writing",
+    "tone": "violet"
+   },
+   "frames": 401,
+   "sentences": [
+    {
+     "c": "Need the function to change the value? Lend it with &mut.",
+     "f0": 1034,
+     "f1": 1145
+    },
+    {
+     "c": "You write mut in three places: the variable, the call and the parameter. That's on purpose, so anyone reading the call knows it might change.",
+     "f0": 1156,
+     "f1": 1398
+    }
+   ],
+   "from": 1021
+  },
+  {
+   "id": "rule",
+   "kind": "bullets",
+   "data": {
+    "heading": "The borrowing rule",
+    "items": [
+     "Many readers: any number of &T",
+     "Or one writer: exactly one &mut T",
+     "Never both at the same time",
+     "References must always be valid"
+    ]
+   },
+   "frames": 608,
+   "sentences": [
+    {
+     "c": "Here's the one rule to remember: many readers, or one writer. Never both.",
+     "f0": 1436,
+     "f1": 1565
+    },
+    {
+     "c": "Think of a shared spreadsheet. Ten people can read it, or one person can edit it. Editing while others read means they see half-finished rows.",
+     "f0": 1576,
+     "f1": 1832
+    },
+    {
+     "c": "Rust checks this while compiling, which is why data races simply can't happen in safe Rust.",
+     "f0": 1842,
+     "f1": 2006
+    }
+   ],
+   "from": 1422
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let mut readings = vec![21.5, 22.0];",
+     "let first = &readings[0];",
+     "readings.push(23.0);",
+     "println!(\"{first}\");"
+    ],
+    "error": "error[E0502]: cannot borrow `readings` as mutable",
+    "detail": "push may move the list, so first would point at freed memory"
+   },
+   "frames": 480,
+   "sentences": [
+    {
+     "c": "Now the mistake everyone makes. We hold a reference to the first reading, then push to the list.",
+     "f0": 2043,
+     "f1": 2199
+    },
+    {
+     "c": "Error E0502. And it's not pedantry: push might move the whole list to a bigger block, leaving first pointing at freed memory.",
+     "f0": 2210,
+     "f1": 2485
+    }
+   ],
+   "from": 2030
+  },
+  {
+   "id": "fix",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut readings = vec![21.5, 22.0];",
+     "let first = readings[0]; // f64 is Copy",
+     "readings.push(23.0);",
+     "println!(\"{first} of {}\", readings.len());"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Copy the number out, or finish reading before writing",
+    "tone": "good"
+   },
+   "frames": 399,
+   "sentences": [
+    {
+     "c": "Two easy fixes. Copy the number out, because floats are Copy.",
+     "f0": 2524,
+     "f1": 2634
+    },
+    {
+     "c": "Or just use first before the push. A borrow only lasts until its last use, so reordering lines fixes most borrow errors.",
+     "f0": 2644,
+     "f1": 2885
+    }
+   ],
+   "from": 2510
+  },
+  {
+   "id": "signatures",
+   "kind": "code",
+   "data": {
+    "file": "clean.rs",
+    "lines": [
+     "fn mean(xs: &[f64]) -> f64",
+     "fn clamp(xs: &mut [f64], lo: f64, hi: f64)",
+     "fn archive(xs: Vec<f64>)"
+    ],
+    "note": "Read the signature: read, change, or take",
+    "tone": "teal"
+   },
+   "frames": 484,
+   "sentences": [
+    {
+     "c": "In real data code, the signatures tell the whole story.",
+     "f0": 2922,
+     "f1": 3016
+    },
+    {
+     "c": "mean takes a shared borrow, so it only reads. clamp takes &mut, so it can fix outliers in place, without copying.",
+     "f0": 3026,
+     "f1": 3259
+    },
+    {
+     "c": "And archive takes ownership, so the list is gone afterwards.",
+     "f0": 3270,
+     "f1": 3368
+    }
+   ],
+   "from": 2909
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "& lends a value for reading",
+     "&mut lends it for writing",
+     "Many readers or one writer, never both"
+    ]
+   },
+   "frames": 468,
+   "sentences": [
+    {
+     "c": "Recap. & lends a value for reading, and &mut lends it for writing.",
+     "f0": 3406,
+     "f1": 3552
+    },
+    {
+     "c": "And it's always many readers or one writer, never both.",
+     "f0": 3562,
+     "f1": 3655
+    },
+    {
+     "c": "Now go untangle some borrows in the exercises. You'll start spotting the pattern in no time.",
+     "f0": 3666,
+     "f1": 3836
+    }
+   ],
+   "from": 3393
+  }
+ ]
+}

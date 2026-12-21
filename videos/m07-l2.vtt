@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:04.033
+Enums are great, but how do you actually work with them? With match.
+
+00:00:04.400 --> 00:00:08.533
+It's one of the features people miss most when they go back to other languages.
+
+00:00:09.800 --> 00:00:15.000
+match compares a value against patterns, top to bottom, and the first one that fits wins.
+
+00:00:15.333 --> 00:00:20.167
+You can match one value, several with a bar, a whole range, or add a guard with if.
+
+00:00:20.500 --> 00:00:22.533
+And the underscore catches everything else.
+
+00:00:23.800 --> 00:00:27.600
+Here's the superpower: a match must cover every possible value.
+
+00:00:27.933 --> 00:00:35.033
+So when you add a new variant next year, the compiler lists every match you need to update. Nothing slips through to production.
+
+00:00:36.267 --> 00:00:40.233
+Patterns can also look inside a value. This is called destructuring.
+
+00:00:40.567 --> 00:00:50.467
+Each arm checks the variant and pulls out its fields in one go. A guard spots checkpoint heartbeats, and a range separates short outages from real alerts.
+
+00:00:50.800 --> 00:00:54.067
+Compare that with a long chain of isinstance checks in Python!
+
+00:00:55.333 --> 00:00:59.867
+When you only care about one case, a full match is wordy. Use if let instead.
+
+00:01:00.233 --> 00:01:08.133
+And let else is the happy-path version: the pattern must fit, or you bail out right away. Perfect for skipping bad input in a parser.
+
+00:01:09.400 --> 00:01:11.567
+And the classic mistake? Forgetting a case.
+
+00:01:11.933 --> 00:01:17.400
+Error E0004: non-exhaustive patterns, Level High not covered.
+
+00:01:17.767 --> 00:01:23.267
+Add the missing arm. Reach for the underscore only when everything else truly behaves the same.
+
+00:01:24.533 --> 00:01:28.767
+Recap. A match has to cover every value, and the compiler checks it for you.
+
+00:01:29.100 --> 00:01:34.600
+Patterns pull values apart as they match. And if let and let else handle the one-case jobs.
+
+00:01:34.967 --> 00:01:38.600
+Now go route some log lines in the exercises. You've got this!

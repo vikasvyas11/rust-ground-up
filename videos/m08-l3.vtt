@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.433
+Hi! If you've ever done a value counts or a group-by in pandas, this lesson is going to feel like home.
+
+00:00:07.733 --> 00:00:15.967
+Here's the same word count in both languages. A HashMap is Rust's dict: every key has one type, and every value has one type.
+
+00:00:16.300 --> 00:00:20.500
+And notice the last line. A missing key isn't a KeyError, it's just None.
+
+00:00:21.800 --> 00:00:27.300
+Ownership still applies. Insert moves the String into the map, so the map owns it from now on.
+
+00:00:27.667 --> 00:00:33.700
+Looking up only needs a borrowed str, and you get an Option back. No surprises, no crashes.
+
+00:00:34.933 --> 00:00:44.133
+This line is the star of the show. entry finds the slot for the word, or_insert puts a zero there if it's empty, and hands you a mutable reference.
+
+00:00:44.500 --> 00:00:49.233
+Then star, plus-equals one adds through that reference. One lookup, job done.
+
+00:00:50.467 --> 00:00:56.333
+Grouping is the same move. or_default drops in an empty Vec for a new key, and we push onto it.
+
+00:00:56.667 --> 00:01:01.533
+That's defaultdict of list in one line, and it's the heart of every group-by you'll write.
+
+00:01:02.800 --> 00:01:11.533
+One big difference from Python: a HashMap has no order, and it changes from run to run. That's on purpose, to protect servers from attacks.
+
+00:01:11.867 --> 00:01:18.533
+So for a report, copy the pairs into a Vec and sort them, or use a BTreeMap, which keeps its keys sorted.
+
+00:01:19.800 --> 00:01:22.733
+The mistake everyone makes once: forgetting the star.
+
+00:01:23.067 --> 00:01:31.233
+Error E0368. or_insert gives you a reference, not a number, so you need the star to reach the count behind it.
+
+00:01:32.533 --> 00:01:40.467
+And when you only care about keys, use a HashSet. Insert tells you whether the value was new, so de-duplicating a stream is one if.
+
+00:01:41.767 --> 00:01:47.833
+Recap time! get gives you an Option, entry plus or_insert counts, and entry plus or_default groups.
+
+00:01:48.167 --> 00:01:54.133
+And remember, no order, so sort before you print. Now go count some categories in the exercises!

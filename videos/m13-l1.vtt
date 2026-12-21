@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.433
+Hey, welcome back! Today it's closures: little functions you write right where you need them.
+
+00:00:05.800 --> 00:00:08.967
+If you've written a lambda in Python, you're already halfway there.
+
+00:00:10.267 --> 00:00:12.800
+Here's the same fever check in both languages.
+
+00:00:13.133 --> 00:00:17.800
+In Rust the parameters go between two bars, and the body is just an expression.
+
+00:00:18.167 --> 00:00:24.967
+And look: the closure uses threshold, which lives outside it. We say it captures it. A plain fn can't do that.
+
+00:00:26.200 --> 00:00:31.133
+So how does a closure hold on to a variable? That depends on what its body does with it.
+
+00:00:31.500 --> 00:00:38.900
+If it only reads, it borrows. If it changes the value, like tick here, it borrows mutably, and that makes it FnMut.
+
+00:00:39.233 --> 00:00:44.300
+Which is why tick itself has to be declared mut. Calling it changes something it holds.
+
+00:00:45.600 --> 00:00:53.767
+Here are all three. Fn just reads. FnMut changes things. FnOnce gives away something it owns, so it can only run once.
+
+00:00:54.133 --> 00:00:59.667
+You never choose these by hand. The compiler looks at the body and picks the weakest one that works.
+
+00:01:00.933 --> 00:01:03.867
+Now, a function that hands a closure back to its caller.
+
+00:01:04.233 --> 00:01:14.100
+impl Fn here means: some closure that takes an i32 and returns one. Every closure has its own secret type, so we describe it by its shape.
+
+00:01:14.433 --> 00:01:20.500
+And move makes the closure own k. That matters, because k disappears the moment the function returns.
+
+00:01:21.733 --> 00:01:25.233
+Forget the move, and you get error E0373.
+
+00:01:25.600 --> 00:01:34.533
+The compiler noticed the closure would point at k after k is gone. In C that's a crash waiting to happen. Here it's a red squiggle. Add move, done.
+
+00:01:35.800 --> 00:01:40.233
+Here's where this pays off in real work: a list of fitted feature transforms.
+
+00:01:40.567 --> 00:01:46.100
+Each closure carries the numbers it was fitted with, just like a fitted scaler in scikit-learn.
+
+00:01:46.433 --> 00:01:50.700
+They're all different types, so we box them: a Vec of Box dyn Fn.
+
+00:01:52.000 --> 00:01:55.733
+Quick recap. Closures capture variables from where they're created.
+
+00:01:56.100 --> 00:02:01.167
+Fn, FnMut and FnOnce describe how they capture, and move makes them own it.
+
+00:02:01.500 --> 00:02:07.000
+Now try the closure toolkit exercise below. You'll build a scaler and a counter. Have fun!

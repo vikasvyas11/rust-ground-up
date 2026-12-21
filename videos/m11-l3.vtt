@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.067
+Hi! Today: how to keep different types in one list, and how Rust converts one type into another.
+
+00:00:07.333 --> 00:00:12.800
+In Python, a list can hold a square and a circle side by side. You just call area on each.
+
+00:00:13.133 --> 00:00:19.000
+In Rust, a Vec holds one type. So how do we mix them? With a trait object: Box, dyn Shape.
+
+00:00:20.267 --> 00:00:27.467
+Here's what's going on underneath. Each box is two pointers: one to the value on the heap, one to a table of its methods.
+
+00:00:27.833 --> 00:00:33.267
+That table's called a vtable. Every box is the same size, so they all fit in one Vec.
+
+00:00:34.533 --> 00:00:41.700
+Calling area through a box looks the method up at runtime. That's dynamic dispatch, just like Python does everywhere.
+
+00:00:42.033 --> 00:00:50.067
+Generics are static dispatch: decided at compile time, a bit faster. Use generics by default, and dyn when you need a mix.
+
+00:00:51.333 --> 00:00:54.733
+A classic first try: Vec of dyn Shape, without the box.
+
+00:00:55.100 --> 00:01:02.533
+Error E0277: the size for values of type dyn Shape cannot be known at compilation time.
+
+00:01:02.900 --> 00:01:07.467
+Squares and circles have different sizes. Put them behind a pointer, and it works.
+
+00:01:08.733 --> 00:01:13.567
+Now conversions. From is the standard way to say: I can build this type from that one.
+
+00:01:13.933 --> 00:01:19.533
+Write From, and you get Into for free. Notice the type annotation: into needs to know the target.
+
+00:01:20.800 --> 00:01:26.867
+And here's the real-world payoff. When a parse fails, the question mark converts the error using From.
+
+00:01:27.200 --> 00:01:32.300
+So your pipeline gets its own error type, with no map_err on every line. Neat, right?
+
+00:01:33.600 --> 00:01:40.500
+Last idea: associated types. Iterator has a slot called Item, and each implementation fills it in.
+
+00:01:40.833 --> 00:01:47.900
+Countdown yields u32s. Since there's one natural answer per type, it's a slot, not a generic parameter.
+
+00:01:49.133 --> 00:01:53.400
+Recap: Box dyn Trait gives you mixed collections, with dispatch at runtime.
+
+00:01:53.733 --> 00:02:00.033
+Generics by default, dyn when you need a mix. And implement From: Into and the question mark come along.
+
+00:02:00.367 --> 00:02:03.867
+Try the shapes and Point conversions in the exercises next!

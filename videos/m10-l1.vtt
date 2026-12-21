@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.067
+Hi again! Today we're going to organise Rust code the way real projects do.
+
+00:00:05.400 --> 00:00:08.400
+Three words, one tool: crates, modules, and Cargo.
+
+00:00:09.700 --> 00:00:13.500
+First, the vocabulary, because everyone mixes these up at the start.
+
+00:00:13.867 --> 00:00:19.133
+A crate is what the compiler builds in one go: a program with a main, or a library.
+
+00:00:19.467 --> 00:00:26.233
+A package is just a folder with a Cargo.toml file. And a module? That's a named section inside a crate.
+
+00:00:27.467 --> 00:00:31.100
+Here's a module called geometry. Notice the little word pub.
+
+00:00:31.467 --> 00:00:36.867
+Everything in Rust is private by default. Point and distance are public, but square isn't.
+
+00:00:37.233 --> 00:00:42.000
+Why bother? Because now you can rewrite square tomorrow, and nothing outside can break.
+
+00:00:43.233 --> 00:00:47.200
+If you're coming from Python, this'll feel familiar, with one big difference.
+
+00:00:47.533 --> 00:00:51.933
+In Python, an underscore just means please don't touch. Anyone still can.
+
+00:00:52.300 --> 00:00:58.300
+In Rust, the compiler enforces it. And use is like from-import, except it never runs any code.
+
+00:00:59.567 --> 00:01:02.700
+So what happens if main tries to call square directly?
+
+00:01:03.033 --> 00:01:06.933
+Error E0603: function square is private.
+
+00:01:07.267 --> 00:01:11.933
+Either make it pub on purpose, or better, keep it hidden and call the public function.
+
+00:01:13.167 --> 00:01:16.267
+In a real project, each module gets its own file.
+
+00:01:16.633 --> 00:01:22.700
+Writing mod telemetry, with a semicolon, tells the compiler to load telemetry dot r s.
+
+00:01:23.033 --> 00:01:27.800
+And here's a gotcha: a file you never declare with mod just isn't part of the crate.
+
+00:01:29.067 --> 00:01:32.533
+One pattern you'll see in nearly every popular crate: pub use.
+
+00:01:32.900 --> 00:01:38.100
+It re-exports Request, so users write telemetry Request instead of the longer path.
+
+00:01:38.467 --> 00:01:42.433
+You can reshuffle your files later, and your users' code keeps compiling.
+
+00:01:43.700 --> 00:01:49.467
+Now, other people's code. Crates come from crates dot io, Rust's version of PyPI.
+
+00:01:49.833 --> 00:02:00.367
+cargo add csv writes this line for you. 1.3 means any 1.x from 1.3 up, so you get fixes, but never a breaking 2.0.
+
+00:02:00.700 --> 00:02:05.867
+And Cargo.lock pins the exact versions, so every build matches. Commit it.
+
+00:02:07.100 --> 00:02:10.067
+Quick recap. Everything is private until you write pub.
+
+00:02:10.433 --> 00:02:18.467
+mod loads a module, use just makes a shortcut name. Cargo.toml asks for versions, and Cargo.lock pins them.
+
+00:02:18.800 --> 00:02:22.900
+Now go build that geometry module in the exercise. Have fun!

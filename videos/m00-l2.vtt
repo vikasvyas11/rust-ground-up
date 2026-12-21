@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:07.800
+Welcome back! Today we set up the toolkit you'll use every single day: rustup, Cargo, and the compiler's error messages.
+
+00:00:09.067 --> 00:00:12.267
+Everything starts with rustup, from rustup.rs.
+
+00:00:12.633 --> 00:00:20.133
+It gives you rustc, the compiler; cargo, the tool you'll actually type all day; and rustup itself, to keep Rust up to date.
+
+00:00:20.467 --> 00:00:26.667
+Add the rust-analyzer extension to your editor too. It's like having the compiler looking over your shoulder.
+
+00:00:27.967 --> 00:00:31.833
+Type cargo new hello, and Cargo builds a whole project for you.
+
+00:00:32.167 --> 00:00:40.767
+Cargo.toml describes the project: its name, edition and dependencies. Your code lives in src, in main.rs.
+
+00:00:42.033 --> 00:00:43.733
+Here's the loop you'll run all day.
+
+00:00:44.100 --> 00:00:51.267
+While you code, cargo check gives quick feedback, because it skips generating machine code. cargo run builds and runs.
+
+00:00:51.600 --> 00:00:56.133
+Before you push, run fmt, clippy and test, just like a CI pipeline would.
+
+00:00:56.467 --> 00:01:00.567
+And when it's time to ship or to measure speed, build with --release.
+
+00:01:01.800 --> 00:01:05.700
+Now, errors. Rust's are famously helpful, so let's read one properly.
+
+00:01:06.033 --> 00:01:11.633
+First the code, E0384. Then the location: file, line and column.
+
+00:01:11.967 --> 00:01:21.167
+Then the best part: a help line that often hands you the exact fix. Stuck? rustc --explain plus the code gives a full explanation.
+
+00:01:22.400 --> 00:01:24.500
+Follow the help, add mut, and it compiles.
+
+00:01:24.867 --> 00:01:33.200
+Here's a pro tip: always fix the first error first. One slip near the top often causes a few more further down, and they vanish together.
+
+00:01:34.433 --> 00:01:39.967
+Here's another classic. You copy code from a blog post, and it uses a crate you haven't added yet.
+
+00:01:40.333 --> 00:01:50.567
+That's error E0432, unresolved import. The fix is one command: cargo add rand, and Cargo writes it into Cargo.toml for you.
+
+00:01:51.800 --> 00:01:55.067
+Let's wrap up. rustup installs Rust and keeps it fresh.
+
+00:01:55.400 --> 00:02:03.700
+Cargo creates, checks, runs, tests and formats your projects. And every error gives you a code, a location and, often, the fix.
+
+00:02:04.033 --> 00:02:10.167
+Now open the exercise below, break things on purpose, and read what the compiler tells you. Have fun!

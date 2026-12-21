@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:03.900
+A struct says what your data is. Today we give it things to do.
+
+00:00:04.267 --> 00:00:09.033
+And you'll see ownership from the last two modules show up again, in a really neat way.
+
+00:00:10.333 --> 00:00:12.533
+Functions for a type go in an impl block.
+
+00:00:12.900 --> 00:00:20.333
+new has no self parameter, so it's an associated function, called with the type name and two colons. Constructors look like this.
+
+00:00:20.667 --> 00:00:23.800
+And capital Self inside the block just means this type.
+
+00:00:25.067 --> 00:00:29.267
+Methods take self as their first parameter, and it comes in three flavours.
+
+00:00:29.633 --> 00:00:37.933
+&self borrows to read. &mut self borrows to change. Plain self takes ownership and uses the value up.
+
+00:00:38.267 --> 00:00:41.567
+Sound familiar? It's exactly borrowing and moving again.
+
+00:00:42.867 --> 00:00:48.367
+Here's a streaming stats accumulator, the kind you use when values flow past one at a time.
+
+00:00:48.700 --> 00:00:55.567
+push changes the totals, so it takes &mut self. mean only reads, so &self is enough.
+
+00:00:55.933 --> 00:00:59.067
+Memory use stays flat however many values stream through.
+
+00:01:00.333 --> 00:01:06.333
+When you write stats dot push, Rust quietly lends the struct to the method. That's called auto-referencing.
+
+00:01:06.667 --> 00:01:13.700
+Inside, self is a mutable borrow of stats. All the borrowing rules still apply; you just don't type the ampersand.
+
+00:01:14.967 --> 00:01:20.933
+And finish takes plain self. Once it has produced the summary, the accumulator has no job left.
+
+00:01:21.300 --> 00:01:27.400
+The compiler enforces that too. After finish, stats has moved, and you can't push to it by accident.
+
+00:01:28.633 --> 00:01:33.967
+The classic slip: calling a method that needs &mut self on a variable that isn't mut.
+
+00:01:34.300 --> 00:01:41.300
+Error E0596: cannot borrow stats as mutable. The fix is one word: let mut stats.
+
+00:01:42.567 --> 00:01:46.400
+Recap. Associated functions like new are called with the type name.
+
+00:01:46.767 --> 00:01:51.767
+&self reads, &mut self changes, and plain self consumes.
+
+00:01:52.100 --> 00:01:55.967
+Now build some methods of your own in the exercises. Go for it!

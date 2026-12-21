@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.133
+Hey! This lesson connects everything you've learned to the tools you use every day as a data scientist.
+
+00:00:06.500 --> 00:00:09.433
+Because a surprising number of them are Rust underneath.
+
+00:00:10.733 --> 00:00:17.600
+Polars, Ruff, uv, pydantic, Hugging Face tokenizers. All Rust cores with a friendly Python wrapper.
+
+00:00:17.933 --> 00:00:27.200
+Same pattern every time: Rust does the heavy lifting on every core, Python stays the nice interface. Knowing both sides is a real career edge.
+
+00:00:28.467 --> 00:00:35.733
+Reason one Polars is fast: it's columnar. Each column is one long array in memory, in the Apache Arrow format.
+
+00:00:36.100 --> 00:00:44.733
+To sum a column, the CPU just streams straight through it. Caches love that, and so do SIMD instructions that add many numbers at once.
+
+00:00:46.000 --> 00:00:51.267
+Reason two: it's lazy, just like Rust iterators. You describe the whole query first.
+
+00:00:51.600 --> 00:00:59.133
+Polars then optimises the plan. Filters get pushed down into the file read, and only the columns you use are loaded.
+
+00:00:59.500 --> 00:01:05.800
+Reason three: it runs on all your cores, with no GIL in the way. Nothing happens until collect.
+
+00:01:07.067 --> 00:01:13.567
+Here's the Rust version. If you know Python Polars, you can read this already: filter, group_by, agg, collect.
+
+00:01:13.933 --> 00:01:21.000
+col and lit build expressions, and every step that can fail returns a Result, so the question mark passes errors up.
+
+00:01:22.267 --> 00:01:27.467
+And to really understand it, the lesson builds a tiny lazy engine with no crates at all.
+
+00:01:27.833 --> 00:01:36.467
+Columns are plain vectors. Filters are only recorded. Then collect builds one mask of rows to keep and sums everything in a single pass.
+
+00:01:37.733 --> 00:01:45.400
+Coming from pandas, this one bites: summing an integer column straight into a float. Error E0277.
+
+00:01:45.767 --> 00:01:52.333
+Rust never converts number types behind your back. Map each value with as f64 first, then sum.
+
+00:01:53.600 --> 00:01:57.467
+Recap! Polars is fast because it's columnar, lazy, and parallel.
+
+00:01:57.800 --> 00:02:05.433
+Use Python to explore and train, and reach for Rust when a step is a proven bottleneck or needs to run as a fast service.
+
+00:02:05.767 --> 00:02:11.333
+Now build the core of a group-by yourself in the exercise below. You'll see it's not magic!

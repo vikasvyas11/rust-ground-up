@@ -1,0 +1,262 @@
+{
+ "name": "m01-l2",
+ "title": "Constants, shadowing and formatting",
+ "fps": 30,
+ "frames": 3678,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Constants, shadowing, formatting",
+    "subtitle": "Name your magic numbers, clean data in steps, print it nicely",
+    "tag": "Module 1 \u00b7 Variables"
+   },
+   "frames": 231,
+   "sentences": [
+    {
+     "c": "Welcome back! Three handy tools today: constants, shadowing, and making your output look properly professional.",
+     "f0": 14,
+     "f1": 207
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "const",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "const SLOW_REQUEST_MS: u64 = 750;",
+     "",
+     "fn main() {",
+     "    let latency_ms: u64 = 1_200;",
+     "    if latency_ms > SLOW_REQUEST_MS {",
+     "        println!(\"slow request: {latency_ms} ms\");",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Type written out, SCREAMING_SNAKE_CASE name",
+    "tone": "teal"
+   },
+   "frames": 649,
+   "sentences": [
+    {
+     "c": "First up, constants. A const is baked into your program when it compiles.",
+     "f0": 244,
+     "f1": 371
+    },
+    {
+     "c": "You must write its type, and you name it in screaming snake case, so nobody mistakes it for a variable.",
+     "f0": 381,
+     "f1": 560
+    },
+    {
+     "c": "Use them for magic numbers: thresholds, conversions, retry limits. A name like SLOW_REQUEST_MS says far more than 750.",
+     "f0": 570,
+     "f1": 856
+    }
+   ],
+   "from": 231
+  },
+  {
+   "id": "shadowing",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let input = \" 42 \";",
+     "let input = input.trim();",
+     "let input: i32 = input.parse().unwrap();",
+     "let input = input * 2;",
+     "println!(\"{input}\"); // 84"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "A new variable each time, and the type can change",
+    "tone": "good"
+   },
+   "frames": 427,
+   "sentences": [
+    {
+     "c": "Next, shadowing. Each let here creates a brand-new variable that simply reuses the name.",
+     "f0": 894,
+     "f1": 1053
+    },
+    {
+     "c": "Raw text, then trimmed text, then a number, then a doubled number. One clean name, and the messy versions are gone for good.",
+     "f0": 1063,
+     "f1": 1282
+    }
+   ],
+   "from": 880
+  },
+  {
+   "id": "mut-vs-shadow",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "mut",
+     "lines": [
+      "let mut x = 5;",
+      "x = x + 1;",
+      "// same variable, same type"
+     ]
+    },
+    "right": {
+     "label": "shadowing",
+     "lines": [
+      "let x = \"5\";",
+      "let x: i32 = x.parse()",
+      "    .unwrap();",
+      "// new variable, new type"
+     ]
+    }
+   },
+   "frames": 372,
+   "sentences": [
+    {
+     "c": "So how is that different from mut? mut changes the value, but the type is fixed for life.",
+     "f0": 1320,
+     "f1": 1474
+    },
+    {
+     "c": "Shadowing makes a fresh variable every time, so the type can change, and each step stays immutable.",
+     "f0": 1485,
+     "f1": 1655
+    }
+   ],
+   "from": 1307
+  },
+  {
+   "id": "e0308",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let mut reading = \" 21.5 \";",
+     "reading = reading.trim()",
+     "    .parse::<f64>().unwrap();"
+    ],
+    "error": "error[E0308]: mismatched types",
+    "detail": "expected `&str`, found `f64`: shadow it with let instead"
+   },
+   "frames": 457,
+   "sentences": [
+    {
+     "c": "Here's the mistake to watch for: trying to change the type of a mut variable.",
+     "f0": 1692,
+     "f1": 1821
+    },
+    {
+     "c": "Error E0308, mismatched types. reading started life as text, so it can't suddenly hold a float. Use a new let instead.",
+     "f0": 1832,
+     "f1": 2111
+    }
+   ],
+   "from": 1679
+  },
+  {
+   "id": "formatting",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let pi = 3.14159;",
+     "println!(\"{:.2}\", pi);      // 3.14",
+     "println!(\"[{:>6}]\", 42);    // [    42]",
+     "println!(\"[{:<6}]\", 42);    // [42    ]",
+     "println!(\"[{:06.1}]\", 2.5); // [0002.5]",
+     "println!(\"{:?}\", (1, \"a\")); // (1, \"a\")"
+    ],
+    "highlight": [
+     1,
+     2
+    ],
+    "note": "{:.2} two decimals, {:>6} right-align in 6",
+    "tone": "violet"
+   },
+   "frames": 643,
+   "sentences": [
+    {
+     "c": "Now formatting. After a colon inside the braces, there's a tiny formatting language.",
+     "f0": 2150,
+     "f1": 2299
+    },
+    {
+     "c": "Dot two means two decimals. A greater-than sign right-aligns in a fixed width, less-than left-aligns, and a leading zero pads with zeros.",
+     "f0": 2310,
+     "f1": 2577
+    },
+    {
+     "c": "And colon question mark gives you the debug view. You'll use it constantly to peek at your data.",
+     "f0": 2588,
+     "f1": 2754
+    }
+   ],
+   "from": 2136
+  },
+  {
+   "id": "report",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "ticker              open       close      change",
+     "BARC              186.40      197.12       +5.8% ALERT"
+    ]
+   },
+   "frames": 388,
+   "sentences": [
+    {
+     "c": "Put it all together, and you get reports like this one, with columns that line up perfectly.",
+     "f0": 2792,
+     "f1": 2951
+    },
+    {
+     "c": "Read the width from a constant with the dollar syntax, and changing one line resizes every column.",
+     "f0": 2962,
+     "f1": 3143
+    }
+   ],
+   "from": 2779
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "const: typed, fixed, SCREAMING_SNAKE_CASE",
+     "Shadowing: a new variable, the type may change",
+     "{:.2}, {:>8}, {:?} format your output"
+    ]
+   },
+   "frames": 511,
+   "sentences": [
+    {
+     "c": "Quick recap. Constants are typed, fixed, and shouted in capitals.",
+     "f0": 3180,
+     "f1": 3292
+    },
+    {
+     "c": "Shadowing makes a new variable with the same name, and the type may change. Format specs make your numbers look right.",
+     "f0": 3303,
+     "f1": 3505
+    },
+    {
+     "c": "Now head to the exercise and clean up that temperature with shadowing. Enjoy!",
+     "f0": 3516,
+     "f1": 3654
+    }
+   ],
+   "from": 3167
+  }
+ ]
+}

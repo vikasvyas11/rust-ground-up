@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.467
+Real data is messy. A sensor field might hold a value, or be missing, or contain an error code.
+
+00:00:06.800 --> 00:00:11.567
+Today we'll model that properly with enums, and meet Option, Rust's answer to null.
+
+00:00:12.867 --> 00:00:18.767
+An enum lists the variants a value can be. A Reading is exactly one of these at a time, never two.
+
+00:00:19.133 --> 00:00:23.967
+And each variant can carry its own data. That's something Python's enums can't do.
+
+00:00:25.200 --> 00:00:30.200
+Why does this matter? Look at the struct version, where value, unit and error are all optional.
+
+00:00:30.567 --> 00:00:35.900
+That's eight combinations, and most are nonsense, like a failed result that also has a value.
+
+00:00:36.233 --> 00:00:42.667
+The enum allows exactly the three states that make sense. Invalid states become impossible to write.
+
+00:00:43.933 --> 00:00:48.367
+Rust has no null at all. A value that might be missing has the type Option.
+
+00:00:48.700 --> 00:00:52.667
+It's just an enum with two variants: Some, holding the value, or None.
+
+00:00:53.000 --> 00:00:59.967
+And here's the key: an Option of f64 is not an f64. You can't use it until you've dealt with None.
+
+00:01:01.267 --> 00:01:05.900
+Try to add an Option to a number, and you get error E0369.
+
+00:01:06.267 --> 00:01:13.133
+That feels strict, but it's the whole point. A missing value can't slip through and crash your pipeline at 3 a.m.
+
+00:01:14.400 --> 00:01:17.333
+So how do you handle it? unwrap_or gives you a default.
+
+00:01:17.700 --> 00:01:23.533
+map transforms the inside only if it's there. And if let runs code only in the Some case.
+
+00:01:24.800 --> 00:01:27.567
+In real code, Option shows up in return types.
+
+00:01:27.900 --> 00:01:34.933
+This function might find no good reading in a row, so it returns an Option, and every caller has to decide what that means.
+
+00:01:35.300 --> 00:01:38.333
+No more silent zeros sneaking into your averages.
+
+00:01:39.600 --> 00:01:43.567
+Recap. An enum is one of several variants, and each can carry data.
+
+00:01:43.900 --> 00:01:50.867
+Use them to make invalid states impossible. And Option replaces null, so missing values can't surprise you.
+
+00:01:51.233 --> 00:01:54.100
+Now go model some messy data in the exercises!

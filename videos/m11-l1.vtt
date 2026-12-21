@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.367
+Hey! Today's about generics: how to write one function that works for many types, with zero slowdown.
+
+00:00:07.667 --> 00:00:12.467
+Say you need the largest value in a list. Of integers. Then floats. Then characters.
+
+00:00:12.800 --> 00:00:18.033
+Without generics, that's three copies of the same loop. And three places to fix every bug.
+
+00:00:19.333 --> 00:00:25.367
+Here's the generic version. T is a type parameter: a placeholder for whatever type the caller uses.
+
+00:00:25.733 --> 00:00:32.467
+The part after the colon is a trait bound. It says: T can be anything, as long as it can be compared and copied.
+
+00:00:32.833 --> 00:00:35.233
+Integers, floats, chars, they all just work.
+
+00:00:36.533 --> 00:00:42.267
+Compare that with Python. You can pass anything at all, and it blows up at runtime, maybe in production.
+
+00:00:42.633 --> 00:00:49.000
+A TypeVar hint helps, but only if you run mypy. In Rust, the bound is checked on every single build.
+
+00:00:50.267 --> 00:00:51.800
+So what if we forget the bound?
+
+00:00:52.133 --> 00:00:58.433
+Error E0369: binary operation greater-than cannot be applied to type T.
+
+00:00:58.800 --> 00:01:03.733
+Makes sense, right? Not every type can be compared. Add PartialOrd and it compiles.
+
+00:01:05.000 --> 00:01:08.467
+Here's one from real data work: value counts, like in pandas.
+
+00:01:08.800 --> 00:01:15.200
+The bound asks for exactly what the body needs: hashing and equality for the map, and clone to store the key.
+
+00:01:15.533 --> 00:01:19.567
+Now one function counts city names, class labels, anything hashable.
+
+00:01:20.867 --> 00:01:25.800
+Structs can be generic too. You've used them already: Vec, Option, Result, HashMap.
+
+00:01:26.133 --> 00:01:31.733
+Here, every Pair of comparable things gets bigger. But only a Pair of f64 gets mean.
+
+00:01:33.000 --> 00:01:39.167
+And here's the best bit. At compile time, Rust writes a separate copy for each type you actually use.
+
+00:01:39.500 --> 00:01:46.233
+It's called monomorphisation. The result runs as fast as hand-written code, with no checks at runtime.
+
+00:01:47.467 --> 00:01:52.933
+Recap: T is a placeholder, bounds say what T can do, and it all costs nothing at runtime.
+
+00:01:53.267 --> 00:01:57.833
+Now try the generic largest and the Stack in the exercises. You've got this!

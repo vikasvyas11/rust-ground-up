@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:08.367
+Last time we returned Results by hand. Today: one tiny character that makes it painless, and error types worth being proud of.
+
+00:00:09.600 --> 00:00:15.267
+In Python, an exception just bubbles up through the function, and you can't see which line might throw.
+
+00:00:15.633 --> 00:00:21.500
+In Rust, the question mark does the bubbling. Every line that can fail is marked, right there in the code.
+
+00:00:22.733 --> 00:00:30.667
+So what does it actually do? If the value is Ok, you get what's inside. If it's Err, the function returns that error right away.
+
+00:00:31.000 --> 00:00:36.367
+That whole match on the left, in one character. It works on Option too, returning None early.
+
+00:00:37.667 --> 00:00:43.267
+Now, a String error is fine for humans, but code can't react to it sensibly. An enum can.
+
+00:00:43.633 --> 00:00:53.167
+Each way of failing gets a name and the data that explains it, like the line number and the bad value. It's like your own exception classes, checked by the compiler.
+
+00:00:53.533 --> 00:00:58.567
+Add a Display impl for the messages, and an empty Error impl, and it plugs in anywhere.
+
+00:00:59.800 --> 00:01:06.100
+Parse fails with its own error type, so map_err turns it into ours, and then the question mark passes it up.
+
+00:01:06.433 --> 00:01:12.067
+Tip: if you write a From impl instead, the question mark does that conversion for you automatically.
+
+00:01:13.333 --> 00:01:22.500
+Run it on some heart-rate rows, and each bad line tells you exactly what went wrong and where. That's an error message you'd actually want at three in the morning.
+
+00:01:23.800 --> 00:01:29.933
+Here's the mistake you'll hit: the function promises a String error, but parse fails with a ParseIntError.
+
+00:01:30.300 --> 00:01:39.933
+Error E0277: the question mark can't convert one into the other. Convert it yourself with map_err, or give your enum a From impl.
+
+00:01:41.200 --> 00:01:47.967
+In real projects, libraries expose a precise enum, often with the thiserror crate writing the Display code.
+
+00:01:48.300 --> 00:01:56.167
+Applications use anyhow and add context. And with the standard library alone, a boxed dyn Error means any error at all.
+
+00:01:57.433 --> 00:02:02.200
+Recap! The question mark returns early on Err and hands you the value on Ok.
+
+00:02:02.533 --> 00:02:07.500
+Custom enums give every failure a name, and map_err or From make the types line up.
+
+00:02:07.867 --> 00:02:13.433
+Now go validate some records in the exercises. You're writing production-style Rust now!

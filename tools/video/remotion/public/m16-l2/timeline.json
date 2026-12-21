@@ -1,0 +1,245 @@
+{
+ "name": "m16-l2",
+ "title": "Python extensions with PyO3 and maturin",
+ "fps": 30,
+ "frames": 3740,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "PyO3 and maturin",
+    "subtitle": "Write the slow loop in Rust, keep everything else in Python",
+    "tag": "Module 16 \u00b7 Python extensions"
+   },
+   "frames": 310,
+   "sentences": [
+    {
+     "c": "Hi! This is where your two worlds meet: calling your own Rust code from Python.",
+     "f0": 14,
+     "f1": 144
+    },
+    {
+     "c": "It's how Polars and pydantic ship, and by the end you'll know how to do it too.",
+     "f0": 155,
+     "f1": 285
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "pipeline",
+   "kind": "flow",
+   "data": {
+    "heading": "From Rust function to Python import",
+    "steps": [
+     "Write the hot loop in Rust",
+     "Mark it #[pyfunction]",
+     "maturin develop --release",
+     "import it in Python",
+     "Benchmark against pure Python"
+    ]
+   },
+   "frames": 400,
+   "sentences": [
+    {
+     "c": "Here's the whole journey. PyO3 provides the bindings, and maturin builds a normal Python wheel.",
+     "f0": 324,
+     "f1": 503
+    },
+    {
+     "c": "Your colleagues keep writing ordinary Python. They just import your module and get native speed.",
+     "f0": 513,
+     "f1": 686
+    }
+   ],
+   "from": 310
+  },
+  {
+   "id": "pyfunction",
+   "kind": "code",
+   "data": {
+    "file": "src/lib.rs",
+    "lines": [
+     "#[pyo3::pymodule]",
+     "mod fastsim {",
+     "    use pyo3::prelude::*;",
+     "",
+     "    /// Edit distance between two strings.",
+     "    #[pyfunction]",
+     "    fn levenshtein(a: &str, b: &str) -> usize {",
+     "        // ... plain Rust ...",
+     "    }"
+    ],
+    "highlight": [
+     5
+    ],
+    "note": "Every #[pyfunction] inside the module is exported to Python",
+    "tone": "teal"
+   },
+   "frames": 558,
+   "sentences": [
+    {
+     "c": "This is the current PyO3 style. The module is a Rust mod, and each pyfunction inside it becomes a Python function.",
+     "f0": 724,
+     "f1": 962
+    },
+    {
+     "c": "The doc comment even becomes the Python docstring. And types convert for you: a Python str arrives as a string slice, a list as a Vec.",
+     "f0": 973,
+     "f1": 1243
+    }
+   ],
+   "from": 710
+  },
+  {
+   "id": "core",
+   "kind": "code",
+   "data": {
+    "file": "linkage.rs",
+    "lines": [
+     "left.iter().enumerate().filter_map(|(i, l)| {",
+     "    let l = normalise(l);",
+     "    right_norm.iter().enumerate()",
+     "        .map(|(j, r)| (j, similarity(&l, r)))",
+     "        .max_by(|a, b| a.1.total_cmp(&b.1))",
+     "        .filter(|&(_, s)| s >= threshold)",
+     "        .map(|(j, s)| (i, j, s))",
+     "})"
+    ],
+    "highlight": [
+     4
+    ],
+    "note": "Best match per record, kept only above the threshold",
+    "tone": "violet"
+   },
+   "frames": 556,
+   "sentences": [
+    {
+     "c": "The real work stays plain Rust, so you can test it with cargo test before Python ever sees it.",
+     "f0": 1282,
+     "f1": 1455
+    },
+    {
+     "c": "This is record linkage: tidy up each name, score it against every candidate, keep the best one above a threshold.",
+     "f0": 1465,
+     "f1": 1661
+    },
+    {
+     "c": "It returns index pairs, which map straight back to rows in your DataFrame.",
+     "f0": 1672,
+     "f1": 1800
+    }
+   ],
+   "from": 1268
+  },
+  {
+   "id": "output",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "Dr. Aisha  Khan    ~ aisha khan         0.77",
+     "J. O'Neill         ~ John ONeill        0.73",
+     "Priya Raman        ~ Priya Ramanathan   0.69"
+    ]
+   },
+   "frames": 252,
+   "sentences": [
+    {
+     "c": "And here it is matching a GP list against hospital records, messy spacing, titles and apostrophes included.",
+     "f0": 1838,
+     "f1": 2051
+    }
+   ],
+   "from": 1824
+  },
+  {
+   "id": "index-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let name = \"kitten\";",
+     "let first = name[0];"
+    ],
+    "error": "error[E0277]: the type `str` cannot be indexed",
+    "detail": "by `{integer}`: strings are UTF-8, so use name.chars().next()"
+   },
+   "frames": 597,
+   "sentences": [
+    {
+     "c": "One trap for Python people: indexing a string like a list. Error E0277, str cannot be indexed by an integer.",
+     "f0": 2090,
+     "f1": 2371
+    },
+    {
+     "c": "Rust strings are UTF-8 bytes, and an accent like \u00e9 takes two. So work with chars, and count lengths with chars dot count.",
+     "f0": 2382,
+     "f1": 2648
+    }
+   ],
+   "from": 2076
+  },
+  {
+   "id": "worth-it",
+   "kind": "bullets",
+   "data": {
+    "heading": "Is it worth it?",
+    "items": [
+     "Profile first: is a Python loop really the bottleneck?",
+     "Can NumPy or Polars vectorise it? Try that first",
+     "Pass whole batches, not one item per call",
+     "Benchmark the --release build",
+     "Release the interpreter with py.detach(...)"
+    ]
+   },
+   "frames": 518,
+   "sentences": [
+    {
+     "c": "So when is an extension worth it? Measure first. If NumPy or Polars can vectorise it, do that instead.",
+     "f0": 2687,
+     "f1": 2883
+    },
+    {
+     "c": "If you do write one, pass whole batches per call, always benchmark the release build, and detach from the interpreter during long work so other threads can run.",
+     "f0": 2893,
+     "f1": 3167
+    }
+   ],
+   "from": 2673
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "PyO3 binds Rust functions; maturin builds the wheel",
+     "Keep the core pure Rust and test it there",
+     "Return PyResult so errors become Python exceptions"
+    ]
+   },
+   "frames": 549,
+   "sentences": [
+    {
+     "c": "Recap. PyO3 binds your functions, and maturin packages them as a wheel.",
+     "f0": 3205,
+     "f1": 3344
+    },
+    {
+     "c": "Keep the core as plain, tested Rust, and return PyResult so errors turn into proper Python exceptions.",
+     "f0": 3355,
+     "f1": 3550
+    },
+    {
+     "c": "Now write the Levenshtein exercise. It's the exact function you'll ship in Project 6!",
+     "f0": 3561,
+     "f1": 3716
+    }
+   ],
+   "from": 3191
+  }
+ ]
+}

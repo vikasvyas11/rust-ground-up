@@ -1,0 +1,270 @@
+{
+ "name": "m14-l1",
+ "title": "Box, Rc and RefCell",
+ "fps": 30,
+ "frames": 3803,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Box, Rc and RefCell",
+    "subtitle": "Heap values, shared owners, and borrow checks at run time",
+    "tag": "Module 14 \u00b7 Smart pointers"
+   },
+   "frames": 345,
+   "sentences": [
+    {
+     "c": "Hi again! So far every value had exactly one owner and a size known up front.",
+     "f0": 14,
+     "f1": 164
+    },
+    {
+     "c": "Today: three smart pointers for when that's not enough. Box, Rc and RefCell.",
+     "f0": 174,
+     "f1": 321
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "box-memory",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "b",
+      "Box<i32>"
+     ]
+    ],
+    "heap": [
+     [
+      "h",
+      "5"
+     ]
+    ],
+    "arrows": [
+     [
+      "b",
+      "h"
+     ]
+    ]
+   },
+   "frames": 424,
+   "sentences": [
+    {
+     "c": "Box is the simplest. The value goes on the heap, and the box on the stack is just a pointer to it.",
+     "f0": 358,
+     "f1": 531
+    },
+    {
+     "c": "One owner, freed automatically when b goes out of scope. And you use it almost exactly like the value inside.",
+     "f0": 541,
+     "f1": 744
+    }
+   ],
+   "from": 345
+  },
+  {
+   "id": "recursive-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "enum Node {",
+     "    Leaf(f64),",
+     "    Split { feature: usize, threshold: f64,",
+     "            left: Node, right: Node },",
+     "}"
+    ],
+    "error": "error[E0072]: recursive type `Node` has infinite size",
+    "detail": "a Node inside a Node inside a Node... never ends"
+   },
+   "frames": 483,
+   "sentences": [
+    {
+     "c": "So when do you need it? Try writing a decision tree, where a split holds two more nodes.",
+     "f0": 782,
+     "f1": 928
+    },
+    {
+     "c": "Error E0072: recursive type has infinite size. Rust has to know how big a Node is, and this one contains itself forever.",
+     "f0": 939,
+     "f1": 1228
+    }
+   ],
+   "from": 769
+  },
+  {
+   "id": "box-fix",
+   "kind": "code",
+   "data": {
+    "file": "tree.rs",
+    "lines": [
+     "enum Node {",
+     "    Leaf(&'static str),",
+     "    Split { feature: usize, threshold: f64,",
+     "            left: Box<Node>, right: Box<Node> },",
+     "}"
+    ],
+    "highlight": [
+     3
+    ],
+    "note": "A Box is always one pointer wide, so the size is known",
+    "tone": "good"
+   },
+   "frames": 395,
+   "sentences": [
+    {
+     "c": "The fix is one word on each child: Box.",
+     "f0": 1266,
+     "f1": 1338
+    },
+    {
+     "c": "A box is always one pointer wide, whatever it points at, so the size is known. That's how you build trees, parsed formulas and JSON values.",
+     "f0": 1349,
+     "f1": 1623
+    }
+   ],
+   "from": 1252
+  },
+  {
+   "id": "rc",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "use std::rc::Rc;",
+     "",
+     "let tree = Rc::new(String::from(\"model v3\"));",
+     "let batch = Rc::clone(&tree);",
+     "let live = Rc::clone(&tree);",
+     "println!(\"{}\", Rc::strong_count(&tree)); // 3"
+    ],
+    "highlight": [
+     3,
+     4
+    ],
+    "note": "Rc::clone copies a pointer and bumps a counter, not the data",
+    "tone": "teal"
+   },
+   "frames": 610,
+   "sentences": [
+    {
+     "c": "Next, Rc. Sometimes a value really has several owners, like one trained model used by a batch job and a live endpoint.",
+     "f0": 1660,
+     "f1": 1894
+    },
+    {
+     "c": "Rc keeps a count of owners. Rc clone just bumps that count, and the value is freed when the last owner goes.",
+     "f0": 1905,
+     "f1": 2115
+    },
+    {
+     "c": "The catch? It's read-only, and it only works inside one thread.",
+     "f0": 2125,
+     "f1": 2233
+    }
+   ],
+   "from": 1647
+  },
+  {
+   "id": "refcell",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let hits = Rc::new(RefCell::new(0));",
+     "let a = Rc::clone(&hits);",
+     "let b = Rc::clone(&hits);",
+     "*a.borrow_mut() += 1;",
+     "*b.borrow_mut() += 1;",
+     "println!(\"{}\", hits.borrow()); // 2"
+    ],
+    "highlight": [
+     3,
+     4
+    ],
+    "note": "Several owners, and any of them can change the value",
+    "tone": "violet"
+   },
+   "frames": 533,
+   "sentences": [
+    {
+     "c": "So what if the owners need to change it? Wrap it in a RefCell.",
+     "f0": 2270,
+     "f1": 2373
+    },
+    {
+     "c": "RefCell still enforces many readers or one writer, but it checks while the program runs, not when it compiles.",
+     "f0": 2383,
+     "f1": 2583
+    },
+    {
+     "c": "Rc of RefCell is the classic combo for shared, changeable data in single-threaded code.",
+     "f0": 2594,
+     "f1": 2766
+    }
+   ],
+   "from": 2257
+  },
+  {
+   "id": "panic",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "ok": false,
+    "lines": [
+     "thread 'main' panicked at src/main.rs:6:13:",
+     "RefCell already mutably borrowed"
+    ]
+   },
+   "frames": 457,
+   "sentences": [
+    {
+     "c": "The price? Break the rule, say by holding a borrow_mut while you borrow again, and you don't get a compile error.",
+     "f0": 2804,
+     "f1": 2987
+    },
+    {
+     "c": "You get a panic at run time. So keep those borrows short, and reach for RefCell only when plain ownership really can't work.",
+     "f0": 2997,
+     "f1": 3222
+    }
+   ],
+   "from": 2790
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Box: one owner, value on the heap, recursive types",
+     "Rc: several read-only owners in one thread",
+     "RefCell: change via a shared reference, checked at run time"
+    ]
+   },
+   "frames": 556,
+   "sentences": [
+    {
+     "c": "Let's recap. Box gives you one owner on the heap, and makes recursive types possible.",
+     "f0": 3260,
+     "f1": 3404
+    },
+    {
+     "c": "Rc shares read-only ownership, and RefCell lets you change things, with the checks moved to run time.",
+     "f0": 3415,
+     "f1": 3600
+    },
+    {
+     "c": "Next, build the expression evaluator in the exercises. It's a tree of boxes. Enjoy!",
+     "f0": 3610,
+     "f1": 3779
+    }
+   ],
+   "from": 3247
+  }
+ ]
+}

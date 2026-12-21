@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:04.800
+Hi! This is where your two worlds meet: calling your own Rust code from Python.
+
+00:00:05.167 --> 00:00:09.500
+It's how Polars and pydantic ship, and by the end you'll know how to do it too.
+
+00:00:10.800 --> 00:00:16.767
+Here's the whole journey. PyO3 provides the bindings, and maturin builds a normal Python wheel.
+
+00:00:17.100 --> 00:00:22.867
+Your colleagues keep writing ordinary Python. They just import your module and get native speed.
+
+00:00:24.133 --> 00:00:32.067
+This is the current PyO3 style. The module is a Rust mod, and each pyfunction inside it becomes a Python function.
+
+00:00:32.433 --> 00:00:41.433
+The doc comment even becomes the Python docstring. And types convert for you: a Python str arrives as a string slice, a list as a Vec.
+
+00:00:42.733 --> 00:00:48.500
+The real work stays plain Rust, so you can test it with cargo test before Python ever sees it.
+
+00:00:48.833 --> 00:00:55.367
+This is record linkage: tidy up each name, score it against every candidate, keep the best one above a threshold.
+
+00:00:55.733 --> 00:01:00.000
+It returns index pairs, which map straight back to rows in your DataFrame.
+
+00:01:01.267 --> 00:01:08.367
+And here it is matching a GP list against hospital records, messy spacing, titles and apostrophes included.
+
+00:01:09.667 --> 00:01:19.033
+One trap for Python people: indexing a string like a list. Error E0277, str cannot be indexed by an integer.
+
+00:01:19.400 --> 00:01:28.267
+Rust strings are UTF-8 bytes, and an accent like é takes two. So work with chars, and count lengths with chars dot count.
+
+00:01:29.567 --> 00:01:36.100
+So when is an extension worth it? Measure first. If NumPy or Polars can vectorise it, do that instead.
+
+00:01:36.433 --> 00:01:45.567
+If you do write one, pass whole batches per call, always benchmark the release build, and detach from the interpreter during long work so other threads can run.
+
+00:01:46.833 --> 00:01:51.467
+Recap. PyO3 binds your functions, and maturin packages them as a wheel.
+
+00:01:51.833 --> 00:01:58.333
+Keep the core as plain, tested Rust, and return PyResult so errors turn into proper Python exceptions.
+
+00:01:58.700 --> 00:02:03.867
+Now write the Levenshtein exercise. It's the exact function you'll ship in Project 6!

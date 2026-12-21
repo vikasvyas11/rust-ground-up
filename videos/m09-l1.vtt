@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:07.933
+Things go wrong: files go missing, users type nonsense. Let's see how Rust deals with it, and why it's different from Python.
+
+00:00:09.200 --> 00:00:15.067
+In Python, int can raise an exception, and nothing in the code warns you. You find out when it blows up.
+
+00:00:15.400 --> 00:00:24.633
+In Rust, parse returns a Result: either Ok with the value, or Err with the reason. You can't get the number without deciding what happens on failure.
+
+00:00:25.900 --> 00:00:33.500
+Rust splits failures in two. A bug, a broken promise in your own code, is a panic: stop now, before anything gets worse.
+
+00:00:33.867 --> 00:00:42.133
+Anything outside your control, like bad input or a network blip, is expected. That's a Result, written right in the function's signature.
+
+00:00:43.400 --> 00:00:51.067
+Here's a function that can fail. Read the signature first: a u8 on success, a String explaining the problem on failure.
+
+00:00:51.433 --> 00:00:58.733
+Parse might fail, so we match on it. Then there's a business rule: nobody's two hundred years old. Every way out is explicit.
+
+00:01:00.000 --> 00:01:07.667
+On the calling side, match gives you both branches. Good values go one way, problems go the other, and the loop just carries on.
+
+00:01:08.900 --> 00:01:16.333
+And there it is. One good row, two clear messages, and no crash. That's exactly what you want in a nightly data import.
+
+00:01:17.567 --> 00:01:21.300
+There are shortcuts. unwrap_or swaps an error for a default value.
+
+00:01:21.633 --> 00:01:29.533
+expect and unwrap turn an error into a panic. They're fine in tests, or when you can prove it can't fail, and the message says why.
+
+00:01:29.867 --> 00:01:31.333
+On user input? Never.
+
+00:01:32.567 --> 00:01:39.033
+A common slip: matching only the happy path. Error E0004, Err not covered.
+
+00:01:39.367 --> 00:01:44.300
+Honestly, that's the compiler doing code review for you. Add the Err arm and you're done.
+
+00:01:45.567 --> 00:01:49.200
+So: panic for bugs, Result for anything you expect to go wrong.
+
+00:01:49.533 --> 00:01:58.467
+Handle a Result with match, or a sensible default, and save expect for things that truly can't fail. Next up, the exercises. Have fun!

@@ -1,0 +1,270 @@
+{
+ "name": "m02-l2",
+ "title": "Booleans, characters, tuples and arrays",
+ "fps": 30,
+ "frames": 3810,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "bool, char, tuples and arrays",
+    "subtitle": "The small building blocks of every dataset",
+    "tag": "Module 2 \u00b7 Data types"
+   },
+   "frames": 190,
+   "sentences": [
+    {
+     "c": "Hello! Today we meet the small building blocks that every bigger piece of data is made from.",
+     "f0": 14,
+     "f1": 165
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "bool-char",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let is_ready = true;",
+     "let grade = 'A';",
+     "let crab = '\ud83e\udd80';",
+     "let seven = '7'.to_digit(10).unwrap();",
+     "println!(\"{is_ready} {grade} {crab} {seven}\");"
+    ],
+    "highlight": [
+     1,
+     3
+    ],
+    "note": "char: single quotes, one Unicode character",
+    "tone": "teal"
+   },
+   "frames": 578,
+   "sentences": [
+    {
+     "c": "First, a bool is true or false, and every condition in Rust has to be one.",
+     "f0": 204,
+     "f1": 333
+    },
+    {
+     "c": "A char is one Unicode character in single quotes, anything from A to a crab emoji. It always takes four bytes.",
+     "f0": 343,
+     "f1": 560
+    },
+    {
+     "c": "And chars come with handy cleaning methods. to_digit turns the character 7 into the number 7.",
+     "f0": 570,
+     "f1": 744
+    }
+   ],
+   "from": 190
+  },
+  {
+   "id": "tuples",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let reading = (\"Wed\", 41.2);",
+     "let (day, pm25) = reading;",
+     "println!(\"{day}: {pm25}\");",
+     "println!(\"{}\", reading.1);"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Destructuring: unpack a tuple into variables",
+    "tone": "good"
+   },
+   "frames": 520,
+   "sentences": [
+    {
+     "c": "Next, tuples: a few values of different types, travelling together.",
+     "f0": 782,
+     "f1": 894
+    },
+    {
+     "c": "Grab one part with dot zero or dot one, or unpack the lot with let and brackets. That's called destructuring.",
+     "f0": 905,
+     "f1": 1120
+    },
+    {
+     "c": "They're perfect for small pairs, like a day and its reading, or a min and a max.",
+     "f0": 1131,
+     "f1": 1264
+    }
+   ],
+   "from": 768
+  },
+  {
+   "id": "e0608",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let t = (\"Wed\", 41.2);",
+     "let level = t[1];"
+    ],
+    "error": "error[E0608]: cannot index into a value of type",
+    "detail": "Tuples use a dot, not square brackets: t.1"
+   },
+   "frames": 432,
+   "sentences": [
+    {
+     "c": "Here's a Python habit that bites: square brackets on a tuple.",
+     "f0": 1302,
+     "f1": 1404
+    },
+    {
+     "c": "That's error E0608, cannot index into a value. Square brackets are for arrays; tuples use a dot, so write t dot one.",
+     "f0": 1414,
+     "f1": 1696
+    }
+   ],
+   "from": 1288
+  },
+  {
+   "id": "arrays",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let days = [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\"];",
+     "let scores: [i32; 3] = [90, 75, 88];",
+     "let zeros = [0.0; 10];",
+     "println!(\"{}\", days[0]);",
+     "println!(\"{}\", scores.len());",
+     "println!(\"{}\", scores.contains(&75));",
+     "println!(\"{}\", zeros.len());"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "[i32; 3]: the length is part of the type",
+    "tone": "violet"
+   },
+   "frames": 491,
+   "sentences": [
+    {
+     "c": "Arrays hold a fixed number of values, all of the same type.",
+     "f0": 1734,
+     "f1": 1832
+    },
+    {
+     "c": "The length is part of the type: three i32s is a different type from four.",
+     "f0": 1843,
+     "f1": 1976
+    },
+    {
+     "c": "That makes them perfect for data that's fixed by nature: days of the week, RGB channels, months of the year.",
+     "f0": 1987,
+     "f1": 2186
+    }
+   ],
+   "from": 1720
+  },
+  {
+   "id": "bounds",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "thread 'main' panicked at src/main.rs:4:20:",
+     "index out of bounds: the len is 3 but the index is 10"
+    ],
+    "ok": false
+   },
+   "frames": 447,
+   "sentences": [
+    {
+     "c": "Read past the end of an array, and Rust stops the program with a clear panic.",
+     "f0": 2224,
+     "f1": 2352
+    },
+    {
+     "c": "C would quietly read whatever memory sits next door. If an index might be out of range, use get instead, which hands back nothing rather than crashing.",
+     "f0": 2363,
+     "f1": 2634
+    }
+   ],
+   "from": 2211
+  },
+  {
+   "id": "real-code",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let week = [(\"Mon\", 12.4), (\"Tue\", 18.9), (\"Wed\", 41.2)];",
+     "let mut worst = week[0];",
+     "for (day, pm25) in week {",
+     "    if pm25 > worst.1 {",
+     "        worst = (day, pm25);",
+     "    }",
+     "}",
+     "let (worst_day, level) = worst;",
+     "println!(\"worst: {worst_day} at {level}\");"
+    ],
+    "highlight": [
+     2,
+     4
+    ],
+    "note": "An array of tuples: a tiny table",
+    "tone": "good"
+   },
+   "frames": 614,
+   "sentences": [
+    {
+     "c": "Here's a real one: an air-quality dashboard with one reading per day.",
+     "f0": 2672,
+     "f1": 2793
+    },
+    {
+     "c": "Each day is a tuple of a name and a PM2.5 level. The loop unpacks each pair, and worst gets replaced whenever a bigger reading turns up.",
+     "f0": 2804,
+     "f1": 3088
+    },
+    {
+     "c": "At the end, one let unpacks the winner for printing. Clean, and very hard to get wrong.",
+     "f0": 3098,
+     "f1": 3247
+    }
+   ],
+   "from": 2658
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "bool for conditions, char for one character",
+     "Tuples: mixed types, use .0 or destructure",
+     "Arrays: fixed length, one type, bounds-checked"
+    ]
+   },
+   "frames": 538,
+   "sentences": [
+    {
+     "c": "So, to sum up: bools drive conditions, and chars hold exactly one character.",
+     "f0": 3286,
+     "f1": 3436
+    },
+    {
+     "c": "Tuples group mixed values, and arrays hold a fixed number of one type, with every index checked.",
+     "f0": 3447,
+     "f1": 3617
+    },
+    {
+     "c": "Now try the min and max exercise below. You'll use a tuple and an if, all at once!",
+     "f0": 3627,
+     "f1": 3787
+    }
+   ],
+   "from": 3272
+  }
+ ]
+}

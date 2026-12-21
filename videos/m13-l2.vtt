@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.400
+Alright! This is the part of Rust that feels most like pandas: iterator pipelines.
+
+00:00:05.733 --> 00:00:11.167
+By the end you'll clean and summarise a messy sensor file without writing a single index.
+
+00:00:12.467 --> 00:00:18.000
+On the left, a list comprehension. On the right, the Rust version: iter, filter, map, collect.
+
+00:00:18.333 --> 00:00:25.233
+Reads top to bottom, like a method chain in pandas. Keep the tall people, convert to metres, gather the results.
+
+00:00:26.533 --> 00:00:31.000
+Here's the big idea: map and filter are lazy. Calling them does nothing yet.
+
+00:00:31.333 --> 00:00:36.033
+When collect starts pulling, each item flows through the whole chain, one at a time.
+
+00:00:36.400 --> 00:00:42.967
+The compiler fuses it all into one loop. No temporary lists, and it's as fast as a loop you'd write by hand.
+
+00:00:44.200 --> 00:00:50.000
+Every pipeline starts somewhere. iter borrows each item, iter_mut lets you change them in place.
+
+00:00:50.333 --> 00:00:56.367
+And into_iter takes ownership, so the collection is gone afterwards. A for loop picks one of these for you.
+
+00:00:57.600 --> 00:01:03.700
+Now real data. Sensor exports always have broken rows, like n slash a where a number should be.
+
+00:01:04.033 --> 00:01:10.333
+filter_map runs our parse function on each line. It returns an Option, so the bad lines just fall out.
+
+00:01:10.700 --> 00:01:13.367
+That's dropna and type conversion in one step.
+
+00:01:14.600 --> 00:01:16.333
+What about groupby? That's fold.
+
+00:01:16.667 --> 00:01:22.467
+We start with an empty map and carry it through every row, adding each value to its station's total.
+
+00:01:22.800 --> 00:01:28.133
+A BTreeMap keeps the keys sorted, so the report comes out in the same order every run.
+
+00:01:29.400 --> 00:01:35.033
+Here's the full program from the lesson. Two broken rows dropped, stations ranked worst first.
+
+00:01:35.367 --> 00:01:39.500
+And that last line uses windows of two, which is Rust's version of diff.
+
+00:01:40.800 --> 00:01:47.767
+Classic mistake: collect with no target type. Error E0283, type annotations needed.
+
+00:01:48.133 --> 00:01:53.100
+collect could build a Vec, a set, a map, even a String. So just tell it which one you want.
+
+00:01:54.400 --> 00:01:59.067
+Recap! Adapters are lazy, and a consumer like collect or sum makes them run.
+
+00:01:59.400 --> 00:02:05.067
+filter_map and fold handle most cleaning and grouping jobs, and it all compiles to a tight loop.
+
+00:02:05.433 --> 00:02:10.200
+Now go build the patient data pipeline in the exercises. No loops allowed!

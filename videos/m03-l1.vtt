@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.900
+Hi! Today we write our own functions, and crack the one idea that makes Rust's syntax click: expressions.
+
+00:00:08.200 --> 00:00:12.667
+A function is a named piece of work: values go in, a value comes out.
+
+00:00:13.000 --> 00:00:20.900
+Every parameter needs a type, and the arrow shows what comes back. So the first line is a contract you can trust without reading the body.
+
+00:00:21.267 --> 00:00:27.033
+And notice: the last line, a plus b, has no semicolon. That's the value the function returns.
+
+00:00:28.333 --> 00:00:33.233
+Here's the big idea. An expression produces a value. A statement just does something.
+
+00:00:33.600 --> 00:00:41.467
+Even a block in braces is an expression, and its value is its last line, as long as there's no semicolon. So y is four.
+
+00:00:42.733 --> 00:00:44.900
+Which brings us to the classic beginner bug.
+
+00:00:45.267 --> 00:00:53.300
+Put a semicolon on the last line, and it becomes a statement. Now the function returns unit, those empty brackets, instead of a number.
+
+00:00:53.667 --> 00:01:01.667
+Error E0308, mismatched types. The compiler even points at the semicolon and suggests deleting it.
+
+00:01:02.933 --> 00:01:04.733
+You can still leave early with return.
+
+00:01:05.067 --> 00:01:13.633
+Idiomatic Rust uses it for guard checks at the top, like dividing by zero here, and lets the last expression carry the normal answer.
+
+00:01:14.933 --> 00:01:18.500
+Compared with Python, there's no return keyword needed at the end.
+
+00:01:18.867 --> 00:01:23.433
+And the types aren't optional hints. The compiler checks them on every single call.
+
+00:01:24.733 --> 00:01:29.633
+In real work, this is what feature engineering looks like: small, pure functions.
+
+00:01:29.967 --> 00:01:38.433
+z_score standardises a value, and clip tames outliers. Each has one job, a clear signature, and can be unit tested on its own.
+
+00:01:38.767 --> 00:01:42.167
+Then main just chains them together, like steps in a pipeline.
+
+00:01:43.400 --> 00:01:46.967
+Let's recap. In a function signature, every type is written out.
+
+00:01:47.333 --> 00:01:53.033
+The last expression, with no semicolon, is the return value, and return is for early exits.
+
+00:01:53.400 --> 00:01:57.967
+Now try the square and is_even exercise below. Watch those semicolons!

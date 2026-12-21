@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.133
+Welcome! Lifetimes have a scary reputation. Let's take the fear out of them, one step at a time.
+
+00:00:07.400 --> 00:00:12.000
+Here's a tiny function: return the longer of two strings. Looks harmless, right?
+
+00:00:12.367 --> 00:00:16.467
+Error E0106: missing lifetime specifier.
+
+00:00:16.833 --> 00:00:24.167
+The result points into a or into b. The compiler checks callers from the signature alone, so the signature has to say.
+
+00:00:25.400 --> 00:00:31.233
+So we name a lifetime. Tick a. Read it as: some stretch of the program where a reference is valid.
+
+00:00:31.567 --> 00:00:37.900
+This says: the result is valid as long as both inputs are. And notice, it changes nothing at runtime.
+
+00:00:38.267 --> 00:00:44.667
+Annotations don't make anything live longer. They just describe the relationship, so the compiler can check it.
+
+00:00:45.933 --> 00:00:51.200
+Now watch the payoff. inner is dropped at the closing brace, but we use result afterwards.
+
+00:00:51.533 --> 00:00:59.067
+Error E0597: inner does not live long enough. That's a dangling pointer, caught before it ever runs.
+
+00:00:59.400 --> 00:01:05.533
+In C, that bug crashes programs and opens security holes. In Rust, it simply can't compile.
+
+00:01:06.833 --> 00:01:12.733
+Good news: most of the time you don't write lifetimes at all. The compiler fills them in with three rules.
+
+00:01:13.100 --> 00:01:19.100
+One input reference? The output borrows from it. A method with self? The output borrows from self.
+
+00:01:19.467 --> 00:01:23.733
+You only step in when the rules can't decide, like longest, with two inputs.
+
+00:01:24.967 --> 00:01:29.400
+Here's where lifetimes earn their keep: a zero-copy parser for log lines.
+
+00:01:29.733 --> 00:01:35.900
+Every key and value is just a view into the original line. Thousands of fields, zero copies.
+
+00:01:36.267 --> 00:01:42.267
+And get returns tick a, tied to the line, not to the record. So the value outlives the record itself.
+
+00:01:43.500 --> 00:01:49.633
+If you know NumPy, you already get the idea. A view shares memory with its base array, no copying.
+
+00:01:49.967 --> 00:01:58.000
+Python's garbage collector keeps the base alive at runtime. Rust proves it at compile time instead, with no collector at all.
+
+00:01:59.233 --> 00:02:04.400
+Recap: lifetimes name how long a reference is valid. They describe, they never extend.
+
+00:02:04.733 --> 00:02:11.367
+Elision handles most code. And don't reach for static to silence errors: return an owned String instead.
+
+00:02:11.733 --> 00:02:14.633
+Now try the excerpt exercises. You're doing great!

@@ -1,0 +1,274 @@
+{
+ "name": "m12-l1",
+ "title": "Lifetime annotations",
+ "fps": 30,
+ "frames": 4063,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Lifetime annotations",
+    "subtitle": "How Rust proves a reference never outlives its data",
+    "tag": "Module 12 \u00b7 Lifetimes"
+   },
+   "frames": 209,
+   "sentences": [
+    {
+     "c": "Welcome! Lifetimes have a scary reputation. Let's take the fear out of them, one step at a time.",
+     "f0": 14,
+     "f1": 184
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "problem",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn longest(a: &str, b: &str) -> &str {",
+     "    if a.len() > b.len() { a } else { b }",
+     "}"
+    ],
+    "error": "error[E0106]: missing lifetime specifier",
+    "detail": "the result borrows from a or from b: which one?"
+   },
+   "frames": 540,
+   "sentences": [
+    {
+     "c": "Here's a tiny function: return the longer of two strings. Looks harmless, right?",
+     "f0": 222,
+     "f1": 360
+    },
+    {
+     "c": "Error E0106: missing lifetime specifier.",
+     "f0": 371,
+     "f1": 494
+    },
+    {
+     "c": "The result points into a or into b. The compiler checks callers from the signature alone, so the signature has to say.",
+     "f0": 505,
+     "f1": 725
+    }
+   ],
+   "from": 209
+  },
+  {
+   "id": "annotate",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {",
+     "    if a.len() > b.len() { a } else { b }",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "The result lives as long as the shorter of a and b",
+    "tone": "good"
+   },
+   "frames": 615,
+   "sentences": [
+    {
+     "c": "So we name a lifetime. Tick a. Read it as: some stretch of the program where a reference is valid.",
+     "f0": 762,
+     "f1": 937
+    },
+    {
+     "c": "This says: the result is valid as long as both inputs are. And notice, it changes nothing at runtime.",
+     "f0": 947,
+     "f1": 1137
+    },
+    {
+     "c": "Annotations don't make anything live longer. They just describe the relationship, so the compiler can check it.",
+     "f0": 1148,
+     "f1": 1340
+    }
+   ],
+   "from": 749
+  },
+  {
+   "id": "dangling",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let result;",
+     "{",
+     "    let inner = String::from(\"xyz\");",
+     "    result = longest(outer.as_str(), inner.as_str());",
+     "}  // inner dropped here",
+     "println!(\"{result}\");"
+    ],
+    "error": "error[E0597]: `inner` does not live long enough",
+    "detail": "result might point into inner, which is already gone"
+   },
+   "frames": 627,
+   "sentences": [
+    {
+     "c": "Now watch the payoff. inner is dropped at the closing brace, but we use result afterwards.",
+     "f0": 1378,
+     "f1": 1536
+    },
+    {
+     "c": "Error E0597: inner does not live long enough. That's a dangling pointer, caught before it ever runs.",
+     "f0": 1546,
+     "f1": 1772
+    },
+    {
+     "c": "In C, that bug crashes programs and opens security holes. In Rust, it simply can't compile.",
+     "f0": 1782,
+     "f1": 1966
+    }
+   ],
+   "from": 1364
+  },
+  {
+   "id": "elision",
+   "kind": "bullets",
+   "data": {
+    "heading": "Elision: when you can skip them",
+    "items": [
+     "1. Each reference input gets its own lifetime",
+     "2. One input lifetime? The output gets it",
+     "3. A method with &self? The output gets self's"
+    ]
+   },
+   "frames": 544,
+   "sentences": [
+    {
+     "c": "Good news: most of the time you don't write lifetimes at all. The compiler fills them in with three rules.",
+     "f0": 2005,
+     "f1": 2182
+    },
+    {
+     "c": "One input reference? The output borrows from it. A method with self? The output borrows from self.",
+     "f0": 2193,
+     "f1": 2373
+    },
+    {
+     "c": "You only step in when the rules can't decide, like longest, with two inputs.",
+     "f0": 2384,
+     "f1": 2512
+    }
+   ],
+   "from": 1991
+  },
+  {
+   "id": "zero-copy",
+   "kind": "code",
+   "data": {
+    "file": "logfmt.rs",
+    "lines": [
+     "struct Record<'a> {",
+     "    fields: Vec<(&'a str, &'a str)>,",
+     "}",
+     "",
+     "impl<'a> Record<'a> {",
+     "    fn get(&self, key: &str) -> Option<&'a str> {",
+     "        // find the key, return its value",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     1,
+     5
+    ],
+    "note": "Every field is a slice of the log line: nothing copied",
+    "tone": "teal"
+   },
+   "frames": 556,
+   "sentences": [
+    {
+     "c": "Here's where lifetimes earn their keep: a zero-copy parser for log lines.",
+     "f0": 2549,
+     "f1": 2682
+    },
+    {
+     "c": "Every key and value is just a view into the original line. Thousands of fields, zero copies.",
+     "f0": 2692,
+     "f1": 2877
+    },
+    {
+     "c": "And get returns tick a, tied to the line, not to the record. So the value outlives the record itself.",
+     "f0": 2888,
+     "f1": 3068
+    }
+   ],
+   "from": 2535
+  },
+  {
+   "id": "numpy",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "NumPy view",
+     "lines": [
+      "base = np.arange(1_000_000)",
+      "view = base[10:20]",
+      "# shares memory, no copy",
+      "# GC keeps base alive"
+     ]
+    },
+    "right": {
+     "label": "Rust slice",
+     "lines": [
+      "let line = String::from(..);",
+      "let rec = parse(&line);",
+      "// shares memory, no copy",
+      "// compiler proves line lives"
+     ]
+    }
+   },
+   "frames": 472,
+   "sentences": [
+    {
+     "c": "If you know NumPy, you already get the idea. A view shares memory with its base array, no copying.",
+     "f0": 3105,
+     "f1": 3289
+    },
+    {
+     "c": "Python's garbage collector keeps the base alive at runtime. Rust proves it at compile time instead, with no collector at all.",
+     "f0": 3299,
+     "f1": 3540
+    }
+   ],
+   "from": 3091
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Lifetimes name how long a reference is valid",
+     "They describe, they never extend",
+     "Elision covers most code; 'static is the whole run"
+    ]
+   },
+   "frames": 500,
+   "sentences": [
+    {
+     "c": "Recap: lifetimes name how long a reference is valid. They describe, they never extend.",
+     "f0": 3577,
+     "f1": 3732
+    },
+    {
+     "c": "Elision handles most code. And don't reach for static to silence errors: return an owned String instead.",
+     "f0": 3742,
+     "f1": 3941
+    },
+    {
+     "c": "Now try the excerpt exercises. You're doing great!",
+     "f0": 3952,
+     "f1": 4039
+    }
+   ],
+   "from": 3563
+  }
+ ]
+}

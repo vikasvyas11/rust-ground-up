@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.600
+Hey! In this lesson we'll create variables, and find out why Rust doesn't let them change unless you ask.
+
+00:00:07.867 --> 00:00:10.700
+let creates a variable: a name bound to a value.
+
+00:00:11.067 --> 00:00:17.167
+Rust works out that 5 is an i32, the default whole number, so you don't have to write the type.
+
+00:00:17.500 --> 00:00:23.833
+And the braces in the text? A placeholder. Put the variable's name inside, just like a Python f-string.
+
+00:00:25.067 --> 00:00:27.367
+Now here's where Rust and Python part ways.
+
+00:00:27.700 --> 00:00:35.833
+In Python, any variable can be reassigned at any time. In Rust, variables are immutable by default. Once set, they stay put.
+
+00:00:37.133 --> 00:00:43.933
+Try it anyway, and you get error E0384: cannot assign twice to an immutable variable.
+
+00:00:44.267 --> 00:00:49.833
+You'll see this one a lot in your first week. Luckily, the help line tells you exactly what to do.
+
+00:00:51.067 --> 00:00:53.267
+To allow change, you ask for it with mut.
+
+00:00:53.633 --> 00:01:01.433
+Why make you ask? Picture a long function. If a value is immutable, you never have to check whether something changed it halfway down.
+
+00:01:01.767 --> 00:01:08.900
+So whenever you do see mut, it's a signal: this value moves. That's gold when you're debugging, and even more so with threads.
+
+00:01:10.133 --> 00:01:16.967
+Under the hood, small numbers like these sit side by side on the stack. Fast, simple, and nothing to clean up.
+
+00:01:18.200 --> 00:01:24.967
+Printing several values? You've got three options: fill the placeholders in order, by name, or by position number.
+
+00:01:25.333 --> 00:01:33.667
+One catch: inline names only work for plain variables. For a calculation like age plus one, pass it after the comma instead.
+
+00:01:34.933 --> 00:01:39.833
+Here's how it looks in real code: a till adding up a basket of coffee and pastries.
+
+00:01:40.200 --> 00:01:49.000
+Only subtotal is mut, because only subtotal changes. The VAT rate and the total never do, and a reviewer can see that in a second.
+
+00:01:50.267 --> 00:01:55.133
+So, to sum up: let gives a value a name, and variables are immutable by default.
+
+00:01:55.500 --> 00:02:00.067
+Add mut when something really needs to change, and print values with placeholders.
+
+00:02:00.400 --> 00:02:04.967
+Now jump into the exercises below and make that counter count. You've got this!

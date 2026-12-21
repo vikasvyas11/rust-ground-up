@@ -1,0 +1,250 @@
+{
+ "name": "m00-l2",
+ "title": "Your toolkit: Cargo and compiler errors",
+ "fps": 30,
+ "frames": 3928,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Your Rust toolkit",
+    "subtitle": "rustup, Cargo, and reading compiler errors",
+    "tag": "Module 0 \u00b7 Toolkit"
+   },
+   "frames": 258,
+   "sentences": [
+    {
+     "c": "Welcome back! Today we set up the toolkit you'll use every single day: rustup, Cargo, and the compiler's error messages.",
+     "f0": 14,
+     "f1": 234
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "rustup",
+   "kind": "bullets",
+   "data": {
+    "heading": "rustup installs three tools",
+    "items": [
+     "rustc: the compiler",
+     "cargo: build tool and package manager",
+     "rustup: updates Rust every six weeks"
+    ]
+   },
+   "frames": 567,
+   "sentences": [
+    {
+     "c": "Everything starts with rustup, from rustup.rs.",
+     "f0": 272,
+     "f1": 368
+    },
+    {
+     "c": "It gives you rustc, the compiler; cargo, the tool you'll actually type all day; and rustup itself, to keep Rust up to date.",
+     "f0": 379,
+     "f1": 604
+    },
+    {
+     "c": "Add the rust-analyzer extension to your editor too. It's like having the compiler looking over your shoulder.",
+     "f0": 614,
+     "f1": 800
+    }
+   ],
+   "from": 258
+  },
+  {
+   "id": "new-project",
+   "kind": "output",
+   "data": {
+    "command": "cargo new hello",
+    "lines": [
+     "hello/",
+     "\u251c\u2500\u2500 Cargo.toml",
+     "\u2514\u2500\u2500 src/",
+     "    \u2514\u2500\u2500 main.rs"
+    ]
+   },
+   "frames": 422,
+   "sentences": [
+    {
+     "c": "Type cargo new hello, and Cargo builds a whole project for you.",
+     "f0": 839,
+     "f1": 955
+    },
+    {
+     "c": "Cargo.toml describes the project: its name, edition and dependencies. Your code lives in src, in main.rs.",
+     "f0": 965,
+     "f1": 1223
+    }
+   ],
+   "from": 825
+  },
+  {
+   "id": "daily-loop",
+   "kind": "flow",
+   "data": {
+    "heading": "The daily loop",
+    "steps": [
+     "cargo check: fast feedback",
+     "cargo run: build and run",
+     "cargo test: run your tests",
+     "cargo fmt and cargo clippy",
+     "cargo build --release: ship it"
+    ]
+   },
+   "frames": 593,
+   "sentences": [
+    {
+     "c": "Here's the loop you'll run all day.",
+     "f0": 1261,
+     "f1": 1312
+    },
+    {
+     "c": "While you code, cargo check gives quick feedback, because it skips generating machine code. cargo run builds and runs.",
+     "f0": 1323,
+     "f1": 1538
+    },
+    {
+     "c": "Before you push, run fmt, clippy and test, just like a CI pipeline would.",
+     "f0": 1548,
+     "f1": 1684
+    },
+    {
+     "c": "And when it's time to ship or to measure speed, build with --release.",
+     "f0": 1694,
+     "f1": 1817
+    }
+   ],
+   "from": 1247
+  },
+  {
+   "id": "read-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn main() {",
+     "    let x = 5;",
+     "    x = 6;",
+     "}"
+    ],
+    "error": "error[E0384]: cannot assign twice to immutable variable `x`",
+    "detail": "help: consider making this binding mutable: `mut x`"
+   },
+   "frames": 618,
+   "sentences": [
+    {
+     "c": "Now, errors. Rust's are famously helpful, so let's read one properly.",
+     "f0": 1854,
+     "f1": 1971
+    },
+    {
+     "c": "First the code, E0384. Then the location: file, line and column.",
+     "f0": 1981,
+     "f1": 2149
+    },
+    {
+     "c": "Then the best part: a help line that often hands you the exact fix. Stuck? rustc --explain plus the code gives a full explanation.",
+     "f0": 2159,
+     "f1": 2435
+    }
+   ],
+   "from": 1840
+  },
+  {
+   "id": "fixed",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn main() {",
+     "    let mut x = 5;",
+     "    x = 6;",
+     "    println!(\"x is {x}\");",
+     "}"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Follow the help line: add mut",
+    "tone": "good"
+   },
+   "frames": 361,
+   "sentences": [
+    {
+     "c": "Follow the help, add mut, and it compiles.",
+     "f0": 2472,
+     "f1": 2535
+    },
+    {
+     "c": "Here's a pro tip: always fix the first error first. One slip near the top often causes a few more further down, and they vanish together.",
+     "f0": 2546,
+     "f1": 2796
+    }
+   ],
+   "from": 2458
+  },
+  {
+   "id": "missing-crate",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "use rand::Rng;",
+     "",
+     "fn main() {",
+     "    println!(\"rolling dice...\");",
+     "}"
+    ],
+    "error": "error[E0432]: unresolved import `rand`",
+    "detail": "Fix: run cargo add rand, which lists it in Cargo.toml"
+   },
+   "frames": 521,
+   "sentences": [
+    {
+     "c": "Here's another classic. You copy code from a blog post, and it uses a crate you haven't added yet.",
+     "f0": 2833,
+     "f1": 2999
+    },
+    {
+     "c": "That's error E0432, unresolved import. The fix is one command: cargo add rand, and Cargo writes it into Cargo.toml for you.",
+     "f0": 3010,
+     "f1": 3317
+    }
+   ],
+   "from": 2819
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "rustup installs and updates Rust",
+     "cargo check, run, test, fmt, clippy",
+     "Errors: read the code, location and help"
+    ]
+   },
+   "frames": 588,
+   "sentences": [
+    {
+     "c": "Let's wrap up. rustup installs Rust and keeps it fresh.",
+     "f0": 3354,
+     "f1": 3452
+    },
+    {
+     "c": "Cargo creates, checks, runs, tests and formats your projects. And every error gives you a code, a location and, often, the fix.",
+     "f0": 3462,
+     "f1": 3711
+    },
+    {
+     "c": "Now open the exercise below, break things on purpose, and read what the compiler tells you. Have fun!",
+     "f0": 3721,
+     "f1": 3905
+    }
+   ],
+   "from": 3340
+  }
+ ]
+}

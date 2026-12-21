@@ -1,0 +1,335 @@
+{
+ "name": "m10-l1",
+ "title": "Crates, modules and Cargo",
+ "fps": 30,
+ "frames": 4310,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Crates, modules and Cargo",
+    "subtitle": "Organise your code, and use other people's",
+    "tag": "Module 10 \u00b7 Cargo"
+   },
+   "frames": 277,
+   "sentences": [
+    {
+     "c": "Hi again! Today we're going to organise Rust code the way real projects do.",
+     "f0": 14,
+     "f1": 152
+    },
+    {
+     "c": "Three words, one tool: crates, modules, and Cargo.",
+     "f0": 162,
+     "f1": 252
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "words",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three words to pin down",
+    "items": [
+     "Crate: what the compiler builds in one go",
+     "Binary crate: has a main, becomes a program",
+     "Library crate: no main, other code uses it",
+     "Package: a folder with a Cargo.toml",
+     "Module: a named section inside a crate"
+    ]
+   },
+   "frames": 533,
+   "sentences": [
+    {
+     "c": "First, the vocabulary, because everyone mixes these up at the start.",
+     "f0": 291,
+     "f1": 405
+    },
+    {
+     "c": "A crate is what the compiler builds in one go: a program with a main, or a library.",
+     "f0": 416,
+     "f1": 574
+    },
+    {
+     "c": "A package is just a folder with a Cargo.toml file. And a module? That's a named section inside a crate.",
+     "f0": 584,
+     "f1": 787
+    }
+   ],
+   "from": 277
+  },
+  {
+   "id": "private",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "mod geometry {",
+     "    pub struct Point { pub x: f64, pub y: f64 }",
+     "",
+     "    pub fn distance(a: &Point, b: &Point) -> f64 {",
+     "        (square(a.x - b.x) + square(a.y - b.y)).sqrt()",
+     "    }",
+     "",
+     "    fn square(v: f64) -> f64 { v * v }",
+     "}"
+    ],
+    "highlight": [
+     7
+    ],
+    "note": "No pub: square is private to geometry",
+    "tone": "teal"
+   },
+   "frames": 473,
+   "sentences": [
+    {
+     "c": "Here's a module called geometry. Notice the little word pub.",
+     "f0": 824,
+     "f1": 933
+    },
+    {
+     "c": "Everything in Rust is private by default. Point and distance are public, but square isn't.",
+     "f0": 944,
+     "f1": 1106
+    },
+    {
+     "c": "Why bother? Because now you can rewrite square tomorrow, and nothing outside can break.",
+     "f0": 1117,
+     "f1": 1260
+    }
+   ],
+   "from": 810
+  },
+  {
+   "id": "python",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "# geometry.py",
+      "def distance(a, b): ...",
+      "def _square(v): ...",
+      "",
+      "# main.py",
+      "from geometry import distance",
+      "_square(3)  # allowed anyway"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "mod geometry {",
+      "    pub fn distance(..) { .. }",
+      "    fn square(..) { .. }",
+      "}",
+      "",
+      "use geometry::distance;",
+      "// square: compile error"
+     ]
+    }
+   },
+   "frames": 490,
+   "sentences": [
+    {
+     "c": "If you're coming from Python, this'll feel familiar, with one big difference.",
+     "f0": 1297,
+     "f1": 1416
+    },
+    {
+     "c": "In Python, an underscore just means please don't touch. Anyone still can.",
+     "f0": 1426,
+     "f1": 1558
+    },
+    {
+     "c": "In Rust, the compiler enforces it. And use is like from-import, except it never runs any code.",
+     "f0": 1569,
+     "f1": 1749
+    }
+   ],
+   "from": 1283
+  },
+  {
+   "id": "error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "mod geometry {",
+     "    fn square(v: f64) -> f64 { v * v }",
+     "}",
+     "",
+     "geometry::square(3.0)"
+    ],
+    "error": "error[E0603]: function `square` is private",
+    "detail": "fix: add pub, or call a public function that uses it"
+   },
+   "frames": 408,
+   "sentences": [
+    {
+     "c": "So what happens if main tries to call square directly?",
+     "f0": 1787,
+     "f1": 1881
+    },
+    {
+     "c": "Error E0603: function square is private.",
+     "f0": 1891,
+     "f1": 2008
+    },
+    {
+     "c": "Either make it pub on purpose, or better, keep it hidden and call the public function.",
+     "f0": 2018,
+     "f1": 2158
+    }
+   ],
+   "from": 1773
+  },
+  {
+   "id": "files",
+   "kind": "flow",
+   "data": {
+    "heading": "One module, one file",
+    "steps": [
+     "main.rs: mod telemetry;",
+     "loads src/telemetry.rs",
+     "which says: mod parse;",
+     "loads src/telemetry/parse.rs"
+    ]
+   },
+   "frames": 477,
+   "sentences": [
+    {
+     "c": "In a real project, each module gets its own file.",
+     "f0": 2195,
+     "f1": 2288
+    },
+    {
+     "c": "Writing mod telemetry, with a semicolon, tells the compiler to load telemetry dot r s.",
+     "f0": 2299,
+     "f1": 2481
+    },
+    {
+     "c": "And here's a gotcha: a file you never declare with mod just isn't part of the crate.",
+     "f0": 2491,
+     "f1": 2634
+    }
+   ],
+   "from": 2181
+  },
+  {
+   "id": "reexport",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "mod telemetry {",
+     "    pub mod parse {",
+     "        pub struct Request { pub status: u16 }",
+     "        // pub fn line(..) -> Option<Request>",
+     "    }",
+     "    pub use parse::Request;",
+     "}",
+     "",
+     "use telemetry::{parse, Request};"
+    ],
+    "highlight": [
+     5
+    ],
+    "note": "pub use: a short, stable path for your users",
+    "tone": "violet"
+   },
+   "frames": 439,
+   "sentences": [
+    {
+     "c": "One pattern you'll see in nearly every popular crate: pub use.",
+     "f0": 2672,
+     "f1": 2776
+    },
+    {
+     "c": "It re-exports Request, so users write telemetry Request instead of the longer path.",
+     "f0": 2787,
+     "f1": 2943
+    },
+    {
+     "c": "You can reshuffle your files later, and your users' code keeps compiling.",
+     "f0": 2954,
+     "f1": 3073
+    }
+   ],
+   "from": 2658
+  },
+  {
+   "id": "cargo",
+   "kind": "code",
+   "data": {
+    "file": "Cargo.toml",
+    "lines": [
+     "[dependencies]",
+     "serde = { version = \"1\", features = [\"derive\"] }",
+     "csv = \"1.3\"",
+     "",
+     "[dev-dependencies]",
+     "# test-only crates go here"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "\"1.3\" means 1.3.0 or any newer 1.x, never 2.0",
+    "tone": "good"
+   },
+   "frames": 702,
+   "sentences": [
+    {
+     "c": "Now, other people's code. Crates come from crates dot io, Rust's version of PyPI.",
+     "f0": 3111,
+     "f1": 3284
+    },
+    {
+     "c": "cargo add csv writes this line for you. 1.3 means any 1.x from 1.3 up, so you get fixes, but never a breaking 2.0.",
+     "f0": 3295,
+     "f1": 3611
+    },
+    {
+     "c": "And Cargo.lock pins the exact versions, so every build matches. Commit it.",
+     "f0": 3621,
+     "f1": 3776
+    }
+   ],
+   "from": 3097
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Everything is private until you write pub",
+     "mod name; loads a file, use makes a shortcut",
+     "Cargo.toml asks, Cargo.lock pins: commit it"
+    ]
+   },
+   "frames": 511,
+   "sentences": [
+    {
+     "c": "Quick recap. Everything is private until you write pub.",
+     "f0": 3813,
+     "f1": 3902
+    },
+    {
+     "c": "mod loads a module, use just makes a shortcut name. Cargo.toml asks for versions, and Cargo.lock pins them.",
+     "f0": 3913,
+     "f1": 4154
+    },
+    {
+     "c": "Now go build that geometry module in the exercise. Have fun!",
+     "f0": 4164,
+     "f1": 4287
+    }
+   ],
+   "from": 3799
+  }
+ ]
+}

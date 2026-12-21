@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:04.767
+Hey! Today we meet the collection you'll use more than any other in Rust: the Vec.
+
+00:00:06.000 --> 00:00:13.667
+If you know Python lists, you already know half of this. Append becomes push, and the vec macro builds one from a list of values.
+
+00:00:14.000 --> 00:00:21.433
+The big difference? A Vec holds one type only, and that's what lets Rust pack the values side by side, like a NumPy array.
+
+00:00:22.667 --> 00:00:28.433
+So what is a Vec, really? Three numbers on the stack: a pointer to the heap, a length, and a capacity.
+
+00:00:28.800 --> 00:00:34.367
+When it fills up, it moves to a block about twice the size. That's why push is cheap on average.
+
+00:00:34.733 --> 00:00:39.200
+And if you know the size up front, with_capacity skips the regrowing altogether.
+
+00:00:40.467 --> 00:00:48.300
+Two ways to read. Square brackets are quick, but a bad index doesn't raise an exception you can catch: the program panics and stops.
+
+00:00:48.667 --> 00:00:56.600
+get hands back an Option instead, so a missing item is just a None you deal with. Use it whenever the index comes from outside your code.
+
+00:00:57.867 --> 00:01:06.200
+Looping works through borrowing. With ampersand mut, you get each item to change where it sits, and the star reaches the value behind the reference.
+
+00:01:06.567 --> 00:01:15.567
+Fun fact: in Python, t plus-equals one inside a loop changes nothing in the list. In Rust, the change is real, and you can see it in the code.
+
+00:01:16.833 --> 00:01:22.000
+Here's one that surprises every data person. A Vec of floats has no sort method!
+
+00:01:22.367 --> 00:01:30.067
+NaN isn't bigger, smaller or equal to anything, so Rust asks you to pick a rule. total_cmp is the usual one.
+
+00:01:31.300 --> 00:01:36.067
+Now the classic mistake. We hold a reference to the first reading, then push a new one.
+
+00:01:36.400 --> 00:01:44.167
+Error E0502! Push might move the whole Vec to a bigger block, and our reference would point at freed memory.
+
+00:01:44.533 --> 00:01:50.300
+The fix is easy: use first before the push, or copy the number out, since an f64 is Copy.
+
+00:01:51.533 --> 00:01:56.500
+Last idea: when a function only reads the data, take a slice, not a borrowed Vec.
+
+00:01:56.833 --> 00:02:06.300
+A slice is just a pointer and a length. Python's slicing copies; Rust's just looks. So this mean works on a whole Vec or any window of it, for free.
+
+00:02:07.533 --> 00:02:11.467
+Quick recap! A Vec is one type, packed tight, and it grows as you push.
+
+00:02:11.800 --> 00:02:18.400
+get gives you an Option, square brackets panic, floats sort with total_cmp, and functions take slices.
+
+00:02:18.733 --> 00:02:22.833
+Now go and clean some readings in the exercises below. You've got this!

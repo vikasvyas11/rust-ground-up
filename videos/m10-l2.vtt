@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.133
+Welcome back! Two everyday skills today: writing tests, and printing your own types.
+
+00:00:06.400 --> 00:00:11.567
+In Rust, unit tests usually live in the same file as the code. Right underneath it.
+
+00:00:11.900 --> 00:00:18.000
+The hash test attribute marks a test, and cfg test means: only compile this when testing.
+
+00:00:18.367 --> 00:00:23.667
+A test passes if it doesn't panic. assert_eq! panics with both values when they differ.
+
+00:00:24.933 --> 00:00:30.200
+Then you just run cargo test. Every test runs, in parallel, and you get a tidy report.
+
+00:00:30.533 --> 00:00:35.167
+Want only some of them? cargo test parse runs the tests with parse in their name.
+
+00:00:36.467 --> 00:00:38.700
+Used pytest? You already know most of this.
+
+00:00:39.067 --> 00:00:45.000
+pytest finds tests by their names. Rust finds them by the attribute, so the name is up to you.
+
+00:00:45.333 --> 00:00:50.367
+And because the tests module sits inside your file, it can even test private helpers.
+
+00:00:51.667 --> 00:00:55.067
+There are three kinds of test, and real projects use all three.
+
+00:00:55.400 --> 00:01:00.133
+Integration tests sit in a tests folder and use your crate like a stranger would.
+
+00:01:00.467 --> 00:01:06.333
+And doc tests run the examples in your documentation, so your docs can't quietly go stale.
+
+00:01:07.600 --> 00:01:14.667
+Now printing. Curly braces with a question mark use the Debug trait. That's your developer view, like Python's repr.
+
+00:01:15.033 --> 00:01:19.867
+You almost never write it by hand. You just derive it, and Rust prints every field.
+
+00:01:21.133 --> 00:01:26.433
+Plain curly braces use Display, the user-facing version, like Python's str.
+
+00:01:26.767 --> 00:01:35.100
+This one you write yourself, because only you know how a duration should read: 250 milliseconds, or 1.5 seconds.
+
+00:01:35.467 --> 00:01:38.767
+And the bonus: once you have Display, to_string comes for free.
+
+00:01:40.067 --> 00:01:44.067
+Here's the classic mistake: printing your own struct with plain braces.
+
+00:01:44.433 --> 00:01:51.133
+Error E0277: Point doesn't implement Display. Rust won't guess how your type should look.
+
+00:01:51.500 --> 00:01:56.900
+Use the question mark with a derived Debug while you're developing, or write Display yourself.
+
+00:01:58.167 --> 00:02:02.467
+To sum up: a test passes unless it panics, and cargo test runs them all.
+
+00:02:02.833 --> 00:02:06.200
+Derive Debug for yourself, write Display for your users.
+
+00:02:06.567 --> 00:02:10.267
+Next up, the money exercise. Watch out for negative amounts!

@@ -1,0 +1,273 @@
+{
+ "name": "m00-l1",
+ "title": "What a program is, and why Rust",
+ "fps": 30,
+ "frames": 4570,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "What a program is, and why Rust",
+    "subtitle": "From source code to a binary you can ship",
+    "tag": "Module 0 \u00b7 Start here"
+   },
+   "frames": 274,
+   "sentences": [
+    {
+     "c": "Hi, and welcome to the very first lesson! By the end of it, you'll know what a compiler does, and why so many teams are moving to Rust.",
+     "f0": 14,
+     "f1": 250
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "two-languages",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "print(\"Hello, world!\")"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "fn main() {",
+      "    println!(\"Hello, world!\");",
+      "}"
+     ]
+    }
+   },
+   "frames": 356,
+   "sentences": [
+    {
+     "c": "Here's the same tiny program in Python and in Rust.",
+     "f0": 288,
+     "f1": 377
+    },
+    {
+     "c": "Python reads your file bit by bit while it runs. Rust translates the whole thing up front, before anything runs at all.",
+     "f0": 388,
+     "f1": 606
+    }
+   ],
+   "from": 274
+  },
+  {
+   "id": "compiler",
+   "kind": "flow",
+   "data": {
+    "heading": "From source code to a binary",
+    "steps": [
+     "main.rs: the code you write",
+     "rustc checks every line",
+     "machine code is generated",
+     "one binary you can ship"
+    ]
+   },
+   "frames": 631,
+   "sentences": [
+    {
+     "c": "So what does the compiler actually do? rustc reads your .rs files and checks them really carefully.",
+     "f0": 644,
+     "f1": 835
+    },
+    {
+     "c": "If they pass, out comes one binary. Copy it to a server or a Raspberry Pi and it just runs, with no Rust installed.",
+     "f0": 845,
+     "f1": 1074
+    },
+    {
+     "c": "And if they don't pass? It refuses, and tells you why. That's a bug no user ever sees.",
+     "f0": 1085,
+     "f1": 1236
+    }
+   ],
+   "from": 630
+  },
+  {
+   "id": "why-rust",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three ways to manage memory",
+    "items": [
+     "C and C++: by hand. Fast, but risky",
+     "Python, Java: garbage collector. Safe, slower",
+     "Rust: ownership, checked when you compile"
+    ]
+   },
+   "frames": 768,
+   "sentences": [
+    {
+     "c": "Now, why does Rust exist at all? Every program borrows memory and has to give it back.",
+     "f0": 1274,
+     "f1": 1429
+    },
+    {
+     "c": "Do that by hand, like in C, and slips turn into crashes and security holes. Microsoft and Google put it at around seventy percent of their serious ones.",
+     "f0": 1440,
+     "f1": 1725
+    },
+    {
+     "c": "A garbage collector, like Python's, is safe but costs speed. Rust checks who owns each value at compile time instead. Fast, and safe.",
+     "f0": 1735,
+     "f1": 2005
+    }
+   ],
+   "from": 1261
+  },
+  {
+   "id": "first-program",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn main() {",
+     "    println!(\"Hello, world!\");",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Every Rust program starts running at fn main",
+    "tone": "teal"
+   },
+   "frames": 607,
+   "sentences": [
+    {
+     "c": "Let's read our first program. fn main defines a function called main, and that's where every Rust program starts.",
+     "f0": 2042,
+     "f1": 2251
+    },
+    {
+     "c": "The braces hold its body. Inside, println! prints a line of text.",
+     "f0": 2262,
+     "f1": 2387
+    },
+    {
+     "c": "That exclamation mark means it's a macro: code that writes more code for you. For now, just use it like a function.",
+     "f0": 2398,
+     "f1": 2612
+    }
+   ],
+   "from": 2029
+  },
+  {
+   "id": "run-it",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "   Compiling hello v0.1.0",
+     "    Finished `dev` profile in 0.31s",
+     "     Running `target/debug/hello`",
+     "Hello, world!"
+    ]
+   },
+   "frames": 231,
+   "sentences": [
+    {
+     "c": "Run it, and there's our greeting. The first lines are Cargo compiling, and the last one is your program talking.",
+     "f0": 2650,
+     "f1": 2843
+    }
+   ],
+   "from": 2636
+  },
+  {
+   "id": "missing-bang",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn main() {",
+     "    println(\"Hello, world!\");",
+     "}"
+    ],
+    "error": "error[E0423]: expected function, found macro `println`",
+    "detail": "println is a macro: add the ! back"
+   },
+   "frames": 454,
+   "sentences": [
+    {
+     "c": "Here's the slip almost everyone makes on day one: forgetting the exclamation mark.",
+     "f0": 2880,
+     "f1": 3020
+    },
+    {
+     "c": "The compiler stops with error E0423: expected function, found macro. Put the exclamation mark back, and you're done.",
+     "f0": 3031,
+     "f1": 3297
+    }
+   ],
+   "from": 2867
+  },
+  {
+   "id": "where-rust-runs",
+   "kind": "bullets",
+   "data": {
+    "heading": "Where Rust runs today",
+    "items": [
+     "The Linux kernel, Windows and Android",
+     "Cloud infrastructure and web services",
+     "Python data tools: Polars, ruff, uv",
+     "Hugging Face tokenizers, pydantic-core"
+    ]
+   },
+   "frames": 684,
+   "sentences": [
+    {
+     "c": "And this isn't a niche language any more. Rust runs inside the Linux kernel, Windows and Android.",
+     "f0": 3334,
+     "f1": 3512
+    },
+    {
+     "c": "If you use Python for data, you've probably run Rust already: Polars, ruff, uv and Hugging Face tokenizers are all built on it.",
+     "f0": 3522,
+     "f1": 3777
+    },
+    {
+     "c": "That's exactly the job this course aims at: writing the fast, reliable engine that Python people call.",
+     "f0": 3788,
+     "f1": 3980
+    }
+   ],
+   "from": 3321
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "A compiler turns all your code into a binary",
+     "Rust: C-like speed, safety without a GC",
+     "Every program starts at fn main"
+    ]
+   },
+   "frames": 565,
+   "sentences": [
+    {
+     "c": "Quick recap. A compiler translates all of your code ahead of time into one binary.",
+     "f0": 4018,
+     "f1": 4168
+    },
+    {
+     "c": "Rust gives you C-like speed and memory safety without a garbage collector. And every program starts at fn main.",
+     "f0": 4178,
+     "f1": 4396
+    },
+    {
+     "c": "Now try the exercise below and make Rust say hello. See you in the next one!",
+     "f0": 4406,
+     "f1": 4546
+    }
+   ],
+   "from": 4005
+  }
+ ]
+}

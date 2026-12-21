@@ -1,0 +1,291 @@
+{
+ "name": "m11-l2",
+ "title": "Traits",
+ "fps": 30,
+ "frames": 3682,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Traits",
+    "subtitle": "Describe what a type can do, and code against that",
+    "tag": "Module 11 \u00b7 Traits"
+   },
+   "frames": 199,
+   "sentences": [
+    {
+     "c": "Welcome back! Traits are how Rust shares behaviour between types. Honestly, they're everywhere.",
+     "f0": 14,
+     "f1": 174
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "define",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "trait Summary {",
+     "    fn author(&self) -> String;",
+     "",
+     "    fn summarize(&self) -> String {",
+     "        format!(\"(Read more from {}...)\", self.author())",
+     "    }",
+     "}",
+     "",
+     "impl Summary for Tweet { fn author(..) { .. } }"
+    ],
+    "highlight": [
+     1,
+     3
+    ],
+    "note": "author is required; summarize comes with a default",
+    "tone": "good"
+   },
+   "frames": 510,
+   "sentences": [
+    {
+     "c": "A trait is a list of abilities. Here, anything that's a Summary must be able to give its author.",
+     "f0": 212,
+     "f1": 375
+    },
+    {
+     "c": "summarize has a body, so it's a default. Tweet gets it for free, but could override it.",
+     "f0": 386,
+     "f1": 532
+    },
+    {
+     "c": "That's how Iterator works: you write next, and you get map, filter and sum thrown in.",
+     "f0": 543,
+     "f1": 684
+    }
+   ],
+   "from": 199
+  },
+  {
+   "id": "python",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "class Summary(ABC):",
+      "    @abstractmethod",
+      "    def author(self): ...",
+      "",
+      "class Tweet(Summary):",
+      "    def author(self): ..."
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "trait Summary {",
+      "    fn author(&self) -> String;",
+      "}",
+      "",
+      "impl Summary for Tweet {",
+      "    fn author(&self) -> String {..}",
+      "}"
+     ]
+    }
+   },
+   "frames": 395,
+   "sentences": [
+    {
+     "c": "In Python terms, a trait is close to an abstract base class, or a Protocol.",
+     "f0": 722,
+     "f1": 865
+    },
+    {
+     "c": "Two differences. The compiler checks it on every build. And you can add a trait to a type after it's written, even String.",
+     "f0": 876,
+     "f1": 1080
+    }
+   ],
+   "from": 709
+  },
+  {
+   "id": "param",
+   "kind": "code",
+   "data": {
+    "file": "pipeline.rs",
+    "lines": [
+     "trait DataSource {",
+     "    fn name(&self) -> String;",
+     "    fn read(&self) -> Result<Vec<f64>, String>;",
+     "}",
+     "",
+     "fn ingest(src: &impl DataSource) -> Result<f64, String> {",
+     "    let rows = src.read()?;",
+     "    Ok(rows.iter().sum::<f64>() / rows.len() as f64)",
+     "}"
+    ],
+    "highlight": [
+     5
+    ],
+    "note": "Any source works: CSV, database, test fixture",
+    "tone": "teal"
+   },
+   "frames": 604,
+   "sentences": [
+    {
+     "c": "Here's where it pays off in real work. A data pipeline reads from CSVs, databases, APIs.",
+     "f0": 1118,
+     "f1": 1323
+    },
+    {
+     "c": "ingest takes ampersand impl DataSource, which means: anything that can read rows.",
+     "f0": 1333,
+     "f1": 1495
+    },
+    {
+     "c": "Add a new source tomorrow? One impl block. Nothing else changes. And tests just pass in a fixture.",
+     "f0": 1505,
+     "f1": 1684
+    }
+   ],
+   "from": 1104
+  },
+  {
+   "id": "derive",
+   "kind": "bullets",
+   "data": {
+    "heading": "Standard traits you'll meet daily",
+    "items": [
+     "Debug, Clone, PartialEq: derive them",
+     "Eq + Hash: use as a HashMap key",
+     "PartialOrd, Ord: compare and sort",
+     "Default: Type::default()",
+     "Display, From: you write these"
+    ]
+   },
+   "frames": 420,
+   "sentences": [
+    {
+     "c": "You'll implement the standard library's traits all the time, and mostly you just derive them.",
+     "f0": 1722,
+     "f1": 1873
+    },
+    {
+     "c": "A good habit for plain data: derive Debug, Clone and PartialEq from day one. Display and From, you write yourself.",
+     "f0": 1883,
+     "f1": 2103
+    }
+   ],
+   "from": 1708
+  },
+  {
+   "id": "error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "trait Summary {",
+     "    fn author(&self) -> String;",
+     "}",
+     "",
+     "impl Summary for Tweet {}"
+    ],
+    "error": "error[E0046]: not all trait items implemented",
+    "detail": "missing: `author`. Default methods are optional; others aren't"
+   },
+   "frames": 497,
+   "sentences": [
+    {
+     "c": "Common slip: implementing a trait but forgetting a required method.",
+     "f0": 2142,
+     "f1": 2256
+    },
+    {
+     "c": "Error E0046: not all trait items implemented, missing author.",
+     "f0": 2267,
+     "f1": 2432
+    },
+    {
+     "c": "The compiler even lists what's missing. Defaults are optional, required methods aren't.",
+     "f0": 2442,
+     "f1": 2600
+    }
+   ],
+   "from": 2128
+  },
+  {
+   "id": "orphan",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "// impl Display for Vec<f64>  -> error E0117",
+     "",
+     "struct Scores(Vec<f64>);",
+     "",
+     "impl fmt::Display for Scores {",
+     "    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {",
+     "        write!(f, \"{} scores, mean {:.2}\", ..)",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "Newtype: wrap the foreign type, then implement",
+    "tone": "violet"
+   },
+   "frames": 529,
+   "sentences": [
+    {
+     "c": "One rule to know: the orphan rule. You can implement a trait only if you own the trait or the type.",
+     "f0": 2638,
+     "f1": 2809
+    },
+    {
+     "c": "So Display for Vec of f64? Not allowed. Both belong to the standard library.",
+     "f0": 2819,
+     "f1": 2987
+    },
+    {
+     "c": "The fix is a newtype: wrap it in your own struct. It costs nothing at runtime.",
+     "f0": 2997,
+     "f1": 3130
+    }
+   ],
+   "from": 2625
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "A trait is a set of abilities a type signs up for",
+     "Default methods come free, required ones don't",
+     "impl Trait params: code against abilities"
+    ]
+   },
+   "frames": 528,
+   "sentences": [
+    {
+     "c": "Recap: a trait is a set of abilities. Default methods come free, required ones you must write.",
+     "f0": 3168,
+     "f1": 3340
+    },
+    {
+     "c": "And impl Trait parameters let your code work with anything that has those abilities.",
+     "f0": 3351,
+     "f1": 3494
+    },
+    {
+     "c": "Now build the Describe trait for datasets and models in the exercise. Enjoy!",
+     "f0": 3504,
+     "f1": 3658
+    }
+   ],
+   "from": 3154
+  }
+ ]
+}

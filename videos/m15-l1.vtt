@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:09.533
+Hey! Almost every data job starts and ends with a file format. JSON from an API, CSV from a warehouse, TOML for config.
+
+00:00:09.867 --> 00:00:14.833
+Today we'll get that data into proper Rust types, safely, with serde, and by hand.
+
+00:00:16.133 --> 00:00:21.500
+If you've used pydantic, this will feel very familiar. You describe the shape once, as a struct.
+
+00:00:21.833 --> 00:00:30.300
+The derive line writes all the conversion code at compile time. No reflection, no guessing, which is a big reason serde is so fast.
+
+00:00:30.667 --> 00:00:33.833
+And the fun part? pydantic's own core is written in Rust.
+
+00:00:35.133 --> 00:00:41.767
+Here's the clever design. Your type only describes its shape. A separate crate knows the syntax of each format.
+
+00:00:42.133 --> 00:00:52.267
+So once you know serde, JSON, CSV and TOML all work the same way. And bad input gives you an Err that names the field, not a half-filled object.
+
+00:00:53.533 --> 00:00:59.667
+Not everything needs a library, though. Small formats you'll often parse by hand, and interviews love this.
+
+00:01:00.033 --> 00:01:06.100
+Implement FromStr, and line dot parse just works for your type, exactly like parsing a number.
+
+00:01:06.467 --> 00:01:14.767
+And let-else is the hero here: name the three fields if there are exactly three, otherwise return an error. One readable statement.
+
+00:01:16.067 --> 00:01:22.700
+Here's the lesson's full log validator running. Every bad row is reported with its line number and the reason.
+
+00:01:23.067 --> 00:01:28.667
+That's the difference between a pipeline you can debug at a glance and one that silently drops data.
+
+00:01:29.933 --> 00:01:39.000
+A mistake everyone makes once: the question mark in a function that returns a plain f64. Error E0277.
+
+00:01:39.367 --> 00:01:45.700
+The question mark needs somewhere to send the error. Return a Result, end with Ok of x, and you're good.
+
+00:01:46.933 --> 00:01:51.733
+Recap! Derive the serde traits and any format crate can read and write your struct.
+
+00:01:52.067 --> 00:01:57.600
+For small formats, split, let-else, FromStr and the question mark get you a clean parser.
+
+00:01:57.967 --> 00:02:03.067
+Now try the serde demo, then write the config parser in the exercises. Good luck!

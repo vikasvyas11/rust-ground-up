@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.900
+Welcome back! Three handy tools today: constants, shadowing, and making your output look properly professional.
+
+00:00:08.133 --> 00:00:12.367
+First up, constants. A const is baked into your program when it compiles.
+
+00:00:12.700 --> 00:00:18.667
+You must write its type, and you name it in screaming snake case, so nobody mistakes it for a variable.
+
+00:00:19.000 --> 00:00:28.533
+Use them for magic numbers: thresholds, conversions, retry limits. A name like SLOW_REQUEST_MS says far more than 750.
+
+00:00:29.800 --> 00:00:35.100
+Next, shadowing. Each let here creates a brand-new variable that simply reuses the name.
+
+00:00:35.433 --> 00:00:42.733
+Raw text, then trimmed text, then a number, then a doubled number. One clean name, and the messy versions are gone for good.
+
+00:00:44.000 --> 00:00:49.133
+So how is that different from mut? mut changes the value, but the type is fixed for life.
+
+00:00:49.500 --> 00:00:55.167
+Shadowing makes a fresh variable every time, so the type can change, and each step stays immutable.
+
+00:00:56.400 --> 00:01:00.700
+Here's the mistake to watch for: trying to change the type of a mut variable.
+
+00:01:01.067 --> 00:01:10.367
+Error E0308, mismatched types. reading started life as text, so it can't suddenly hold a float. Use a new let instead.
+
+00:01:11.667 --> 00:01:16.633
+Now formatting. After a colon inside the braces, there's a tiny formatting language.
+
+00:01:17.000 --> 00:01:25.900
+Dot two means two decimals. A greater-than sign right-aligns in a fixed width, less-than left-aligns, and a leading zero pads with zeros.
+
+00:01:26.267 --> 00:01:31.800
+And colon question mark gives you the debug view. You'll use it constantly to peek at your data.
+
+00:01:33.067 --> 00:01:38.367
+Put it all together, and you get reports like this one, with columns that line up perfectly.
+
+00:01:38.733 --> 00:01:44.767
+Read the width from a constant with the dollar syntax, and changing one line resizes every column.
+
+00:01:46.000 --> 00:01:49.733
+Quick recap. Constants are typed, fixed, and shouted in capitals.
+
+00:01:50.100 --> 00:01:56.833
+Shadowing makes a new variable with the same name, and the type may change. Format specs make your numbers look right.
+
+00:01:57.200 --> 00:02:01.800
+Now head to the exercise and clean up that temperature with shadowing. Enjoy!

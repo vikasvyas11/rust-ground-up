@@ -1,0 +1,287 @@
+{
+ "name": "m07-l1",
+ "title": "Enums and Option",
+ "fps": 30,
+ "frames": 3447,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Enums and Option",
+    "subtitle": "One of several things, and no more null",
+    "tag": "Module 7 \u00b7 Enums"
+   },
+   "frames": 372,
+   "sentences": [
+    {
+     "c": "Real data is messy. A sensor field might hold a value, or be missing, or contain an error code.",
+     "f0": 14,
+     "f1": 194
+    },
+    {
+     "c": "Today we'll model that properly with enums, and meet Option, Rust's answer to null.",
+     "f0": 204,
+     "f1": 347
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "enum",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "enum Reading {",
+     "    Value { celsius: f64 },",
+     "    Missing,",
+     "    SensorError(String),",
+     "}",
+     "",
+     "let r = Reading::Value { celsius: 21.5 };",
+     "let gap = Reading::Missing;"
+    ],
+    "highlight": [
+     1,
+     2,
+     3
+    ],
+    "note": "A Reading is exactly one of these variants",
+    "tone": "teal"
+   },
+   "frames": 371,
+   "sentences": [
+    {
+     "c": "An enum lists the variants a value can be. A Reading is exactly one of these at a time, never two.",
+     "f0": 386,
+     "f1": 563
+    },
+    {
+     "c": "And each variant can carry its own data. That's something Python's enums can't do.",
+     "f0": 574,
+     "f1": 719
+    }
+   ],
+   "from": 372
+  },
+  {
+   "id": "invalid-states",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Struct of Options",
+     "lines": [
+      "struct LabResult {",
+      "    value: Option<f64>,",
+      "    unit: Option<String>,",
+      "    error: Option<String>,",
+      "}",
+      "// 8 combinations, most nonsense"
+     ]
+    },
+    "right": {
+     "label": "Enum",
+     "lines": [
+      "enum LabResult {",
+      "    Pending,",
+      "    Value { amount: f64, unit: String },",
+      "    Failed(String),",
+      "}",
+      "// exactly 3 valid states"
+     ]
+    }
+   },
+   "frames": 561,
+   "sentences": [
+    {
+     "c": "Why does this matter? Look at the struct version, where value, unit and error are all optional.",
+     "f0": 756,
+     "f1": 906
+    },
+    {
+     "c": "That's eight combinations, and most are nonsense, like a failed result that also has a value.",
+     "f0": 917,
+     "f1": 1077
+    },
+    {
+     "c": "The enum allows exactly the three states that make sense. Invalid states become impossible to write.",
+     "f0": 1087,
+     "f1": 1280
+    }
+   ],
+   "from": 743
+  },
+  {
+   "id": "option",
+   "kind": "bullets",
+   "data": {
+    "heading": "Option<T>: Rust has no null",
+    "items": [
+     "Some(value): it's there",
+     "None: it's missing",
+     "An Option<f64> is not an f64",
+     "The compiler makes you handle None"
+    ]
+   },
+   "frames": 520,
+   "sentences": [
+    {
+     "c": "Rust has no null at all. A value that might be missing has the type Option.",
+     "f0": 1318,
+     "f1": 1451
+    },
+    {
+     "c": "It's just an enum with two variants: Some, holding the value, or None.",
+     "f0": 1461,
+     "f1": 1580
+    },
+    {
+     "c": "And here's the key: an Option of f64 is not an f64. You can't use it until you've dealt with None.",
+     "f0": 1590,
+     "f1": 1799
+    }
+   ],
+   "from": 1304
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let offset: Option<f64> = Some(0.5);",
+     "let reading = 21.5;",
+     "let corrected = offset + reading;"
+    ],
+    "error": "error[E0369]: cannot add `{float}` to `Option<f64>`",
+    "detail": "Decide what None means first, e.g. offset.unwrap_or(0.0)"
+   },
+   "frames": 394,
+   "sentences": [
+    {
+     "c": "Try to add an Option to a number, and you get error E0369.",
+     "f0": 1838,
+     "f1": 1977
+    },
+    {
+     "c": "That feels strict, but it's the whole point. A missing value can't slip through and crash your pipeline at 3 a.m.",
+     "f0": 1988,
+     "f1": 2194
+    }
+   ],
+   "from": 1824
+  },
+  {
+   "id": "handle",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let offset: Option<f64> = None;",
+     "let a = offset.unwrap_or(0.0);",
+     "let b = offset.map(|x| x * 2.0);",
+     "if let Some(x) = offset {",
+     "    println!(\"offset is {x}\");",
+     "}",
+     "println!(\"{a} {b:?}\");"
+    ],
+    "highlight": [
+     1,
+     2,
+     3
+    ],
+    "note": "A default, a transform, or code for the Some case",
+    "tone": "good"
+   },
+   "frames": 312,
+   "sentences": [
+    {
+     "c": "So how do you handle it? unwrap_or gives you a default.",
+     "f0": 2232,
+     "f1": 2320
+    },
+    {
+     "c": "map transforms the inside only if it's there. And if let runs code only in the Some case.",
+     "f0": 2331,
+     "f1": 2506
+    }
+   ],
+   "from": 2218
+  },
+  {
+   "id": "real",
+   "kind": "code",
+   "data": {
+    "file": "clean.rs",
+    "lines": [
+     "fn first_value(rs: &[Reading]) -> Option<f64> {",
+     "    for r in rs {",
+     "        if let Reading::Value { celsius } = r {",
+     "            return Some(*celsius);",
+     "        }",
+     "    }",
+     "    None",
+     "}"
+    ],
+    "highlight": [
+     0,
+     6
+    ],
+    "note": "No good value in the row? Say so in the type",
+    "tone": "violet"
+   },
+   "frames": 445,
+   "sentences": [
+    {
+     "c": "In real code, Option shows up in return types.",
+     "f0": 2544,
+     "f1": 2627
+    },
+    {
+     "c": "This function might find no good reading in a row, so it returns an Option, and every caller has to decide what that means.",
+     "f0": 2637,
+     "f1": 2848
+    },
+    {
+     "c": "No more silent zeros sneaking into your averages.",
+     "f0": 2859,
+     "f1": 2950
+    }
+   ],
+   "from": 2530
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Enums: one of several variants, each with data",
+     "Make invalid states impossible to represent",
+     "Option<T> replaces null: handle None first"
+    ]
+   },
+   "frames": 472,
+   "sentences": [
+    {
+     "c": "Recap. An enum is one of several variants, and each can carry data.",
+     "f0": 2988,
+     "f1": 3107
+    },
+    {
+     "c": "Use them to make invalid states impossible. And Option replaces null, so missing values can't surprise you.",
+     "f0": 3117,
+     "f1": 3326
+    },
+    {
+     "c": "Now go model some messy data in the exercises!",
+     "f0": 3337,
+     "f1": 3423
+    }
+   ],
+   "from": 2975
+  }
+ ]
+}

@@ -1,0 +1,285 @@
+{
+ "name": "m09-l2",
+ "title": "The ? operator and custom errors",
+ "fps": 30,
+ "frames": 4027,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "The ? operator and custom errors",
+    "subtitle": "Pass errors up in one character, and give every failure a name",
+    "tag": "Module 9 \u00b7 Error handling"
+   },
+   "frames": 275,
+   "sentences": [
+    {
+     "c": "Last time we returned Results by hand. Today: one tiny character that makes it painless, and error types worth being proud of.",
+     "f0": 14,
+     "f1": 251
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "def add_strs(a, b):",
+      "    # int() may raise ValueError",
+      "    return int(a) + int(b)"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "fn add_strs(a: &str, b: &str)",
+      "    -> Result<i32, ParseIntError> {",
+      "    Ok(a.parse::<i32>()?",
+      "       + b.parse::<i32>()?)",
+      "}"
+     ]
+    }
+   },
+   "frames": 394,
+   "sentences": [
+    {
+     "c": "In Python, an exception just bubbles up through the function, and you can't see which line might throw.",
+     "f0": 288,
+     "f1": 458
+    },
+    {
+     "c": "In Rust, the question mark does the bubbling. Every line that can fail is marked, right there in the code.",
+     "f0": 469,
+     "f1": 645
+    }
+   ],
+   "from": 275
+  },
+  {
+   "id": "what-q-does",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Without ?",
+     "lines": [
+      "let x: i32 = match a.parse() {",
+      "    Ok(v) => v,",
+      "    Err(e) => return Err(e),",
+      "};"
+     ]
+    },
+    "right": {
+     "label": "With ?",
+     "lines": [
+      "let x: i32 = a.parse()?;"
+     ]
+    }
+   },
+   "frames": 447,
+   "sentences": [
+    {
+     "c": "So what does it actually do? If the value is Ok, you get what's inside. If it's Err, the function returns that error right away.",
+     "f0": 682,
+     "f1": 920
+    },
+    {
+     "c": "That whole match on the left, in one character. It works on Option too, returning None early.",
+     "f0": 930,
+     "f1": 1091
+    }
+   ],
+   "from": 669
+  },
+  {
+   "id": "enum",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "#[derive(Debug)]",
+     "enum RecordError {",
+     "    FieldCount { line: usize, found: usize },",
+     "    BadNumber { line: usize, value: String },",
+     "}",
+     "// impl fmt::Display: one message per variant",
+     "impl Error for RecordError {}"
+    ],
+    "highlight": [
+     2,
+     3
+    ],
+    "note": "Each failure gets a name and its own data",
+    "tone": "teal"
+   },
+   "frames": 665,
+   "sentences": [
+    {
+     "c": "Now, a String error is fine for humans, but code can't react to it sensibly. An enum can.",
+     "f0": 1130,
+     "f1": 1298
+    },
+    {
+     "c": "Each way of failing gets a name and the data that explains it, like the line number and the bad value. It's like your own exception classes, checked by the compiler.",
+     "f0": 1309,
+     "f1": 1595
+    },
+    {
+     "c": "Add a Display impl for the messages, and an empty Error impl, and it plugs in anywhere.",
+     "f0": 1606,
+     "f1": 1757
+    }
+   ],
+   "from": 1116
+  },
+  {
+   "id": "map-err",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn bpm(line: usize, s: &str) -> Result<u32, RecordError> {",
+     "    let bpm: u32 = s.parse().map_err(|_| {",
+     "        RecordError::BadNumber { line, value: s.into() }",
+     "    })?;",
+     "    Ok(bpm)",
+     "}"
+    ],
+    "highlight": [
+     1,
+     3
+    ],
+    "note": "map_err converts the error, then ? passes it up",
+    "tone": "good"
+   },
+   "frames": 406,
+   "sentences": [
+    {
+     "c": "Parse fails with its own error type, so map_err turns it into ours, and then the question mark passes it up.",
+     "f0": 1794,
+     "f1": 1983
+    },
+    {
+     "c": "Tip: if you write a From impl instead, the question mark does that conversion for you automatically.",
+     "f0": 1993,
+     "f1": 2162
+    }
+   ],
+   "from": 1781
+  },
+  {
+   "id": "output",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "ok   p01: 72 bpm",
+     "skip line 2: bad number 'fast'",
+     "skip line 3: 1 fields",
+     "72 bpm"
+    ]
+   },
+   "frames": 313,
+   "sentences": [
+    {
+     "c": "Run it on some heart-rate rows, and each bad line tells you exactly what went wrong and where. That's an error message you'd actually want at three in the morning.",
+     "f0": 2200,
+     "f1": 2475
+    }
+   ],
+   "from": 2187
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn parse_count(s: &str) -> Result<u32, String> {",
+     "    let n: u32 = s.trim().parse()?;",
+     "    Ok(n)",
+     "}"
+    ],
+    "error": "error[E0277]: `?` couldn't convert the error to `String`",
+    "detail": "Fix: .map_err(|e| e.to_string())? or an enum with From"
+   },
+   "frames": 522,
+   "sentences": [
+    {
+     "c": "Here's the mistake you'll hit: the function promises a String error, but parse fails with a ParseIntError.",
+     "f0": 2514,
+     "f1": 2698
+    },
+    {
+     "c": "Error E0277: the question mark can't convert one into the other. Convert it yourself with map_err, or give your enum a From impl.",
+     "f0": 2709,
+     "f1": 2998
+    }
+   ],
+   "from": 2500
+  },
+  {
+   "id": "real-projects",
+   "kind": "bullets",
+   "data": {
+    "heading": "In real projects",
+    "items": [
+     "Libraries: a precise enum (thiserror writes Display)",
+     "Apps: anyhow::Result plus .context(...)",
+     "Std only: Box<dyn Error> means any error",
+     "main can return a Result, so ? works to the top"
+    ]
+   },
+   "frames": 487,
+   "sentences": [
+    {
+     "c": "In real projects, libraries expose a precise enum, often with the thiserror crate writing the Display code.",
+     "f0": 3036,
+     "f1": 3239
+    },
+    {
+     "c": "Applications use anyhow and add context. And with the standard library alone, a boxed dyn Error means any error at all.",
+     "f0": 3249,
+     "f1": 3485
+    }
+   ],
+   "from": 3022
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "? returns the Err early, or hands you the Ok value",
+     "A custom error enum names each failure",
+     "map_err or From converts errors for ?"
+    ]
+   },
+   "frames": 518,
+   "sentences": [
+    {
+     "c": "Recap! The question mark returns early on Err and hands you the value on Ok.",
+     "f0": 3523,
+     "f1": 3666
+    },
+    {
+     "c": "Custom enums give every failure a name, and map_err or From make the types line up.",
+     "f0": 3676,
+     "f1": 3825
+    },
+    {
+     "c": "Now go validate some records in the exercises. You're writing production-style Rust now!",
+     "f0": 3836,
+     "f1": 4003
+    }
+   ],
+   "from": 3509
+  }
+ ]
+}

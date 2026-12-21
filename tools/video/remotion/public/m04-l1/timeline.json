@@ -1,0 +1,296 @@
+{
+ "name": "m04-l1",
+ "title": "Stack, heap and scope",
+ "fps": 30,
+ "frames": 3858,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Stack, heap and scope",
+    "subtitle": "Where your data lives, and who cleans it up",
+    "tag": "Module 4 \u00b7 Ownership"
+   },
+   "frames": 355,
+   "sentences": [
+    {
+     "c": "Here's a question Python never makes you ask: where does your data actually live, and who cleans it up afterwards?",
+     "f0": 14,
+     "f1": 200
+    },
+    {
+     "c": "Today we answer both. It's the foundation for everything in ownership.",
+     "f0": 211,
+     "f1": 331
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "two-homes",
+   "kind": "bullets",
+   "data": {
+    "heading": "Two homes for data",
+    "items": [
+     "Stack: fast, fixed sizes, one frame per call",
+     "Heap: any size, slower to allocate",
+     "Heap memory must be freed exactly once"
+    ]
+   },
+   "frames": 568,
+   "sentences": [
+    {
+     "c": "Your program has two places to put values.",
+     "f0": 368,
+     "f1": 443
+    },
+    {
+     "c": "The stack is like a pile of plates. Each function call adds a plate with its local variables, and it comes off when the function returns.",
+     "f0": 454,
+     "f1": 691
+    },
+    {
+     "c": "The heap is a big storeroom for data whose size you only know while running, like a line from a CSV file.",
+     "f0": 702,
+     "f1": 899
+    }
+   ],
+   "from": 355
+  },
+  {
+   "id": "string-split",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "temp",
+      "21.5"
+     ],
+     [
+      "n",
+      "3"
+     ],
+     [
+      "name",
+      "ptr len=6 cap=6"
+     ]
+    ],
+    "heap": [
+     [
+      "h1",
+      "\"sensor\""
+     ]
+    ],
+    "arrows": [
+     [
+      "name",
+      "h1"
+     ]
+    ]
+   },
+   "frames": 459,
+   "sentences": [
+    {
+     "c": "Here's what that looks like. Plain numbers like temp and n sit right on the stack.",
+     "f0": 936,
+     "f1": 1074
+    },
+    {
+     "c": "But a String is split in two: a small handle on the stack, and the actual text on the heap.",
+     "f0": 1085,
+     "f1": 1232
+    },
+    {
+     "c": "That arrow, from the handle to the heap, is what ownership is all about.",
+     "f0": 1242,
+     "f1": 1358
+    }
+   ],
+   "from": 923
+  },
+  {
+   "id": "who-frees",
+   "kind": "bullets",
+   "data": {
+    "heading": "Who frees the heap?",
+    "items": [
+     "C: you call free, and hope you got it right",
+     "Python: a garbage collector tidies up later",
+     "Rust: the compiler frees it at a closing brace"
+    ]
+   },
+   "frames": 510,
+   "sentences": [
+    {
+     "c": "Now, someone has to give heap memory back.",
+     "f0": 1396,
+     "f1": 1458
+    },
+    {
+     "c": "In C, that's you. Forget, or do it twice, and you get some of the nastiest bugs in software.",
+     "f0": 1469,
+     "f1": 1630
+    },
+    {
+     "c": "Python runs a garbage collector in the background. Rust does something cleverer: it works out the exact spot while compiling.",
+     "f0": 1640,
+     "f1": 1868
+    }
+   ],
+   "from": 1382
+  },
+  {
+   "id": "scope",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn main() {",
+     "    let a = String::from(\"outer\");",
+     "    {",
+     "        let b = String::from(\"inner\");",
+     "        println!(\"{a} {b}\");",
+     "    } // b is dropped here",
+     "    println!(\"{a}\");",
+     "} // a is dropped here"
+    ],
+    "highlight": [
+     5,
+     7
+    ],
+    "note": "Each value is freed at the end of its owner's scope",
+    "tone": "teal"
+   },
+   "frames": 443,
+   "sentences": [
+    {
+     "c": "That spot is the end of the owner's scope: its closing curly brace.",
+     "f0": 1906,
+     "f1": 2022
+    },
+    {
+     "c": "b lives in the inner block, so it's freed right there. a lasts until the end of main.",
+     "f0": 2032,
+     "f1": 2178
+    },
+    {
+     "c": "No garbage collector, no manual free. Just a brace you can point to.",
+     "f0": 2188,
+     "f1": 2310
+    }
+   ],
+   "from": 1892
+  },
+  {
+   "id": "drop",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "struct Stage(&'static str);",
+     "impl Drop for Stage {",
+     "    fn drop(&mut self) {",
+     "        println!(\"end {}\", self.0);",
+     "    }",
+     "}",
+     "",
+     "let _job = Stage(\"job\");",
+     "let _parse = Stage(\"parse\");"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Dropped newest first: parse, then job",
+    "tone": "violet"
+   },
+   "frames": 506,
+   "sentences": [
+    {
+     "c": "And it's not only memory. Any type can run its own cleanup when it's dropped, through the Drop trait.",
+     "f0": 2348,
+     "f1": 2510
+    },
+    {
+     "c": "That's how files close and locks release themselves in Rust.",
+     "f0": 2520,
+     "f1": 2616
+    },
+    {
+     "c": "Values in the same scope go newest first, like plates coming off the pile. So parse ends, then job.",
+     "f0": 2627,
+     "f1": 2816
+    }
+   ],
+   "from": 2335
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let label: &String;",
+     "{",
+     "    let reading = String::from(\"21.5\");",
+     "    label = &reading;",
+     "}",
+     "println!(\"{label}\");"
+    ],
+    "error": "error[E0597]: `reading` does not live long enough",
+    "detail": "reading is dropped at the brace, but label still points at it"
+   },
+   "frames": 542,
+   "sentences": [
+    {
+     "c": "Now the classic mistake. We keep a reference to reading, but reading dies at that inner brace.",
+     "f0": 2854,
+     "f1": 3014
+    },
+    {
+     "c": "The compiler stops us with error E0597: reading does not live long enough.",
+     "f0": 3024,
+     "f1": 3205
+    },
+    {
+     "c": "The fix: declare reading in the outer scope, so it lives as long as the reference does.",
+     "f0": 3216,
+     "f1": 3359
+    }
+   ],
+   "from": 2841
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "The three ownership rules",
+    "items": [
+     "Each value has exactly one owner",
+     "Only one owner at a time",
+     "Owner leaves scope: the value is dropped"
+    ]
+   },
+   "frames": 475,
+   "sentences": [
+    {
+     "c": "So, the three rules. Every value has one owner, and there's only one owner at a time.",
+     "f0": 3396,
+     "f1": 3548
+    },
+    {
+     "c": "And when the owner goes out of scope, the value is dropped.",
+     "f0": 3558,
+     "f1": 3644
+    },
+    {
+     "c": "Now head to the exercises and predict when things get dropped. You'll be surprised how quickly it clicks.",
+     "f0": 3654,
+     "f1": 3834
+    }
+   ],
+   "from": 3383
+  }
+ ]
+}

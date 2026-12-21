@@ -1,0 +1,285 @@
+{
+ "name": "m13-l1",
+ "title": "Closures",
+ "fps": 30,
+ "frames": 3834,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Closures",
+    "subtitle": "Functions you write inline, that remember their surroundings",
+    "tag": "Module 13 \u00b7 Closures"
+   },
+   "frames": 294,
+   "sentences": [
+    {
+     "c": "Hey, welcome back! Today it's closures: little functions you write right where you need them.",
+     "f0": 14,
+     "f1": 163
+    },
+    {
+     "c": "If you've written a lambda in Python, you're already halfway there.",
+     "f0": 174,
+     "f1": 269
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "threshold = 37.5",
+      "is_fever = lambda t: t > threshold",
+      "",
+      "fevers = [t for t in readings",
+      "          if is_fever(t)]"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "let threshold = 37.5;",
+      "let is_fever = |t: f64| t > threshold;",
+      "",
+      "let fevers: Vec<f64> = readings",
+      "    .into_iter()",
+      "    .filter(|&t| is_fever(t))",
+      "    .collect();"
+     ]
+    }
+   },
+   "frames": 479,
+   "sentences": [
+    {
+     "c": "Here's the same fever check in both languages.",
+     "f0": 308,
+     "f1": 384
+    },
+    {
+     "c": "In Rust the parameters go between two bars, and the body is just an expression.",
+     "f0": 394,
+     "f1": 534
+    },
+    {
+     "c": "And look: the closure uses threshold, which lives outside it. We say it captures it. A plain fn can't do that.",
+     "f0": 545,
+     "f1": 749
+    }
+   ],
+   "from": 294
+  },
+  {
+   "id": "fnmut",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut count = 0;",
+     "let mut tick = || count += 1;",
+     "tick();",
+     "tick();",
+     "println!(\"{count}\"); // 2"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "tick changes what it captured, so it is FnMut",
+    "tone": "teal"
+   },
+   "frames": 581,
+   "sentences": [
+    {
+     "c": "So how does a closure hold on to a variable? That depends on what its body does with it.",
+     "f0": 786,
+     "f1": 934
+    },
+    {
+     "c": "If it only reads, it borrows. If it changes the value, like tick here, it borrows mutably, and that makes it FnMut.",
+     "f0": 945,
+     "f1": 1167
+    },
+    {
+     "c": "Which is why tick itself has to be declared mut. Calling it changes something it holds.",
+     "f0": 1177,
+     "f1": 1329
+    }
+   ],
+   "from": 773
+  },
+  {
+   "id": "traits",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three capture traits",
+    "items": [
+     "Fn: borrows, call it as often as you like",
+     "FnMut: borrows mutably, may change its state",
+     "FnOnce: takes ownership, can run only once",
+     "The compiler picks the weakest one that works"
+    ]
+   },
+   "frames": 460,
+   "sentences": [
+    {
+     "c": "Here are all three. Fn just reads. FnMut changes things. FnOnce gives away something it owns, so it can only run once.",
+     "f0": 1368,
+     "f1": 1613
+    },
+    {
+     "c": "You never choose these by hand. The compiler looks at the body and picks the weakest one that works.",
+     "f0": 1624,
+     "f1": 1790
+    }
+   ],
+   "from": 1354
+  },
+  {
+   "id": "returning",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn make_multiplier(k: i32)",
+     "    -> impl Fn(i32) -> i32 {",
+     "    move |x| x * k",
+     "}",
+     "",
+     "let triple = make_multiplier(3);",
+     "println!(\"{}\", triple(5)); // 15"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "move: the closure owns its own copy of k",
+    "tone": "good"
+   },
+   "frames": 625,
+   "sentences": [
+    {
+     "c": "Now, a function that hands a closure back to its caller.",
+     "f0": 1828,
+     "f1": 1916
+    },
+    {
+     "c": "impl Fn here means: some closure that takes an i32 and returns one. Every closure has its own secret type, so we describe it by its shape.",
+     "f0": 1927,
+     "f1": 2223
+    },
+    {
+     "c": "And move makes the closure own k. That matters, because k disappears the moment the function returns.",
+     "f0": 2233,
+     "f1": 2415
+    }
+   ],
+   "from": 1814
+  },
+  {
+   "id": "no-move",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn make_multiplier(k: i32)",
+     "    -> impl Fn(i32) -> i32 {",
+     "    |x| x * k",
+     "}"
+    ],
+    "error": "error[E0373]: closure may outlive the current function",
+    "detail": "it borrows `k`, which is owned by the current function"
+   },
+   "frames": 422,
+   "sentences": [
+    {
+     "c": "Forget the move, and you get error E0373.",
+     "f0": 2452,
+     "f1": 2557
+    },
+    {
+     "c": "The compiler noticed the closure would point at k after k is gone. In C that's a crash waiting to happen. Here it's a red squiggle. Add move, done.",
+     "f0": 2568,
+     "f1": 2836
+    }
+   ],
+   "from": 2439
+  },
+  {
+   "id": "real-code",
+   "kind": "code",
+   "data": {
+    "file": "features.rs",
+    "lines": [
+     "let steps: Vec<Box<dyn Fn(f64) -> f64>> = vec![",
+     "    min_max(&stats),",
+     "    centre(&stats),",
+     "    Box::new(|x| (x / 10.0).floor()),",
+     "];",
+     "for f in &steps {",
+     "    println!(\"{:.2}\", f(64.0));",
+     "}"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Different closures, one list: box them behind dyn Fn",
+    "tone": "violet"
+   },
+   "frames": 485,
+   "sentences": [
+    {
+     "c": "Here's where this pays off in real work: a list of fitted feature transforms.",
+     "f0": 2874,
+     "f1": 3007
+    },
+    {
+     "c": "Each closure carries the numbers it was fitted with, just like a fitted scaler in scikit-learn.",
+     "f0": 3017,
+     "f1": 3183
+    },
+    {
+     "c": "They're all different types, so we box them: a Vec of Box dyn Fn.",
+     "f0": 3193,
+     "f1": 3321
+    }
+   ],
+   "from": 2861
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Closures capture variables from where they are made",
+     "Fn, FnMut and FnOnce say how they capture",
+     "move makes a closure own what it uses"
+    ]
+   },
+   "frames": 488,
+   "sentences": [
+    {
+     "c": "Quick recap. Closures capture variables from where they're created.",
+     "f0": 3360,
+     "f1": 3472
+    },
+    {
+     "c": "Fn, FnMut and FnOnce describe how they capture, and move makes them own it.",
+     "f0": 3483,
+     "f1": 3635
+    },
+    {
+     "c": "Now try the closure toolkit exercise below. You'll build a scaler and a counter. Have fun!",
+     "f0": 3645,
+     "f1": 3810
+    }
+   ],
+   "from": 3346
+  }
+ ]
+}

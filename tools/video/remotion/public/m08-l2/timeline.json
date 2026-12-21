@@ -1,0 +1,257 @@
+{
+ "name": "m08-l2",
+ "title": "Strings in depth",
+ "fps": 30,
+ "frames": 3276,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Strings in depth",
+    "subtitle": "Building text, UTF-8, and why s[0] won't compile",
+    "tag": "Module 8 \u00b7 Collections"
+   },
+   "frames": 202,
+   "sentences": [
+    {
+     "c": "Welcome back! Text is everywhere in data work, so let's get really comfortable with Rust strings.",
+     "f0": 14,
+     "f1": 177
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python str",
+     "lines": [
+      "s = \"data\"",
+      "s += \" science\"  # a new str",
+      "f\"{s} in Rust\"",
+      "\",\".join([\"a\", \"b\"])",
+      "s[0]             # 'd'"
+     ]
+    },
+    "right": {
+     "label": "Rust String",
+     "lines": [
+      "let mut s = String::from(\"data\");",
+      "s.push_str(\" science\"); // in place",
+      "format!(\"{s} in Rust\")",
+      "[\"a\", \"b\"].join(\",\")",
+      "s.chars().next()  // Some('d')"
+     ]
+    }
+   },
+   "frames": 561,
+   "sentences": [
+    {
+     "c": "A Python string can never change. Every plus builds a brand-new one.",
+     "f0": 216,
+     "f1": 336
+    },
+    {
+     "c": "A Rust String is a growable buffer you own, so push_str appends right where it is. format is your f-string, and join lives on the list.",
+     "f0": 346,
+     "f1": 614
+    },
+    {
+     "c": "But look at the last line. Why no s[0]? Hold that thought.",
+     "f0": 624,
+     "f1": 738
+    }
+   ],
+   "from": 202
+  },
+  {
+   "id": "plus-moves",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let first = String::from(\"data\");",
+     "let both = first + \" science\";   // first moves in",
+     "let tag = format!(\"{both}!\");     // only borrows",
+     "println!(\"{both} / {tag}\");"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "+ reuses the left String's buffer, so the left one is gone",
+    "tone": "violet"
+   },
+   "frames": 395,
+   "sentences": [
+    {
+     "c": "Quick warning about plus. It takes ownership of the left String and reuses its buffer, so first is gone afterwards.",
+     "f0": 776,
+     "f1": 977
+    },
+    {
+     "c": "format only borrows. When you're gluing several bits together, it's the easiest choice.",
+     "f0": 988,
+     "f1": 1133
+    }
+   ],
+   "from": 763
+  },
+  {
+   "id": "utf8",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let word = \"na\u00efve\";",
+     "println!(\"{}\", word.len());           // 6 bytes",
+     "println!(\"{}\", word.chars().count()); // 5 chars",
+     "for c in word.chars() {",
+     "    print!(\"{c} \");                  // n a \u00ef v e",
+     "}"
+    ],
+    "highlight": [
+     1,
+     2
+    ],
+    "note": "len() counts bytes; chars() walks the characters",
+    "tone": "teal"
+   },
+   "frames": 616,
+   "sentences": [
+    {
+     "c": "Here's the reason. A String is UTF-8 bytes. Plain letters take one byte, but this i with two dots takes two, and an emoji takes four.",
+     "f0": 1172,
+     "f1": 1441
+    },
+    {
+     "c": "So len says six, because it counts bytes, while chars dot count says five characters.",
+     "f0": 1451,
+     "f1": 1595
+    },
+    {
+     "c": "Python hides that from you. Rust makes you say what you mean: bytes or characters.",
+     "f0": 1606,
+     "f1": 1749
+    }
+   ],
+   "from": 1158
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let city = String::from(\"Leeds\");",
+     "let first = city[0];"
+    ],
+    "error": "error[E0277]: the type `str` cannot be indexed",
+    "detail": "Fix: city.chars().next() gives Some('L')"
+   },
+   "frames": 362,
+   "sentences": [
+    {
+     "c": "And that's why this fails with error E0277. Byte zero might be half a character, so Rust won't guess.",
+     "f0": 1788,
+     "f1": 2017
+    },
+    {
+     "c": "Want the first letter? Ask for it: chars, then next.",
+     "f0": 2027,
+     "f1": 2112
+    }
+   ],
+   "from": 1774
+  },
+  {
+   "id": "clean-a-row",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let line = \"3, ravi ,  Chennai ,91\";",
+     "let parts: Vec<&str> = line.split(',').collect();",
+     "let name = parts[1].trim();             // a &str view",
+     "let city = parts[2].trim().to_lowercase(); // new",
+     "let score = parts[3].parse::<i32>();     // Ok(91)",
+     "println!(\"{name} {city} {score:?}\");"
+    ],
+    "highlight": [
+     2,
+     3
+    ],
+    "note": "trim and split borrow; to_lowercase builds a String",
+    "tone": "good"
+   },
+   "frames": 494,
+   "sentences": [
+    {
+     "c": "Let's tidy a real CSV row. Split gives us pieces, and trim hands back views into the same text, with no copying at all.",
+     "f0": 2150,
+     "f1": 2396
+    },
+    {
+     "c": "to_lowercase has to build a new String, though. And parse gives a Result, not a number, because the text might be rubbish.",
+     "f0": 2406,
+     "f1": 2605
+    }
+   ],
+   "from": 2136
+  },
+  {
+   "id": "output",
+   "kind": "output",
+   "data": {
+    "command": "cargo run",
+    "lines": [
+     "ravi chennai Ok(91)"
+    ]
+   },
+   "frames": 183,
+   "sentences": [
+    {
+     "c": "Run it, and there's our clean row. We'll handle that Ok properly in the next module.",
+     "f0": 2644,
+     "f1": 2789
+    }
+   ],
+   "from": 2630
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "String is an owned, growable UTF-8 buffer",
+     "push_str appends in place; format! only borrows",
+     "No s[0]: choose chars() or bytes()",
+     "trim and split return views; parse returns a Result"
+    ]
+   },
+   "frames": 463,
+   "sentences": [
+    {
+     "c": "To sum up: a String is an owned UTF-8 buffer. push_str grows it, and format borrows.",
+     "f0": 2827,
+     "f1": 3011
+    },
+    {
+     "c": "There's no s[0], so say whether you want chars or bytes.",
+     "f0": 3021,
+     "f1": 3139
+    },
+    {
+     "c": "Now try the string exercises below. Mind the accents!",
+     "f0": 3150,
+     "f1": 3253
+    }
+   ],
+   "from": 2813
+  }
+ ]
+}

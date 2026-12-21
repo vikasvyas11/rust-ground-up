@@ -1,0 +1,257 @@
+{
+ "name": "m14-l2",
+ "title": "Threads, channels and shared state",
+ "fps": 30,
+ "frames": 3685,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Threads and channels",
+    "subtitle": "Using every core, with the compiler guarding against data races",
+    "tag": "Module 14 \u00b7 Concurrency"
+   },
+   "frames": 456,
+   "sentences": [
+    {
+     "c": "Okay, this one's exciting: doing many things at once, on every core of your machine.",
+     "f0": 14,
+     "f1": 154
+    },
+    {
+     "c": "In Python the GIL usually pushes you to multiprocessing. In Rust, threads run truly in parallel, and the compiler keeps them safe.",
+     "f0": 164,
+     "f1": 432
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "spawn",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "use std::thread;",
+     "",
+     "let handles: Vec<_> = (0..4)",
+     "    .map(|i| thread::spawn(move || i * i))",
+     "    .collect();",
+     "let results: Vec<i32> = handles",
+     "    .into_iter()",
+     "    .map(|h| h.join().unwrap())",
+     "    .collect(); // [0, 1, 4, 9]"
+    ],
+    "highlight": [
+     3
+    ],
+    "note": "move: each thread owns the data it uses",
+    "tone": "teal"
+   },
+   "frames": 468,
+   "sentences": [
+    {
+     "c": "thread spawn runs a closure on a brand new OS thread and hands you a handle. join waits for it and gives back the result.",
+     "f0": 470,
+     "f1": 692
+    },
+    {
+     "c": "Notice the move. A spawned thread might outlive the function that started it, so it has to own everything it touches.",
+     "f0": 703,
+     "f1": 900
+    }
+   ],
+   "from": 456
+  },
+  {
+   "id": "spawn-error",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let rows = vec![1, 2, 3];",
+     "let h = thread::spawn(|| rows.len());"
+    ],
+    "error": "error[E0373]: closure may outlive the current function",
+    "detail": "it borrows `rows`: add move, or use thread::scope"
+   },
+   "frames": 428,
+   "sentences": [
+    {
+     "c": "Forget it, and you'll see error E0373: closure may outlive the current function.",
+     "f0": 938,
+     "f1": 1119
+    },
+    {
+     "c": "The thread borrows rows, but main could finish and free rows first. So Rust says no, before it ever runs.",
+     "f0": 1130,
+     "f1": 1328
+    }
+   ],
+   "from": 924
+  },
+  {
+   "id": "scope",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let (left, right) = data.split_at(3);",
+     "let total = thread::scope(|s| {",
+     "    let a = s.spawn(|| left.iter().sum::<i32>());",
+     "    let b = s.spawn(|| right.iter().sum::<i32>());",
+     "    a.join().unwrap() + b.join().unwrap()",
+     "});"
+    ],
+    "highlight": [
+     1
+    ],
+    "note": "Scoped threads may borrow: they all finish before the scope ends",
+    "tone": "good"
+   },
+   "frames": 384,
+   "sentences": [
+    {
+     "c": "But for splitting up a dataset, there's something nicer: scoped threads.",
+     "f0": 1366,
+     "f1": 1478
+    },
+    {
+     "c": "Every thread inside the scope must finish before it ends, so they're allowed to borrow. No copying, no Arc, just slices.",
+     "f0": 1489,
+     "f1": 1711
+    }
+   ],
+   "from": 1352
+  },
+  {
+   "id": "channel-flow",
+   "kind": "flow",
+   "data": {
+    "heading": "Share by sending",
+    "steps": [
+     "Split the file into chunks",
+     "Each worker parses its chunk",
+     "Send a partial result on tx",
+     "Main receives on rx",
+     "Combine into one summary"
+    ]
+   },
+   "frames": 615,
+   "sentences": [
+    {
+     "c": "Now, how do workers report back? Channels. Each worker gets a clone of the sender, tx, and main keeps the receiver, rx.",
+     "f0": 1750,
+     "f1": 1988
+    },
+    {
+     "c": "Sending moves the value, so once it's sent, the worker can't touch it. Ownership travels with the message.",
+     "f0": 1999,
+     "f1": 2179
+    },
+    {
+     "c": "This map, then reduce shape is exactly what Spark and Polars do under the hood.",
+     "f0": 2190,
+     "f1": 2326
+    }
+   ],
+   "from": 1736
+  },
+  {
+   "id": "mutex",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let counter = Arc::new(Mutex::new(0));",
+     "for _ in 0..8 {",
+     "    let c = Arc::clone(&counter);",
+     "    hs.push(thread::spawn(move || {",
+     "        *c.lock().unwrap() += 1;",
+     "    }));",
+     "}"
+    ],
+    "highlight": [
+     0,
+     4
+    ],
+    "note": "Arc shares it across threads, Mutex lets one in at a time",
+    "tone": "violet"
+   },
+   "frames": 401,
+   "sentences": [
+    {
+     "c": "And when threads really must share one value? Arc of Mutex.",
+     "f0": 2364,
+     "f1": 2467
+    },
+    {
+     "c": "Arc is the thread-safe Rc. Mutex makes sure only one thread at a time gets in, and the lock opens again when the guard is dropped.",
+     "f0": 2477,
+     "f1": 2728
+    }
+   ],
+   "from": 2351
+  },
+  {
+   "id": "send-sync",
+   "kind": "bullets",
+   "data": {
+    "heading": "Send and Sync",
+    "items": [
+     "Send: safe to move to another thread",
+     "Sync: safe to share by reference between threads",
+     "Rc is neither, so sending it will not compile",
+     "Arc and Mutex are both"
+    ]
+   },
+   "frames": 489,
+   "sentences": [
+    {
+     "c": "What stops you using plain Rc across threads? Two marker traits, Send and Sync.",
+     "f0": 2766,
+     "f1": 2908
+    },
+    {
+     "c": "Rc isn't Send, so trying it is error E0277 at compile time. That's fearless concurrency: data races simply don't compile.",
+     "f0": 2919,
+     "f1": 3216
+    }
+   ],
+   "from": 2752
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "spawn plus move, or thread::scope to borrow",
+     "Channels move results back to one receiver",
+     "Arc<Mutex<T>> when threads must share a value"
+    ]
+   },
+   "frames": 444,
+   "sentences": [
+    {
+     "c": "Recap time. Spawn with move, or use a scope when you want to borrow.",
+     "f0": 3254,
+     "f1": 3372
+    },
+    {
+     "c": "Channels carry results home, and Arc of Mutex is there when sharing can't be avoided.",
+     "f0": 3382,
+     "f1": 3531
+    },
+    {
+     "c": "Now try the parallel sum exercise. Watch all your cores light up!",
+     "f0": 3541,
+     "f1": 3660
+    }
+   ],
+   "from": 3241
+  }
+ ]
+}

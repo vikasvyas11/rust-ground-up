@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.800
+Welcome back! Traits are how Rust shares behaviour between types. Honestly, they're everywhere.
+
+00:00:07.067 --> 00:00:12.500
+A trait is a list of abilities. Here, anything that's a Summary must be able to give its author.
+
+00:00:12.867 --> 00:00:17.733
+summarize has a body, so it's a default. Tweet gets it for free, but could override it.
+
+00:00:18.100 --> 00:00:22.800
+That's how Iterator works: you write next, and you get map, filter and sum thrown in.
+
+00:00:24.067 --> 00:00:28.833
+In Python terms, a trait is close to an abstract base class, or a Protocol.
+
+00:00:29.200 --> 00:00:36.000
+Two differences. The compiler checks it on every build. And you can add a trait to a type after it's written, even String.
+
+00:00:37.267 --> 00:00:44.100
+Here's where it pays off in real work. A data pipeline reads from CSVs, databases, APIs.
+
+00:00:44.433 --> 00:00:49.833
+ingest takes ampersand impl DataSource, which means: anything that can read rows.
+
+00:00:50.167 --> 00:00:56.133
+Add a new source tomorrow? One impl block. Nothing else changes. And tests just pass in a fixture.
+
+00:00:57.400 --> 00:01:02.433
+You'll implement the standard library's traits all the time, and mostly you just derive them.
+
+00:01:02.767 --> 00:01:10.100
+A good habit for plain data: derive Debug, Clone and PartialEq from day one. Display and From, you write yourself.
+
+00:01:11.400 --> 00:01:15.200
+Common slip: implementing a trait but forgetting a required method.
+
+00:01:15.567 --> 00:01:21.067
+Error E0046: not all trait items implemented, missing author.
+
+00:01:21.400 --> 00:01:26.667
+The compiler even lists what's missing. Defaults are optional, required methods aren't.
+
+00:01:27.933 --> 00:01:33.633
+One rule to know: the orphan rule. You can implement a trait only if you own the trait or the type.
+
+00:01:33.967 --> 00:01:39.567
+So Display for Vec of f64? Not allowed. Both belong to the standard library.
+
+00:01:39.900 --> 00:01:44.333
+The fix is a newtype: wrap it in your own struct. It costs nothing at runtime.
+
+00:01:45.600 --> 00:01:51.333
+Recap: a trait is a set of abilities. Default methods come free, required ones you must write.
+
+00:01:51.700 --> 00:01:56.467
+And impl Trait parameters let your code work with anything that has those abilities.
+
+00:01:56.800 --> 00:02:01.933
+Now build the Describe trait for datasets and models in the exercise. Enjoy!

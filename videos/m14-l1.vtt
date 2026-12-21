@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.467
+Hi again! So far every value had exactly one owner and a size known up front.
+
+00:00:05.800 --> 00:00:10.700
+Today: three smart pointers for when that's not enough. Box, Rc and RefCell.
+
+00:00:11.933 --> 00:00:17.700
+Box is the simplest. The value goes on the heap, and the box on the stack is just a pointer to it.
+
+00:00:18.033 --> 00:00:24.800
+One owner, freed automatically when b goes out of scope. And you use it almost exactly like the value inside.
+
+00:00:26.067 --> 00:00:30.933
+So when do you need it? Try writing a decision tree, where a split holds two more nodes.
+
+00:00:31.300 --> 00:00:40.933
+Error E0072: recursive type has infinite size. Rust has to know how big a Node is, and this one contains itself forever.
+
+00:00:42.200 --> 00:00:44.600
+The fix is one word on each child: Box.
+
+00:00:44.967 --> 00:00:54.100
+A box is always one pointer wide, whatever it points at, so the size is known. That's how you build trees, parsed formulas and JSON values.
+
+00:00:55.333 --> 00:01:03.133
+Next, Rc. Sometimes a value really has several owners, like one trained model used by a batch job and a live endpoint.
+
+00:01:03.500 --> 00:01:10.500
+Rc keeps a count of owners. Rc clone just bumps that count, and the value is freed when the last owner goes.
+
+00:01:10.833 --> 00:01:14.433
+The catch? It's read-only, and it only works inside one thread.
+
+00:01:15.667 --> 00:01:19.100
+So what if the owners need to change it? Wrap it in a RefCell.
+
+00:01:19.433 --> 00:01:26.100
+RefCell still enforces many readers or one writer, but it checks while the program runs, not when it compiles.
+
+00:01:26.467 --> 00:01:32.200
+Rc of RefCell is the classic combo for shared, changeable data in single-threaded code.
+
+00:01:33.467 --> 00:01:39.567
+The price? Break the rule, say by holding a borrow_mut while you borrow again, and you don't get a compile error.
+
+00:01:39.900 --> 00:01:47.400
+You get a panic at run time. So keep those borrows short, and reach for RefCell only when plain ownership really can't work.
+
+00:01:48.667 --> 00:01:53.467
+Let's recap. Box gives you one owner on the heap, and makes recursive types possible.
+
+00:01:53.833 --> 00:02:00.000
+Rc shares read-only ownership, and RefCell lets you change things, with the checks moved to run time.
+
+00:02:00.333 --> 00:02:05.967
+Next, build the expression evaluator in the exercises. It's a tree of boxes. Enjoy!

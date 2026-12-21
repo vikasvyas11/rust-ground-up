@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.667
+Here's a question Python never makes you ask: where does your data actually live, and who cleans it up afterwards?
+
+00:00:07.033 --> 00:00:11.033
+Today we answer both. It's the foundation for everything in ownership.
+
+00:00:12.267 --> 00:00:14.767
+Your program has two places to put values.
+
+00:00:15.133 --> 00:00:23.033
+The stack is like a pile of plates. Each function call adds a plate with its local variables, and it comes off when the function returns.
+
+00:00:23.400 --> 00:00:29.967
+The heap is a big storeroom for data whose size you only know while running, like a line from a CSV file.
+
+00:00:31.200 --> 00:00:35.800
+Here's what that looks like. Plain numbers like temp and n sit right on the stack.
+
+00:00:36.167 --> 00:00:41.067
+But a String is split in two: a small handle on the stack, and the actual text on the heap.
+
+00:00:41.400 --> 00:00:45.267
+That arrow, from the handle to the heap, is what ownership is all about.
+
+00:00:46.533 --> 00:00:48.600
+Now, someone has to give heap memory back.
+
+00:00:48.967 --> 00:00:54.333
+In C, that's you. Forget, or do it twice, and you get some of the nastiest bugs in software.
+
+00:00:54.667 --> 00:01:02.267
+Python runs a garbage collector in the background. Rust does something cleverer: it works out the exact spot while compiling.
+
+00:01:03.533 --> 00:01:07.400
+That spot is the end of the owner's scope: its closing curly brace.
+
+00:01:07.733 --> 00:01:12.600
+b lives in the inner block, so it's freed right there. a lasts until the end of main.
+
+00:01:12.933 --> 00:01:17.000
+No garbage collector, no manual free. Just a brace you can point to.
+
+00:01:18.267 --> 00:01:23.667
+And it's not only memory. Any type can run its own cleanup when it's dropped, through the Drop trait.
+
+00:01:24.000 --> 00:01:27.200
+That's how files close and locks release themselves in Rust.
+
+00:01:27.567 --> 00:01:33.867
+Values in the same scope go newest first, like plates coming off the pile. So parse ends, then job.
+
+00:01:35.133 --> 00:01:40.467
+Now the classic mistake. We keep a reference to reading, but reading dies at that inner brace.
+
+00:01:40.800 --> 00:01:46.833
+The compiler stops us with error E0597: reading does not live long enough.
+
+00:01:47.200 --> 00:01:51.967
+The fix: declare reading in the outer scope, so it lives as long as the reference does.
+
+00:01:53.200 --> 00:01:58.267
+So, the three rules. Every value has one owner, and there's only one owner at a time.
+
+00:01:58.600 --> 00:02:01.467
+And when the owner goes out of scope, the value is dropped.
+
+00:02:01.800 --> 00:02:07.800
+Now head to the exercises and predict when things get dropped. You'll be surprised how quickly it clicks.

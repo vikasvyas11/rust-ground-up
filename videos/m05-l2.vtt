@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:04.833
+Why does Rust have two string types? It confuses almost everyone at first.
+
+00:00:05.167 --> 00:00:09.033
+Good news: the difference is just ownership. Once you see it, it's simple.
+
+00:00:10.333 --> 00:00:14.633
+String owns its text on the heap. You can push to it, and it's freed when it's dropped.
+
+00:00:15.000 --> 00:00:21.000
+&str is a borrowed view: a pointer and a length into text that lives somewhere else.
+
+00:00:21.333 --> 00:00:24.467
+Rule of thumb: store String, pass &str.
+
+00:00:25.733 --> 00:00:29.200
+Here's a slice in memory. owned holds hello world on the heap.
+
+00:00:29.533 --> 00:00:34.100
+view points into that same text, at the first five bytes. Nothing was copied.
+
+00:00:34.433 --> 00:00:41.933
+If you use NumPy, it's a view, not a copy. Except here the compiler guarantees the original can't change underneath you.
+
+00:00:43.200 --> 00:00:44.800
+Slices work on numbers too.
+
+00:00:45.133 --> 00:00:52.067
+..2 means up to, but not including, index two. And 2.. runs from index two to the end.
+
+00:00:52.400 --> 00:00:57.500
+Grabbing the last hour of a long series this way costs nothing, however big the data is.
+
+00:00:58.767 --> 00:01:03.400
+Here's the idiomatic way to write a text function: take &str.
+
+00:01:03.767 --> 00:01:08.433
+It accepts literals and Strings, because a borrowed String converts automatically.
+
+00:01:08.800 --> 00:01:14.400
+And it returns a view into its input. Splitting a log line into words copies zero bytes.
+
+00:01:15.667 --> 00:01:20.467
+Classic mistake: returning a view into a String you just built inside the function.
+
+00:01:20.800 --> 00:01:26.833
+Error E0515. loud is dropped when the function ends, so the view would dangle.
+
+00:01:27.200 --> 00:01:30.367
+The fix: return the String itself, and let the caller own it.
+
+00:01:31.633 --> 00:01:34.867
+One more trap. String indexes count bytes, not characters.
+
+00:01:35.233 --> 00:01:42.367
+Rust strings are UTF-8, so é takes two bytes. Slice through the middle of it, and your program panics.
+
+00:01:42.733 --> 00:01:48.400
+For CSV headers and IDs, byte ranges are fine. For text people type, use chars.
+
+00:01:49.667 --> 00:01:52.567
+Recap. String owns, &str borrows.
+
+00:01:52.900 --> 00:01:56.233
+Slices are just a pointer and a length, so they copy nothing.
+
+00:01:56.567 --> 00:02:03.167
+And take &str and slices in your function parameters. Now try the slicing exercises!

@@ -1,0 +1,280 @@
+{
+ "name": "m06-l2",
+ "title": "Methods and associated functions",
+ "fps": 30,
+ "frames": 3502,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Methods",
+    "subtitle": "Behaviour that belongs to your data",
+    "tag": "Module 6 \u00b7 Structs"
+   },
+   "frames": 296,
+   "sentences": [
+    {
+     "c": "A struct says what your data is. Today we give it things to do.",
+     "f0": 14,
+     "f1": 117
+    },
+    {
+     "c": "And you'll see ownership from the last two modules show up again, in a really neat way.",
+     "f0": 128,
+     "f1": 271
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "new",
+   "kind": "code",
+   "data": {
+    "file": "stats.rs",
+    "lines": [
+     "struct RunningStats { count: usize, sum: f64 }",
+     "",
+     "impl RunningStats {",
+     "    fn new() -> Self {",
+     "        Self { count: 0, sum: 0.0 }",
+     "    }",
+     "}",
+     "",
+     "let mut stats = RunningStats::new();"
+    ],
+    "highlight": [
+     3,
+     8
+    ],
+    "note": "Associated function: no self, called with ::",
+    "tone": "teal"
+   },
+   "frames": 442,
+   "sentences": [
+    {
+     "c": "Functions for a type go in an impl block.",
+     "f0": 310,
+     "f1": 376
+    },
+    {
+     "c": "new has no self parameter, so it's an associated function, called with the type name and two colons. Constructors look like this.",
+     "f0": 387,
+     "f1": 610
+    },
+    {
+     "c": "And capital Self inside the block just means this type.",
+     "f0": 620,
+     "f1": 714
+    }
+   ],
+   "from": 296
+  },
+  {
+   "id": "three-selves",
+   "kind": "bullets",
+   "data": {
+    "heading": "Three kinds of self",
+    "items": [
+     "&self: read only (a shared borrow)",
+     "&mut self: may change fields (exclusive)",
+     "self: takes ownership, uses the value up"
+    ]
+   },
+   "frames": 534,
+   "sentences": [
+    {
+     "c": "Methods take self as their first parameter, and it comes in three flavours.",
+     "f0": 752,
+     "f1": 878
+    },
+    {
+     "c": "&self borrows to read. &mut self borrows to change. Plain self takes ownership and uses the value up.",
+     "f0": 889,
+     "f1": 1138
+    },
+    {
+     "c": "Sound familiar? It's exactly borrowing and moving again.",
+     "f0": 1148,
+     "f1": 1247
+    }
+   ],
+   "from": 738
+  },
+  {
+   "id": "methods",
+   "kind": "code",
+   "data": {
+    "file": "stats.rs",
+    "lines": [
+     "impl RunningStats {",
+     "    fn push(&mut self, x: f64) {",
+     "        self.count += 1;",
+     "        self.sum += x;",
+     "    }",
+     "    fn mean(&self) -> f64 {",
+     "        self.sum / self.count as f64",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     1,
+     5
+    ],
+    "note": "push changes the totals; mean only reads",
+    "tone": "good"
+   },
+   "frames": 524,
+   "sentences": [
+    {
+     "c": "Here's a streaming stats accumulator, the kind you use when values flow past one at a time.",
+     "f0": 1286,
+     "f1": 1451
+    },
+    {
+     "c": "push changes the totals, so it takes &mut self. mean only reads, so &self is enough.",
+     "f0": 1461,
+     "f1": 1667
+    },
+    {
+     "c": "Memory use stays flat however many values stream through.",
+     "f0": 1678,
+     "f1": 1772
+    }
+   ],
+   "from": 1272
+  },
+  {
+   "id": "auto-ref",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "stats",
+      "count=3 sum=67"
+     ],
+     [
+      "self",
+      "&mut stats"
+     ]
+    ],
+    "heap": [],
+    "arrows": [
+     [
+      "self",
+      "stats",
+      "violet"
+     ]
+    ]
+   },
+   "frames": 439,
+   "sentences": [
+    {
+     "c": "When you write stats dot push, Rust quietly lends the struct to the method. That's called auto-referencing.",
+     "f0": 1810,
+     "f1": 1990
+    },
+    {
+     "c": "Inside, self is a mutable borrow of stats. All the borrowing rules still apply; you just don't type the ampersand.",
+     "f0": 2000,
+     "f1": 2211
+    }
+   ],
+   "from": 1796
+  },
+  {
+   "id": "finish",
+   "kind": "code",
+   "data": {
+    "file": "stats.rs",
+    "lines": [
+     "    fn finish(self) -> Summary {",
+     "        Summary { count: self.count, mean: self.mean() }",
+     "    }",
+     "",
+     "let summary = stats.finish();",
+     "// stats is gone: it moved into finish"
+    ],
+    "highlight": [
+     0,
+     4
+    ],
+    "note": "self consumes: the accumulator's job is done",
+    "tone": "violet"
+   },
+   "frames": 410,
+   "sentences": [
+    {
+     "c": "And finish takes plain self. Once it has produced the summary, the accumulator has no job left.",
+     "f0": 2249,
+     "f1": 2428
+    },
+    {
+     "c": "The compiler enforces that too. After finish, stats has moved, and you can't push to it by accident.",
+     "f0": 2439,
+     "f1": 2622
+    }
+   ],
+   "from": 2235
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "let stats = RunningStats::new();",
+     "stats.push(21.5);"
+    ],
+    "error": "error[E0596]: cannot borrow `stats` as mutable",
+    "detail": "push needs &mut self, so declare it: let mut stats"
+   },
+   "frames": 418,
+   "sentences": [
+    {
+     "c": "The classic slip: calling a method that needs &mut self on a variable that isn't mut.",
+     "f0": 2659,
+     "f1": 2819
+    },
+    {
+     "c": "Error E0596: cannot borrow stats as mutable. The fix is one word: let mut stats.",
+     "f0": 2829,
+     "f1": 3039
+    }
+   ],
+   "from": 2645
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Associated functions like new use ::",
+     "&self reads, &mut self changes",
+     "self consumes the value"
+    ]
+   },
+   "frames": 439,
+   "sentences": [
+    {
+     "c": "Recap. Associated functions like new are called with the type name.",
+     "f0": 3077,
+     "f1": 3192
+    },
+    {
+     "c": "&self reads, &mut self changes, and plain self consumes.",
+     "f0": 3203,
+     "f1": 3353
+    },
+    {
+     "c": "Now build some methods of your own in the exercises. Go for it!",
+     "f0": 3363,
+     "f1": 3479
+    }
+   ],
+   "from": 3063
+  }
+ ]
+}

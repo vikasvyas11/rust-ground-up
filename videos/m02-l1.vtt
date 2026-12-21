@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.067
+Hi again! Today it's numbers: how Rust stores them, and why it insists you're precise about them.
+
+00:00:07.333 --> 00:00:17.167
+Every value in Rust has a type, and for numbers you choose the size. If you've used NumPy dtypes like int32 or uint8, you already know the idea.
+
+00:00:17.500 --> 00:00:23.500
+i means signed, so it can go negative. u means unsigned. And the number is how many bits it uses.
+
+00:00:23.833 --> 00:00:28.833
+Lengths and indexes are always usize, and decimals default to f64.
+
+00:00:30.133 --> 00:00:34.400
+Here's a surprise for Python people: seven divided by two is three.
+
+00:00:34.733 --> 00:00:42.800
+Integer division drops the remainder. And with negative numbers it rounds towards zero, not down like Python's floor division does.
+
+00:00:43.133 --> 00:00:45.800
+Want three and a half? Use floats on both sides.
+
+00:00:47.100 --> 00:00:49.733
+Rust never mixes number types behind your back.
+
+00:00:50.100 --> 00:00:59.600
+Divide an integer by a float, and you get error E0277. Convert one side yourself, so the conversion is right there in the code.
+
+00:01:00.833 --> 00:01:04.300
+There are three ways to convert, and each tells the reader something.
+
+00:01:04.633 --> 00:01:09.867
+as is quick, but it can quietly chop bits off: 300 as u8 is 44.
+
+00:01:10.233 --> 00:01:18.967
+From only exists when nothing can ever be lost. And try_from hands you an error when the value doesn't fit, which is what you want for data from a file.
+
+00:01:20.233 --> 00:01:24.500
+What about overflow? A u8 simply can't hold 256.
+
+00:01:24.867 --> 00:01:31.000
+In a debug build Rust panics, rather than give you a wrong answer. In release it wraps round to zero.
+
+00:01:31.333 --> 00:01:35.000
+So when it matters, say what you want: checked, saturating, or wrapping.
+
+00:01:36.267 --> 00:01:41.067
+Here's real code from a monitoring service: request latencies in milliseconds.
+
+00:01:41.400 --> 00:01:51.100
+Each value fits in a u32, but the total of millions of them might not, so the total is a u64. Then we convert to f64 for the mean.
+
+00:01:51.433 --> 00:01:58.033
+Picking types like this is the same thinking as choosing dtypes in pandas, except the compiler checks it for you.
+
+00:01:59.267 --> 00:02:05.600
+Let's recap. i32 and f64 are the defaults, and you choose other sizes to fit your data.
+
+00:02:05.933 --> 00:02:11.767
+Rust never mixes types silently, so convert on purpose. And decide what overflow should do.
+
+00:02:12.100 --> 00:02:15.467
+Now try the temperature converter below. It's a nice warm-up!

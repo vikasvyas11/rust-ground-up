@@ -1,0 +1,278 @@
+{
+ "name": "m03-l1",
+ "title": "Functions, statements and expressions",
+ "fps": 30,
+ "frames": 3563,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "Functions and expressions",
+    "subtitle": "Why the last line has no semicolon",
+    "tag": "Module 3 \u00b7 Functions"
+   },
+   "frames": 232,
+   "sentences": [
+    {
+     "c": "Hi! Today we write our own functions, and crack the one idea that makes Rust's syntax click: expressions.",
+     "f0": 14,
+     "f1": 207
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "define",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn add(a: i32, b: i32) -> i32 {",
+     "    a + b",
+     "}",
+     "",
+     "fn main() {",
+     "    let total = add(2, 3);",
+     "    println!(\"{total}\"); // 5",
+     "}"
+    ],
+    "highlight": [
+     0,
+     1
+    ],
+    "note": "Typed parameters, return type, last line returned",
+    "tone": "teal"
+   },
+   "frames": 604,
+   "sentences": [
+    {
+     "c": "A function is a named piece of work: values go in, a value comes out.",
+     "f0": 246,
+     "f1": 380
+    },
+    {
+     "c": "Every parameter needs a type, and the arrow shows what comes back. So the first line is a contract you can trust without reading the body.",
+     "f0": 390,
+     "f1": 627
+    },
+    {
+     "c": "And notice: the last line, a plus b, has no semicolon. That's the value the function returns.",
+     "f0": 638,
+     "f1": 811
+    }
+   ],
+   "from": 232
+  },
+  {
+   "id": "blocks",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let y = {",
+     "    let x = 3;",
+     "    x + 1 // no semicolon: the value is 4",
+     "};",
+     "println!(\"{y}\");"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "A block's value is its last expression",
+    "tone": "good"
+   },
+   "frames": 432,
+   "sentences": [
+    {
+     "c": "Here's the big idea. An expression produces a value. A statement just does something.",
+     "f0": 850,
+     "f1": 997
+    },
+    {
+     "c": "Even a block in braces is an expression, and its value is its last line, as long as there's no semicolon. So y is four.",
+     "f0": 1008,
+     "f1": 1244
+    }
+   ],
+   "from": 836
+  },
+  {
+   "id": "semicolon",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn double(n: i32) -> i32 {",
+     "    n * 2;",
+     "}"
+    ],
+    "error": "error[E0308]: mismatched types",
+    "detail": "expected `i32`, found `()`: remove the semicolon"
+   },
+   "frames": 606,
+   "sentences": [
+    {
+     "c": "Which brings us to the classic beginner bug.",
+     "f0": 1282,
+     "f1": 1347
+    },
+    {
+     "c": "Put a semicolon on the last line, and it becomes a statement. Now the function returns unit, those empty brackets, instead of a number.",
+     "f0": 1358,
+     "f1": 1599
+    },
+    {
+     "c": "Error E0308, mismatched types. The compiler even points at the semicolon and suggests deleting it.",
+     "f0": 1610,
+     "f1": 1850
+    }
+   ],
+   "from": 1268
+  },
+  {
+   "id": "early-return",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn safe_ratio(part: f64, whole: f64) -> f64 {",
+     "    if whole == 0.0 {",
+     "        return 0.0; // early exit",
+     "    }",
+     "    part / whole // the normal answer",
+     "}"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "return for the awkward case, last line for the normal one",
+    "tone": "violet"
+   },
+   "frames": 360,
+   "sentences": [
+    {
+     "c": "You can still leave early with return.",
+     "f0": 1888,
+     "f1": 1942
+    },
+    {
+     "c": "Idiomatic Rust uses it for guard checks at the top, like dividing by zero here, and lets the last expression carry the normal answer.",
+     "f0": 1952,
+     "f1": 2209
+    }
+   ],
+   "from": 1874
+  },
+  {
+   "id": "python",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python",
+     "lines": [
+      "def double(n):",
+      "    return n * 2"
+     ]
+    },
+    "right": {
+     "label": "Rust",
+     "lines": [
+      "fn double(n: i32) -> i32 {",
+      "    n * 2",
+      "}"
+     ]
+    }
+   },
+   "frames": 294,
+   "sentences": [
+    {
+     "c": "Compared with Python, there's no return keyword needed at the end.",
+     "f0": 2248,
+     "f1": 2355
+    },
+    {
+     "c": "And the types aren't optional hints. The compiler checks them on every single call.",
+     "f0": 2366,
+     "f1": 2503
+    }
+   ],
+   "from": 2234
+  },
+  {
+   "id": "real-code",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn z_score(x: f64, mean: f64, sd: f64) -> f64 {",
+     "    if sd == 0.0 {",
+     "        return 0.0;",
+     "    }",
+     "    (x - mean) / sd",
+     "}",
+     "fn clip(x: f64, lo: f64, hi: f64) -> f64 {",
+     "    if x < lo { lo } else if x > hi { hi } else { x }",
+     "}"
+    ],
+    "highlight": [
+     4,
+     7
+    ],
+    "note": "Small, pure, testable helpers",
+    "tone": "good"
+   },
+   "frames": 561,
+   "sentences": [
+    {
+     "c": "In real work, this is what feature engineering looks like: small, pure functions.",
+     "f0": 2542,
+     "f1": 2689
+    },
+    {
+     "c": "z_score standardises a value, and clip tames outliers. Each has one job, a clear signature, and can be unit tested on its own.",
+     "f0": 2699,
+     "f1": 2953
+    },
+    {
+     "c": "Then main just chains them together, like steps in a pipeline.",
+     "f0": 2963,
+     "f1": 3065
+    }
+   ],
+   "from": 2528
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "Parameters and return types are always written",
+     "The last expression, with no semicolon, returns",
+     "Use return only for early exits"
+    ]
+   },
+   "frames": 474,
+   "sentences": [
+    {
+     "c": "Let's recap. In a function signature, every type is written out.",
+     "f0": 3102,
+     "f1": 3209
+    },
+    {
+     "c": "The last expression, with no semicolon, is the return value, and return is for early exits.",
+     "f0": 3220,
+     "f1": 3391
+    },
+    {
+     "c": "Now try the square and is_even exercise below. Watch those semicolons!",
+     "f0": 3402,
+     "f1": 3539
+    }
+   ],
+   "from": 3089
+  }
+ ]
+}

@@ -1,0 +1,253 @@
+{
+ "name": "m07-l2",
+ "title": "match, if let and patterns",
+ "fps": 30,
+ "frames": 2983,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "match, if let and patterns",
+    "subtitle": "Sort every value into the right slot",
+    "tag": "Module 7 \u00b7 Enums"
+   },
+   "frames": 280,
+   "sentences": [
+    {
+     "c": "Enums are great, but how do you actually work with them? With match.",
+     "f0": 14,
+     "f1": 121
+    },
+    {
+     "c": "It's one of the features people miss most when they go back to other languages.",
+     "f0": 132,
+     "f1": 256
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "describe",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn describe(n: i32) -> &'static str {",
+     "    match n {",
+     "        0 => \"zero\",",
+     "        1 | 2 | 3 => \"a few\",",
+     "        4..=9 => \"several\",",
+     "        x if x < 0 => \"negative\",",
+     "        _ => \"lots\",",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "note": "Arms are tried top to bottom; the first match wins",
+    "tone": "teal"
+   },
+   "frames": 421,
+   "sentences": [
+    {
+     "c": "match compares a value against patterns, top to bottom, and the first one that fits wins.",
+     "f0": 294,
+     "f1": 450
+    },
+    {
+     "c": "You can match one value, several with a bar, a whole range, or add a guard with if.",
+     "f0": 460,
+     "f1": 605
+    },
+    {
+     "c": "And the underscore catches everything else.",
+     "f0": 615,
+     "f1": 676
+    }
+   ],
+   "from": 280
+  },
+  {
+   "id": "exhaustive",
+   "kind": "flow",
+   "data": {
+    "heading": "Exhaustiveness: nothing forgotten",
+    "steps": [
+     "Add a new enum variant",
+     "Compiler checks every match",
+     "Lists each one to update",
+     "No forgotten branch in production"
+    ]
+   },
+   "frames": 374,
+   "sentences": [
+    {
+     "c": "Here's the superpower: a match must cover every possible value.",
+     "f0": 714,
+     "f1": 828
+    },
+    {
+     "c": "So when you add a new variant next year, the compiler lists every match you need to update. Nothing slips through to production.",
+     "f0": 838,
+     "f1": 1051
+    }
+   ],
+   "from": 701
+  },
+  {
+   "id": "destructure",
+   "kind": "code",
+   "data": {
+    "file": "events.rs",
+    "lines": [
+     "match event {",
+     "    Event::Reading { sensor, celsius } =>",
+     "        println!(\"{sensor}: {celsius}\"),",
+     "    Event::Heartbeat(n) if n % 10 == 0 =>",
+     "        println!(\"checkpoint {n}\"),",
+     "    Event::Heartbeat(_) => {}",
+     "    Event::Offline { minutes: 0..=30, .. } => {}",
+     "    Event::Offline { sensor, .. } => alert(sensor),",
+     "}"
+    ],
+    "highlight": [
+     1,
+     3,
+     6
+    ],
+    "note": "Check the variant and pull out its fields at once",
+    "tone": "good"
+   },
+   "frames": 572,
+   "sentences": [
+    {
+     "c": "Patterns can also look inside a value. This is called destructuring.",
+     "f0": 1088,
+     "f1": 1207
+    },
+    {
+     "c": "Each arm checks the variant and pulls out its fields in one go. A guard spots checkpoint heartbeats, and a range separates short outages from real alerts.",
+     "f0": 1217,
+     "f1": 1514
+    },
+    {
+     "c": "Compare that with a long chain of isinstance checks in Python!",
+     "f0": 1524,
+     "f1": 1622
+    }
+   ],
+   "from": 1075
+  },
+  {
+   "id": "if-let",
+   "kind": "code",
+   "data": {
+    "file": "events.rs",
+    "lines": [
+     "if let Some(n) = maybe {",
+     "    println!(\"got {n}\");",
+     "}",
+     "for line in log.lines() {",
+     "    let Some(event) = parse_event(line) else {",
+     "        continue; // skip bad lines",
+     "    };",
+     "    handle(event);",
+     "}"
+    ],
+    "highlight": [
+     0,
+     4
+    ],
+    "note": "if let for one case; let else for the happy path",
+    "tone": "violet"
+   },
+   "frames": 422,
+   "sentences": [
+    {
+     "c": "When you only care about one case, a full match is wordy. Use if let instead.",
+     "f0": 1660,
+     "f1": 1796
+    },
+    {
+     "c": "And let else is the happy-path version: the pattern must fit, or you bail out right away. Perfect for skipping bad input in a parser.",
+     "f0": 1807,
+     "f1": 2044
+    }
+   ],
+   "from": 1647
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "enum Level { Low, Normal, High }",
+     "",
+     "match level {",
+     "    Level::Low => \"low\",",
+     "    Level::Normal => \"ok\",",
+     "}"
+    ],
+    "error": "error[E0004]: non-exhaustive patterns",
+    "detail": "`Level::High` not covered: add the missing arm"
+   },
+   "frames": 453,
+   "sentences": [
+    {
+     "c": "And the classic mistake? Forgetting a case.",
+     "f0": 2082,
+     "f1": 2147
+    },
+    {
+     "c": "Error E0004: non-exhaustive patterns, Level High not covered.",
+     "f0": 2158,
+     "f1": 2322
+    },
+    {
+     "c": "Add the missing arm. Reach for the underscore only when everything else truly behaves the same.",
+     "f0": 2333,
+     "f1": 2498
+    }
+   ],
+   "from": 2069
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "match must cover every possible value",
+     "Patterns destructure variants, tuples, structs",
+     "if let for one case, let else for early exits"
+    ]
+   },
+   "frames": 461,
+   "sentences": [
+    {
+     "c": "Recap. A match has to cover every value, and the compiler checks it for you.",
+     "f0": 2536,
+     "f1": 2663
+    },
+    {
+     "c": "Patterns pull values apart as they match. And if let and let else handle the one-case jobs.",
+     "f0": 2673,
+     "f1": 2838
+    },
+    {
+     "c": "Now go route some log lines in the exercises. You've got this!",
+     "f0": 2849,
+     "f1": 2958
+    }
+   ],
+   "from": 2522
+  }
+ ]
+}

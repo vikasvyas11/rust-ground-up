@@ -1,0 +1,306 @@
+{
+ "name": "m05-l2",
+ "title": "String vs &str, and slices",
+ "fps": 30,
+ "frames": 3719,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "String vs &str, and slices",
+    "subtitle": "Owned text, borrowed views, zero copies",
+    "tag": "Module 5 \u00b7 Borrowing"
+   },
+   "frames": 296,
+   "sentences": [
+    {
+     "c": "Why does Rust have two string types? It confuses almost everyone at first.",
+     "f0": 14,
+     "f1": 145
+    },
+    {
+     "c": "Good news: the difference is just ownership. Once you see it, it's simple.",
+     "f0": 155,
+     "f1": 271
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "two-types",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "String: owned",
+     "lines": [
+      "let mut s = String::new();",
+      "s.push_str(\"hello\");",
+      "// owns a heap block",
+      "// can grow",
+      "// freed when dropped"
+     ]
+    },
+    "right": {
+     "label": "&str: borrowed",
+     "lines": [
+      "let v: &str = \"hello\";",
+      "let w: &str = &s[0..2];",
+      "// pointer + length",
+      "// read-only view",
+      "// frees nothing"
+     ]
+    }
+   },
+   "frames": 462,
+   "sentences": [
+    {
+     "c": "String owns its text on the heap. You can push to it, and it's freed when it's dropped.",
+     "f0": 310,
+     "f1": 439
+    },
+    {
+     "c": "&str is a borrowed view: a pointer and a length into text that lives somewhere else.",
+     "f0": 450,
+     "f1": 630
+    },
+    {
+     "c": "Rule of thumb: store String, pass &str.",
+     "f0": 640,
+     "f1": 734
+    }
+   ],
+   "from": 296
+  },
+  {
+   "id": "view",
+   "kind": "memory",
+   "data": {
+    "stack": [
+     [
+      "owned",
+      "ptr len=11 cap=11"
+     ],
+     [
+      "view",
+      "ptr len=5"
+     ]
+    ],
+    "heap": [
+     [
+      "h",
+      "\"hello world\""
+     ]
+    ],
+    "arrows": [
+     [
+      "owned",
+      "h"
+     ],
+     [
+      "view",
+      "h",
+      "teal"
+     ]
+    ]
+   },
+   "frames": 524,
+   "sentences": [
+    {
+     "c": "Here's a slice in memory. owned holds hello world on the heap.",
+     "f0": 772,
+     "f1": 876
+    },
+    {
+     "c": "view points into that same text, at the first five bytes. Nothing was copied.",
+     "f0": 886,
+     "f1": 1023
+    },
+    {
+     "c": "If you use NumPy, it's a view, not a copy. Except here the compiler guarantees the original can't change underneath you.",
+     "f0": 1033,
+     "f1": 1258
+    }
+   ],
+   "from": 758
+  },
+  {
+   "id": "number-slices",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let temps = [21.5, 22.0, 23.5, 24.0, 22.5];",
+     "let first_two = &temps[..2];",
+     "let rest = &temps[2..];",
+     "println!(\"{first_two:?} {rest:?}\");"
+    ],
+    "highlight": [
+     1,
+     2
+    ],
+    "note": "Slices work on any list: pointer plus length",
+    "tone": "teal"
+   },
+   "frames": 467,
+   "sentences": [
+    {
+     "c": "Slices work on numbers too.",
+     "f0": 1296,
+     "f1": 1344
+    },
+    {
+     "c": "..2 means up to, but not including, index two. And 2.. runs from index two to the end.",
+     "f0": 1354,
+     "f1": 1562
+    },
+    {
+     "c": "Grabbing the last hour of a long series this way costs nothing, however big the data is.",
+     "f0": 1572,
+     "f1": 1725
+    }
+   ],
+   "from": 1282
+  },
+  {
+   "id": "first-word",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "fn first_word(s: &str) -> &str {",
+     "    match s.find(' ') {",
+     "        Some(i) => &s[..i],",
+     "        None => s,",
+     "    }",
+     "}",
+     "",
+     "let line = String::from(\"READ lab-a 21.5\");",
+     "println!(\"{}\", first_word(&line));"
+    ],
+    "highlight": [
+     0
+    ],
+    "note": "Takes literals and Strings, returns a view",
+    "tone": "good"
+   },
+   "frames": 507,
+   "sentences": [
+    {
+     "c": "Here's the idiomatic way to write a text function: take &str.",
+     "f0": 1763,
+     "f1": 1902
+    },
+    {
+     "c": "It accepts literals and Strings, because a borrowed String converts automatically.",
+     "f0": 1913,
+     "f1": 2053
+    },
+    {
+     "c": "And it returns a view into its input. Splitting a log line into words copies zero bytes.",
+     "f0": 2064,
+     "f1": 2232
+    }
+   ],
+   "from": 1749
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "fn shout(s: &str) -> &str {",
+     "    let loud = s.to_uppercase();",
+     "    &loud",
+     "}"
+    ],
+    "error": "error[E0515]: cannot return reference to local variable",
+    "detail": "loud is dropped when shout returns: return the String instead"
+   },
+   "frames": 479,
+   "sentences": [
+    {
+     "c": "Classic mistake: returning a view into a String you just built inside the function.",
+     "f0": 2270,
+     "f1": 2414
+    },
+    {
+     "c": "Error E0515. loud is dropped when the function ends, so the view would dangle.",
+     "f0": 2424,
+     "f1": 2605
+    },
+    {
+     "c": "The fix: return the String itself, and let the caller own it.",
+     "f0": 2616,
+     "f1": 2711
+    }
+   ],
+   "from": 2256
+  },
+  {
+   "id": "bytes",
+   "kind": "bullets",
+   "data": {
+    "heading": "Careful: bytes, not letters",
+    "items": [
+     "Indexes count bytes, not characters",
+     "\"\u00e9\" is 2 bytes; many emoji are 4",
+     "Cutting mid-character panics",
+     "Use .chars() when you need characters"
+    ]
+   },
+   "frames": 541,
+   "sentences": [
+    {
+     "c": "One more trap. String indexes count bytes, not characters.",
+     "f0": 2749,
+     "f1": 2846
+    },
+    {
+     "c": "Rust strings are UTF-8, so \u00e9 takes two bytes. Slice through the middle of it, and your program panics.",
+     "f0": 2857,
+     "f1": 3071
+    },
+    {
+     "c": "For CSV headers and IDs, byte ranges are fine. For text people type, use chars.",
+     "f0": 3082,
+     "f1": 3252
+    }
+   ],
+   "from": 2735
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "String owns text; &str borrows a view",
+     "Slices are pointer plus length: zero copies",
+     "Take &str and &[T] in function parameters"
+    ]
+   },
+   "frames": 443,
+   "sentences": [
+    {
+     "c": "Recap. String owns, &str borrows.",
+     "f0": 3290,
+     "f1": 3377
+    },
+    {
+     "c": "Slices are just a pointer and a length, so they copy nothing.",
+     "f0": 3387,
+     "f1": 3487
+    },
+    {
+     "c": "And take &str and slices in your function parameters. Now try the slicing exercises!",
+     "f0": 3497,
+     "f1": 3695
+    }
+   ],
+   "from": 3276
+  }
+ ]
+}

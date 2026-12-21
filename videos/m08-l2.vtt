@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:05.900
+Welcome back! Text is everywhere in data work, so let's get really comfortable with Rust strings.
+
+00:00:07.200 --> 00:00:11.200
+A Python string can never change. Every plus builds a brand-new one.
+
+00:00:11.533 --> 00:00:20.467
+A Rust String is a growable buffer you own, so push_str appends right where it is. format is your f-string, and join lives on the list.
+
+00:00:20.800 --> 00:00:24.600
+But look at the last line. Why no s[0]? Hold that thought.
+
+00:00:25.867 --> 00:00:32.567
+Quick warning about plus. It takes ownership of the left String and reuses its buffer, so first is gone afterwards.
+
+00:00:32.933 --> 00:00:37.767
+format only borrows. When you're gluing several bits together, it's the easiest choice.
+
+00:00:39.067 --> 00:00:48.033
+Here's the reason. A String is UTF-8 bytes. Plain letters take one byte, but this i with two dots takes two, and an emoji takes four.
+
+00:00:48.367 --> 00:00:53.167
+So len says six, because it counts bytes, while chars dot count says five characters.
+
+00:00:53.533 --> 00:00:58.300
+Python hides that from you. Rust makes you say what you mean: bytes or characters.
+
+00:00:59.600 --> 00:01:07.233
+And that's why this fails with error E0277. Byte zero might be half a character, so Rust won't guess.
+
+00:01:07.567 --> 00:01:10.400
+Want the first letter? Ask for it: chars, then next.
+
+00:01:11.667 --> 00:01:19.867
+Let's tidy a real CSV row. Split gives us pieces, and trim hands back views into the same text, with no copying at all.
+
+00:01:20.200 --> 00:01:26.833
+to_lowercase has to build a new String, though. And parse gives a Result, not a number, because the text might be rubbish.
+
+00:01:28.133 --> 00:01:32.967
+Run it, and there's our clean row. We'll handle that Ok properly in the next module.
+
+00:01:34.233 --> 00:01:40.367
+To sum up: a String is an owned UTF-8 buffer. push_str grows it, and format borrows.
+
+00:01:40.700 --> 00:01:44.633
+There's no s[0], so say whether you want chars or bytes.
+
+00:01:45.000 --> 00:01:48.433
+Now try the string exercises below. Mind the accents!

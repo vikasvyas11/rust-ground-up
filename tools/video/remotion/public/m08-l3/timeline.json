@@ -1,0 +1,280 @@
+{
+ "name": "m08-l3",
+ "title": "HashMap: counting and grouping",
+ "fps": 30,
+ "frames": 3447,
+ "voice": "am_puck",
+ "speed": 1.05,
+ "scenes": [
+  {
+   "id": "title",
+   "kind": "title",
+   "data": {
+    "title": "HashMap: counting and grouping",
+    "subtitle": "Python's dict, Counter and defaultdict, the Rust way",
+    "tag": "Module 8 \u00b7 Collections"
+   },
+   "frames": 218,
+   "sentences": [
+    {
+     "c": "Hi! If you've ever done a value counts or a group-by in pandas, this lesson is going to feel like home.",
+     "f0": 14,
+     "f1": 193
+    }
+   ],
+   "from": 0
+  },
+  {
+   "id": "python-vs-rust",
+   "kind": "compare",
+   "data": {
+    "left": {
+     "label": "Python dict",
+     "lines": [
+      "counts = {}",
+      "for w in text.split():",
+      "    counts[w] = counts.get(w, 0) + 1",
+      "",
+      "ages[\"Bob\"]   # KeyError"
+     ]
+    },
+    "right": {
+     "label": "Rust HashMap",
+     "lines": [
+      "let mut counts = HashMap::new();",
+      "for w in text.split_whitespace() {",
+      "    *counts.entry(w).or_insert(0) += 1;",
+      "}",
+      "ages.get(\"Bob\") // None"
+     ]
+    }
+   },
+   "frames": 422,
+   "sentences": [
+    {
+     "c": "Here's the same word count in both languages. A HashMap is Rust's dict: every key has one type, and every value has one type.",
+     "f0": 232,
+     "f1": 479
+    },
+    {
+     "c": "And notice the last line. A missing key isn't a KeyError, it's just None.",
+     "f0": 489,
+     "f1": 615
+    }
+   ],
+   "from": 218
+  },
+  {
+   "id": "insert-get",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut ages: HashMap<String, u32> = HashMap::new();",
+     "ages.insert(String::from(\"Ada\"), 36);   // moved in",
+     "match ages.get(\"Ada\") {",
+     "    Some(a) => println!(\"Ada is {a}\"),",
+     "    None => println!(\"no Ada\"),",
+     "}"
+    ],
+    "highlight": [
+     1,
+     2
+    ],
+    "note": "insert takes ownership; get only needs a &str",
+    "tone": "teal"
+   },
+   "frames": 395,
+   "sentences": [
+    {
+     "c": "Ownership still applies. Insert moves the String into the map, so the map owns it from now on.",
+     "f0": 654,
+     "f1": 819
+    },
+    {
+     "c": "Looking up only needs a borrowed str, and you get an Option back. No surprises, no crashes.",
+     "f0": 830,
+     "f1": 1011
+    }
+   ],
+   "from": 640
+  },
+  {
+   "id": "entry",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut counts: HashMap<&str, usize> = HashMap::new();",
+     "for w in \"to be or not to be\".split_whitespace() {",
+     "    *counts.entry(w).or_insert(0) += 1;",
+     "}",
+     "println!(\"{}\", counts[\"to\"]);   // 2"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "One lookup: find the slot, fill it if empty, add one",
+    "tone": "good"
+   },
+   "frames": 466,
+   "sentences": [
+    {
+     "c": "This line is the star of the show. entry finds the slot for the word, or_insert puts a zero there if it's empty, and hands you a mutable reference.",
+     "f0": 1048,
+     "f1": 1324
+    },
+    {
+     "c": "Then star, plus-equals one adds through that reference. One lookup, job done.",
+     "f0": 1335,
+     "f1": 1477
+    }
+   ],
+   "from": 1035
+  },
+  {
+   "id": "group",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut by_ward: HashMap<&str, Vec<u32>> = HashMap::new();",
+     "for (ward, bed) in [(\"A\", 101), (\"B\", 7), (\"A\", 102)] {",
+     "    by_ward.entry(ward).or_default().push(bed);",
+     "}",
+     "println!(\"{:?}\", by_ward[\"A\"]);   // [101, 102]"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "or_default() is defaultdict(list)",
+    "tone": "violet"
+   },
+   "frames": 370,
+   "sentences": [
+    {
+     "c": "Grouping is the same move. or_default drops in an empty Vec for a new key, and we push onto it.",
+     "f0": 1514,
+     "f1": 1690
+    },
+    {
+     "c": "That's defaultdict of list in one line, and it's the heart of every group-by you'll write.",
+     "f0": 1700,
+     "f1": 1846
+    }
+   ],
+   "from": 1501
+  },
+  {
+   "id": "order",
+   "kind": "flow",
+   "data": {
+    "heading": "HashMap order is random: report it like this",
+    "steps": [
+     "Count or group with entry()",
+     "Collect the pairs into a Vec",
+     "Sort by count, then by name",
+     "Print the sorted rows",
+     "Or use BTreeMap: always sorted"
+    ]
+   },
+   "frames": 510,
+   "sentences": [
+    {
+     "c": "One big difference from Python: a HashMap has no order, and it changes from run to run. That's on purpose, to protect servers from attacks.",
+     "f0": 1884,
+     "f1": 2146
+    },
+    {
+     "c": "So for a report, copy the pairs into a Vec and sort them, or use a BTreeMap, which keeps its keys sorted.",
+     "f0": 2156,
+     "f1": 2356
+    }
+   ],
+   "from": 1871
+  },
+  {
+   "id": "mistake",
+   "kind": "error",
+   "data": {
+    "lines": [
+     "for w in text.split_whitespace() {",
+     "    counts.entry(w).or_insert(0) += 1;",
+     "}"
+    ],
+    "error": "error[E0368]: binary assignment operation `+=`",
+    "detail": "cannot be applied to type `&mut u32`: add the * in front"
+   },
+   "frames": 381,
+   "sentences": [
+    {
+     "c": "The mistake everyone makes once: forgetting the star.",
+     "f0": 2394,
+     "f1": 2482
+    },
+    {
+     "c": "Error E0368. or_insert gives you a reference, not a number, so you need the star to reach the count behind it.",
+     "f0": 2492,
+     "f1": 2737
+    }
+   ],
+   "from": 2381
+  },
+  {
+   "id": "hashset",
+   "kind": "code",
+   "data": {
+    "file": "main.rs",
+    "lines": [
+     "let mut seen = HashSet::new();",
+     "for id in [\"c7\", \"c2\", \"c7\", \"c3\"] {",
+     "    if seen.insert(id) {",
+     "        println!(\"new customer {id}\");",
+     "    }",
+     "}"
+    ],
+    "highlight": [
+     2
+    ],
+    "note": "insert returns true only the first time",
+    "tone": "teal"
+   },
+   "frames": 277,
+   "sentences": [
+    {
+     "c": "And when you only care about keys, use a HashSet. Insert tells you whether the value was new, so de-duplicating a stream is one if.",
+     "f0": 2776,
+     "f1": 3014
+    }
+   ],
+   "from": 2762
+  },
+  {
+   "id": "recap",
+   "kind": "bullets",
+   "data": {
+    "heading": "Recap",
+    "items": [
+     "HashMap is dict: get returns an Option",
+     "*map.entry(k).or_insert(0) += 1 counts",
+     "entry(k).or_default().push(x) groups",
+     "No order: sort a Vec of pairs, or use BTreeMap"
+    ]
+   },
+   "frames": 408,
+   "sentences": [
+    {
+     "c": "Recap time! get gives you an Option, entry plus or_insert counts, and entry plus or_default groups.",
+     "f0": 3053,
+     "f1": 3235
+    },
+    {
+     "c": "And remember, no order, so sort before you print. Now go count some categories in the exercises!",
+     "f0": 3245,
+     "f1": 3424
+    }
+   ],
+   "from": 3039
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:08.333
+Hi, and welcome to the very first lesson! By the end of it, you'll know what a compiler does, and why so many teams are moving to Rust.
+
+00:00:09.600 --> 00:00:12.567
+Here's the same tiny program in Python and in Rust.
+
+00:00:12.933 --> 00:00:20.200
+Python reads your file bit by bit while it runs. Rust translates the whole thing up front, before anything runs at all.
+
+00:00:21.467 --> 00:00:27.833
+So what does the compiler actually do? rustc reads your .rs files and checks them really carefully.
+
+00:00:28.167 --> 00:00:35.800
+If they pass, out comes one binary. Copy it to a server or a Raspberry Pi and it just runs, with no Rust installed.
+
+00:00:36.167 --> 00:00:41.200
+And if they don't pass? It refuses, and tells you why. That's a bug no user ever sees.
+
+00:00:42.467 --> 00:00:47.633
+Now, why does Rust exist at all? Every program borrows memory and has to give it back.
+
+00:00:48.000 --> 00:00:57.500
+Do that by hand, like in C, and slips turn into crashes and security holes. Microsoft and Google put it at around seventy percent of their serious ones.
+
+00:00:57.833 --> 00:01:06.833
+A garbage collector, like Python's, is safe but costs speed. Rust checks who owns each value at compile time instead. Fast, and safe.
+
+00:01:08.067 --> 00:01:15.033
+Let's read our first program. fn main defines a function called main, and that's where every Rust program starts.
+
+00:01:15.400 --> 00:01:19.567
+The braces hold its body. Inside, println! prints a line of text.
+
+00:01:19.933 --> 00:01:27.067
+That exclamation mark means it's a macro: code that writes more code for you. For now, just use it like a function.
+
+00:01:28.333 --> 00:01:34.767
+Run it, and there's our greeting. The first lines are Cargo compiling, and the last one is your program talking.
+
+00:01:36.000 --> 00:01:40.667
+Here's the slip almost everyone makes on day one: forgetting the exclamation mark.
+
+00:01:41.033 --> 00:01:49.900
+The compiler stops with error E0423: expected function, found macro. Put the exclamation mark back, and you're done.
+
+00:01:51.133 --> 00:01:57.067
+And this isn't a niche language any more. Rust runs inside the Linux kernel, Windows and Android.
+
+00:01:57.400 --> 00:02:05.900
+If you use Python for data, you've probably run Rust already: Polars, ruff, uv and Hugging Face tokenizers are all built on it.
+
+00:02:06.267 --> 00:02:12.667
+That's exactly the job this course aims at: writing the fast, reliable engine that Python people call.
+
+00:02:13.933 --> 00:02:18.933
+Quick recap. A compiler translates all of your code ahead of time into one binary.
+
+00:02:19.267 --> 00:02:26.533
+Rust gives you C-like speed and memory safety without a garbage collector. And every program starts at fn main.
+
+00:02:26.867 --> 00:02:31.533
+Now try the exercise below and make Rust say hello. See you in the next one!

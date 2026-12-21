@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.467 --> 00:00:06.367
+Welcome! Today we're building towards a real web API, the kind that serves a model's predictions.
+
+00:00:06.700 --> 00:00:09.167
+First question: why is async even a thing?
+
+00:00:10.400 --> 00:00:17.333
+Look at a typical request. Most of its life is spent waiting: for the database, for another service, for the network.
+
+00:00:17.700 --> 00:00:23.300
+One OS thread per request means thousands of threads, mostly asleep, all holding memory.
+
+00:00:23.667 --> 00:00:30.667
+Async lets one thread juggle thousands of these. Whenever a task has to wait, it steps aside and another one runs.
+
+00:00:31.933 --> 00:00:37.567
+Here's async in action. Each fetch waits 100 milliseconds, pretending to be a network call.
+
+00:00:37.933 --> 00:00:45.200
+Await them one by one, and it takes 200. Join them, and both wait at the same time, so it's done in about 100.
+
+00:00:46.467 --> 00:00:52.533
+So what does an async fn actually return? A future, a value that stands for work not done yet.
+
+00:00:52.867 --> 00:01:01.933
+And like iterators, futures are lazy. Something has to poll them: your await, or the runtime. In Rust, that runtime is usually Tokio.
+
+00:01:03.200 --> 00:01:09.933
+Which leads to the most common beginner error. Calling score of 1 doesn't give you a number. It gives you a future.
+
+00:01:10.267 --> 00:01:18.567
+So the compiler says E0308, mismatched types. Add dot await, inside an async function, and it's fixed.
+
+00:01:19.800 --> 00:01:25.467
+Now let's peek inside a web framework. A router is really just a match on the method and the path.
+
+00:01:25.833 --> 00:01:34.700
+The slice pattern checks the shape and names the id at once. A bad id becomes a 400, an unknown path a 404.
+
+00:01:35.033 --> 00:01:41.800
+The lesson's full version runs this with no crates at all, using a ten-line executor standing in for Tokio.
+
+00:01:43.067 --> 00:01:49.433
+And here's the real thing with Axum. Same idea, but the matching, parsing and networking are done for you.
+
+00:01:49.767 --> 00:01:58.867
+Handlers are just async functions. Extractors like Path and Json hand them typed data, so a handler only ever sees a valid id.
+
+00:02:00.133 --> 00:02:06.767
+A few rules from production. Async is for waiting. Number crunching still belongs on threads or rayon.
+
+00:02:07.133 --> 00:02:13.900
+Never block inside a task, it freezes everyone else on that thread. And don't hold a mutex guard across an await.
+
+00:02:15.133 --> 00:02:19.400
+Recap. An async fn gives you a lazy future, and await drives it.
+
+00:02:19.733 --> 00:02:25.433
+join waits on several things at once, and Axum turns all of it into a typed web API.
+
+00:02:25.767 --> 00:02:30.633
+Now run the Tokio demo below and watch three requests finish in the time of one!
