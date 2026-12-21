@@ -1,0 +1,54 @@
+PRACTICE PROBLEM FORMAT (rust-ground-up)
+=========================================
+Files: content/practice/<module>.md (one file per module, e.g. m04.md). Plain Markdown with directives.
+Check one file:   node tests/verify-exercises.mjs --file content/practice/m04.md
+(The builder also validates headers: node tools/build-content.mjs --file content/practice/m04.md)
+
+A file is a list of PRACTICE blocks. Each block attaches problems to an existing lesson id:
+
+## PRACTICE m04-l2
+
+### EXERCISE <id> | <title> | <kind> | <minutes> | level=<1-5> | type=<type>
+
+- id: globally unique, lowercase, prefix p<NN>- with the module number, e.g. p04-clone-or-borrow
+- kind: stdout   learner writes a whole program with fn main; output is compared exactly (trailing spaces ignored)
+        tests    learner writes functions/types (NO main); hidden checks in @tests run them
+        predict  learner reads @code and types what it prints; no editor code, no rules
+- level: 1 warm-up, 2 easy, 3 medium, 4 hard, 5 challenge that combines earlier modules
+- type:  write      write from a near-empty starter
+         fix        starter has a bug or compile error to correct (say which in the prompt, e.g. "does not compile")
+         blank      starter has ___ gaps to fill (so the starter cannot compile)
+         predict    use with kind=predict
+         refactor   starter ALREADY prints/returns the right result but in a non-idiomatic way; rules demand the idiomatic way
+         challenge  a bigger problem mixing topics (usually level 4-5)
+
+Fields (each starts with @ at the start of a line; code goes in fenced blocks):
+@prompt     Markdown shown to the learner. Plain, friendly British English for a beginner who knows Python.
+            Say exactly what to print or which functions to write (names and signatures).
+@starter    ```rust  ...```   (stdout/tests)  what the editor starts with. MUST NOT pass.
+@solution   ```rust  ...```   (stdout/tests)  model answer. MUST pass the output AND all rules.
+@expected   ```text  ...```   (stdout and predict) exact output.
+@tests      (tests kind) one check per line:   name with spaces :: rust statements;
+            e.g.   adds two :: assert_eq!(add(2, 3), 5);
+            Each line runs inside a closure; it may span only ONE line. Use assert!/assert_eq!.
+@code       ```rust ...```    (predict only) the complete program to read.
+@rules      One rule per line (JS regex, applied to the learner's code with // comments removed):
+              has <regex> :: message shown if the pattern is missing
+              not <regex> :: message shown if the pattern is present
+              count <regex> >= 2 :: message      (also <= and ==)
+            Rules check the METHOD the exercise teaches (e.g. "has \.iter\(\)", "not \.clone\(\)",
+            "has \bmatch\b", "not \bunwrap\(\)", "count println!\( >= 3"). Every stdout/tests exercise needs >=1 rule.
+            Escape regex specials: \( \. \{ \[ \?   Messages must say what to do, in plain words.
+            Make rules fair: anything a sensible learner would write using the taught method must pass.
+@wrong      ```rust ...```   OPTIONAL, repeatable: code with the RIGHT output but WRONG method. Must fail only on rules.
+            Required for type=refactor? No: for refactor the @starter itself must give the right output and fail only on rules.
+@hints      Markdown list, 2-3 hints, from gentle to almost-the-answer. Never paste the full solution.
+
+Rules the verifier enforces (node tests/verify-exercises.mjs --file ...):
+ - solution compiles with rustc --edition 2021, std only (NO external crates), runs in <10 s, passes output + rules
+ - starter does NOT pass; for type=refactor the starter passes output but fails rules
+ - each @wrong gives right output but fails rules
+ - predict: @code compiles and prints exactly @expected (avoid HashMap iteration order, time, randomness, addresses)
+Keep output deterministic. No stdin, no files, no network, no threads with nondeterministic print order.
+
+Example: content/practice/m00.md, and lesson exercises in content/0*.md (look at "### EXERCISE").

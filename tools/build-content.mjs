@@ -7,7 +7,18 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'content');
-const files = readdirSync(dir).filter((f) => f.endsWith('.md')).sort();
+// Optional: --file <path> parses the core lessons plus that one practice file and writes nothing
+// (each practice author can check a file alone). --no-write checks everything without writing.
+const argv = process.argv.slice(2);
+const onlyFile = argv.includes('--file') ? argv[argv.indexOf('--file') + 1] : null;
+const noWrite = !!onlyFile || argv.includes('--no-write');
+const pdir = join(dir, 'practice');
+const coreFiles = readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => join(dir, f));
+let practiceFiles = [];
+try { practiceFiles = readdirSync(pdir).filter((f) => f.endsWith('.md')).sort().map((f) => join(pdir, f)); } catch {}
+if (onlyFile) practiceFiles = [onlyFile];
+const files = [...coreFiles, ...practiceFiles];
+const practiceBlocks = [];
 
 const modules = [];
 const projects = [];
@@ -24,7 +35,7 @@ function finishField() {
   const raw = target.__buf.join('\n').replace(/^\n+|\s+$/g, '');
   target.__buf = [];
   switch (field) {
-    case 'starter': case 'solution': case 'expected': case 'example': target[field] = fence(raw); break;
+    case 'starter': case 'solution': case 'expected': case 'example': case 'code': target[field] = fence(raw); break;
     case 'goals': case 'skills': case 'hints': case 'stretch': case 'steps': case 'practice': case 'evidence': target[field] = list(raw); break;
     case 'tests':
       target.tests = raw.split('\n').filter((l) => l.includes('::')).map((l) => {
@@ -88,7 +99,7 @@ function parseCards(raw, lessonId) {
 const open = (obj) => { finishField(); target = obj; obj.__buf ||= []; };
 
 for (const f of files) {
-  const lines = readFileSync(join(dir, f), 'utf8').replace(/\r/g, '').split('\n');
+  const lines = readFileSync(f, 'utf8').replace(/\r/g, '').split('\n');
   let inFence = false;
   for (const line of lines) {
     if (line.startsWith('```')) inFence = !inFence;
@@ -103,9 +114,16 @@ for (const f of files) {
       if ((m = line.match(/^## LESSON\s+(\S+)\s*\|\s*(.+)$/))) {
         finishField(); lesson = { id: m[1], title: m[2], videos: [], exercises: [] }; mod.lessons.push(lesson); open(lesson); continue;
       }
-      if ((m = line.match(/^### EXERCISE\s+(\S+)\s*\|\s*(.+?)\s*\|\s*(stdout|tests|demo)\s*\|\s*(\d+)/))) {
-        finishField(); ex = { id: m[1], title: m[2], kind: m[3], minutes: +m[4] }; lesson.exercises.push(ex); open(ex); continue;
+      if ((m = line.match(/^## PRACTICE\s+(\S+)\s*$/))) {
+        finishField(); lesson = { practiceFor: m[1], exercises: [], file: f }; practiceBlocks.push(lesson); mod = null; open(lesson); continue;
       }
+      if ((m = line.match(/^### EXERCISE\s+(\S+)\s*\|\s*(.+?)\s*\|\s*(stdout|tests|demo|predict)\s*\|\s*(\d+)((?:\s*\|\s*\w+=\S+)*)\s*$/))) {
+        finishField(); ex = { id: m[1], title: m[2], kind: m[3], minutes: +m[4] };
+        for (const kv of (m[5] || '').split('|').map((x) => x.trim()).filter(Boolean)) { const [k, v] = kv.split('='); ex[k] = k === 'level' ? +v : v; }
+        if (!lesson) throw new Error(`Exercise ${ex.id} is outside a lesson or practice block`);
+        lesson.exercises.push(ex); open(ex); continue;
+      }
+      if (/^### EXERCISE/.test(line)) throw new Error(`Bad exercise header in ${f}: ${line}`);
       if ((m = line.match(/^@(\w+)\s*(.*)$/))) {
         finishField();
         const key = m[1], rest = m[2].trim();
@@ -122,15 +140,34 @@ for (const f of files) {
   finishField();
 }
 
+// Attach practice blocks to their lessons.
+const lessonById = Object.fromEntries(modules.flatMap((m) => m.lessons.map((l) => [l.id, l])));
+const TYPES = ['write', 'fix', 'predict', 'blank', 'refactor', 'challenge'];
+for (const b of practiceBlocks) {
+  const l = lessonById[b.practiceFor];
+  if (!l) throw new Error(`PRACTICE block for unknown lesson ${b.practiceFor} in ${b.file}`);
+  for (const x of b.exercises) {
+    if (!(x.level >= 1 && x.level <= 5)) throw new Error(`Practice ${x.id} needs level=1..5`);
+    if (!TYPES.includes(x.type)) throw new Error(`Practice ${x.id} needs type= one of ${TYPES.join(', ')}`);
+    if (x.kind === 'predict' && (!x.code || x.expected === undefined)) throw new Error(`Predict ${x.id} needs @code and @expected`);
+    if (x.kind === 'demo') throw new Error(`Practice ${x.id} cannot be a demo`);
+  }
+  (l.practice ||= []).push(...b.exercises);
+}
+
 const strip = (o) => { if (o && typeof o === 'object') { delete o.__buf; Object.values(o).forEach(strip); } return o; };
 strip(modules); strip(projects);
 
 // Sanity checks so a typo fails the build instead of the app.
 const ids = new Set();
+const exIds = new Set();
 for (const m of modules) for (const l of m.lessons) {
   if (ids.has(l.id)) throw new Error(`Duplicate lesson id ${l.id}`);
   ids.add(l.id);
-  for (const x of l.exercises) {
+  for (const x of [...l.exercises, ...(l.practice || [])]) {
+    if (exIds.has(x.id)) throw new Error(`Duplicate exercise id ${x.id}`);
+    exIds.add(x.id);
+    if (x.kind === 'predict') continue;
     if (x.kind !== 'demo' && !x.solution) throw new Error(`Exercise ${x.id} has no solution`);
     if (x.kind === 'tests' && !(x.tests || []).length) throw new Error(`Exercise ${x.id} has no tests`);
     if (x.kind === 'stdout' && x.expected === undefined) throw new Error(`Exercise ${x.id} has no expected output`);
@@ -139,7 +176,9 @@ for (const m of modules) for (const l of m.lessons) {
 }
 
 const out = `// GENERATED by tools/build-content.mjs from content/*.md. Edit the Markdown, then rebuild.\nexport const MODULES = ${JSON.stringify(modules, null, 1)};\nexport const PROJECTS = ${JSON.stringify(projects, null, 1)};\n`;
-writeFileSync(join(root, 'js/content/curriculum.js'), out);
+if (!noWrite) writeFileSync(join(root, 'js/content/curriculum.js'), out);
 const lessonCount = modules.reduce((n, m) => n + m.lessons.length, 0);
 const exCount = modules.reduce((n, m) => n + m.lessons.reduce((k, l) => k + l.exercises.length, 0), 0);
-console.log(`Built ${modules.length} modules, ${lessonCount} lessons, ${exCount} exercises, ${projects.length} projects.`);
+const prCount = modules.reduce((n, m) => n + m.lessons.reduce((k, l) => k + (l.practice || []).length, 0), 0);
+console.log(`${noWrite ? 'Checked' : 'Built'} ${modules.length} modules, ${lessonCount} lessons, ${exCount} lesson exercises, ${prCount} practice exercises, ${projects.length} projects.`);
+if (argv.includes('--emit')) writeFileSync(argv[argv.indexOf('--emit') + 1], JSON.stringify({ modules, projects }));
