@@ -132,7 +132,7 @@ export function mountClip(host, opts) {
 }
 
 let bigHost = null;
-function toggleBig(host) {
+export function toggleBig(host) {
   const on = !host.classList.contains('big');
   if (on && bigHost && bigHost !== host) toggleBig(bigHost);
   host.classList.toggle('big', on);

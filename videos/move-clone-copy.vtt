@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:04.000 --> 00:00:13.000
+A String keeps its text on the heap. The variable a, on the stack, owns it: a pointer, a length and a capacity.
+
+00:00:13.000 --> 00:00:23.000
+let b = a does not copy the text. Ownership moves to b, and a is no longer valid. Only one owner frees the memory.
+
+00:00:23.000 --> 00:00:32.000
+Use a after the move and the compiler stops you with error E0382: borrow of moved value. This is a bug caught before the program runs.
+
+00:00:32.000 --> 00:00:41.000
+Fix one: clone. Now there are two Strings with two heap blocks, so both a and b are valid. Cloning costs time and memory, so use it on purpose.
+
+00:00:41.000 --> 00:00:50.000
+Fix two, often the best: borrow. b is a reference to a. Nothing moves, nothing is copied, and a stays the owner.
+
+00:00:50.000 --> 00:00:58.000
+Small values like integers, floats and bools live entirely on the stack. They are Copy, so assigning them simply copies the value.
+
+00:00:58.000 --> 00:01:08.000
+So: assignment moves a String, clone makes a deliberate copy, and a reference borrows. Next, try the exercises below.

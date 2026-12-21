@@ -55,13 +55,13 @@ REQ = [
  ("3. Optional videos", "Clip the optional videos the same way, no full videos or go-to-YouTube links", "Topic sections for 5 videos; 8-minute parts for 12 others", "done", "12 are split by time because no public chapter list was reachable"),
  ("4. More exercises", "5 to 10 times more exercises, rising difficulty, code correction, creative", "Practice gym: 388 problems at 5 levels in 6 kinds; 433 in all", "done", "All verified with rustc"),
  ("5. This phase", "Create original tutorials and content, cutting-edge explanations and code, drawing on the best books", "Original lesson rewrite plan; pilot lesson", "partial", "Blueprint below; rewrite continues in phase 2"),
- ("5. This phase", "Create original video tutorials, not copied from YouTube creators", "Animated lesson pipeline and pilot videos", "partial", "Pilot in phase 1, series in phase 2"),
+ ("5. This phase", "Create original video tutorials, not copied from YouTube creators", "Animated lesson pipeline (tools/video) and a first original lesson: Move, clone and copy (68 s, captions) in lesson 4.2", "partial", "One pilot done; a video per lesson in phase 2"),
  ("5. This phase", "Learn from how Udemy, Udacity, Coursera, Google and IBM certificates teach", "Course-design research and lesson template", "partial", "Google certificate structure studied; more in phase 2"),
  ("5. This phase", "Increase projects to 50, each with a guide on how to complete it", "50-project plan; full guides", "partial", "Plan done; guides written in phase 2"),
  ("5. This phase", "Focus projects on data and AI/ML with Rust components, real datasets, use cases, job skills, employment", "Catalogue weighted to data engineering, ML, deep learning, LLM/RAG and MLOps", "partial", "Dataset links to be verified per guide"),
  ("5. This phase", "Option to hide the sidebar", "☰ button in the top bar, remembered per device", "done", ""),
  ("5. This phase", "Bigger video player filling 60 to 70 percent of the screen without leaving the app", "⤢ button on every clip; Esc closes", "done", ""),
- ("5. This phase", "Use the listed tools where useful (Remotion, FFmpeg, Whisper, Blender and others)", "Remotion and FFmpeg in the build sandbox", "partial", "Your PC's copies are not reachable from here; no YouTube downloads"),
+ ("5. This phase", "Use the listed tools where useful (Remotion, FFmpeg, Whisper, Blender and others)", "FFmpeg in the build sandbox; Remotion tried", "partial", "Remotion could not download its headless browser here, so the pilot uses Python drawing plus FFmpeg; your PC's copies are not reachable; no YouTube downloads"),
  ("5. This phase", "HTML documentation of what was done, decisions, PRD and more", "These pages under docs/", "done", "In the repo; open from GitHub Pages or after git pull"),
  ("5. This phase", "A log of all requirements and deliverables from the prompts", "This page", "done", "Updated at each phase"),
  ("5. This phase", "Plan and blueprint now; keep building after 8 pm", "Phase plan on the blueprint page", "partial", "Phase 2 resumes after 8 pm IST"),
@@ -135,7 +135,7 @@ page("index.html", "Blueprint and PRD", f"""
 
 <h2>Original video lessons: the pipeline</h2>
 <ol><li>Write a script per lesson (90 to 300 seconds): one idea, a worked example, one common mistake.</li>
-<li>Animate it as code with Remotion (React): code appearing line by line, memory diagrams, compiler messages explained.</li>
+<li>Animate it as code: code typed line by line, stack and heap diagrams, compiler errors explained. The pilot draws frames with Python (Pillow) because Remotion's headless browser could not be downloaded in the build sandbox; Remotion stays an option on your PC.</li>
 <li>Narration: captions on screen from the script (and synthetic or recorded voice later, if you want one).</li>
 <li>Render to MP4 with FFmpeg in the build sandbox; keep each file small; host in the repo and play with the app's own player.</li>
 <li>Check: every code sample in a video is compiled by the same test that checks exercises.</li></ol>
@@ -151,7 +151,7 @@ page("index.html", "Blueprint and PRD", f"""
 <tr><td>Static site on GitHub Pages, no back end</td><td>Free, private-by-default progress, nothing to maintain.</td></tr>
 <tr><td>Code runs on the official Rust Playground</td><td>Real compiler, nothing to install, works on a phone.</td></tr>
 <tr><td>Videos from other creators are embedded with start and end times, never downloaded</td><td>Their terms and copyright; clips still feel native thanks to the clip player.</td></tr>
-<tr><td>Original videos are made as animated code (Remotion) rather than screen recordings</td><td>Reproducible, small files, easy to fix when Rust changes, no copying.</td></tr>
+<tr><td>Original videos are made as animated code (Python drawing plus FFmpeg today, Remotion possible later) rather than screen recordings</td><td>Reproducible, small files, easy to fix when Rust changes, no copying.</td></tr>
 <tr><td>Every exercise checks method as well as output</td><td>Your println case showed right output can hide the wrong method.</td></tr>
 <tr><td>Practice problems live in their own lazily loaded file</td><td>Keeps the app fast on phones (the practice data is about 750 KB).</td></tr>
 <tr><td>Optional videos without a public chapter list are cut by time</td><td>YouTube blocked automated reading of video pages; cutting by time still keeps clips short.</td></tr>

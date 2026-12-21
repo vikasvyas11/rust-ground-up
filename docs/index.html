@@ -42,7 +42,7 @@ details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left
 
 <h2>Original video lessons: the pipeline</h2>
 <ol><li>Write a script per lesson (90 to 300 seconds): one idea, a worked example, one common mistake.</li>
-<li>Animate it as code with Remotion (React): code appearing line by line, memory diagrams, compiler messages explained.</li>
+<li>Animate it as code: code typed line by line, stack and heap diagrams, compiler errors explained. The pilot draws frames with Python (Pillow) because Remotion's headless browser could not be downloaded in the build sandbox; Remotion stays an option on your PC.</li>
 <li>Narration: captions on screen from the script (and synthetic or recorded voice later, if you want one).</li>
 <li>Render to MP4 with FFmpeg in the build sandbox; keep each file small; host in the repo and play with the app's own player.</li>
 <li>Check: every code sample in a video is compiled by the same test that checks exercises.</li></ol>
@@ -58,7 +58,7 @@ details{margin:.3rem 0}summary{cursor:pointer;font-weight:600}ol,ul{padding-left
 <tr><td>Static site on GitHub Pages, no back end</td><td>Free, private-by-default progress, nothing to maintain.</td></tr>
 <tr><td>Code runs on the official Rust Playground</td><td>Real compiler, nothing to install, works on a phone.</td></tr>
 <tr><td>Videos from other creators are embedded with start and end times, never downloaded</td><td>Their terms and copyright; clips still feel native thanks to the clip player.</td></tr>
-<tr><td>Original videos are made as animated code (Remotion) rather than screen recordings</td><td>Reproducible, small files, easy to fix when Rust changes, no copying.</td></tr>
+<tr><td>Original videos are made as animated code (Python drawing plus FFmpeg today, Remotion possible later) rather than screen recordings</td><td>Reproducible, small files, easy to fix when Rust changes, no copying.</td></tr>
 <tr><td>Every exercise checks method as well as output</td><td>Your println case showed right output can hide the wrong method.</td></tr>
 <tr><td>Practice problems live in their own lazily loaded file</td><td>Keeps the app fast on phones (the practice data is about 750 KB).</td></tr>
 <tr><td>Optional videos without a public chapter list are cut by time</td><td>YouTube blocked automated reading of video pages; cutting by time still keeps clips short.</td></tr>

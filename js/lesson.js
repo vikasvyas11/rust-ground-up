@@ -7,7 +7,7 @@ import { get, update, addXP, todayKey } from './store.js';
 import { enroll } from './srs.js';
 import { confetti, floatXP, chime, toast } from './fx.js';
 import { esc, ytLink, fmtMin, toSec } from './ui.js';
-import { mountClip } from './clip.js';
+import { mountClip, toggleBig } from './clip.js';
 import { readMinutes, fmtTime } from './planner.js';
 import { lessonPracticeCard } from './gym.js';
 
@@ -87,6 +87,8 @@ export function renderLesson(root, id) {
       <p class="warm-after muted small" hidden>Hold that thought: the answer is in the lesson, and you will meet this question again in the quiz.</p>
     </section>` : ''}
 
+    ${ownVideoCard(l)}
+
     ${l.videos.length ? `<section class="videos">
       ${clipGroups(l).filter((g) => g.core).map((g) => clipCard(l, g)).join('')}
       ${optionalVideos(l)}
@@ -153,6 +155,7 @@ export function renderLesson(root, id) {
 
   root.querySelectorAll('[data-clipcard]').forEach((card) => wireClipCard(l, card, root));
   root.querySelectorAll('[data-autocard]').forEach((card) => wireAutoCard(l, card));
+  wireOwnVideo(l, root);
 
   wireQuiz(l, root);
   l.exercises.forEach((x) => wireExercise(l, x, root));
@@ -194,6 +197,39 @@ function clipCard(l, g) {
       </div>
     </div>
   </div>`;
+}
+
+// rust-ground-up's own animated lessons (made with tools/video/render.py), played by the browser itself.
+function ownVideo(l) {
+  if (!l.ownvideo) return null;
+  const [src, title, sec] = l.ownvideo.split('|').map((x) => x.trim());
+  return { src, title, sec: +sec || 0 };
+}
+function ownVideoCard(l) {
+  const v = ownVideo(l);
+  if (!v) return '';
+  const done = actDone(`${l.id}:own`);
+  return `<section class="video-card card own-card" data-own>
+    <div class="video-frame own">
+      <video controls preload="metadata" playsinline poster="${v.src}.jpg"><source src="${v.src}.mp4" type="video/mp4"><track kind="captions" src="${v.src}.vtt" srclang="en" label="English" default></video>
+      <button class="clip-btn own-big" data-big aria-label="Big player" title="Big player (Esc to close)">⤢</button>
+    </div>
+    <div class="video-info">
+      <div class="video-tag">🎬 rust-ground-up original · ${fmtMin(v.sec / 60)}</div>
+      <strong>${esc(v.title)}</strong>
+      <div class="muted small">An animated lesson made for this course, with captions. Watch it first, then read on.</div>
+      <div class="video-actions"><button class="btn btn-sm ${done ? 'btn-done' : 'btn-secondary'}" data-own-done>${done ? '✓ Watched' : 'Mark watched'}</button></div>
+    </div>
+  </section>`;
+}
+function wireOwnVideo(l, root) {
+  const card = root.querySelector('[data-own]');
+  if (!card) return;
+  const v = ownVideo(l);
+  const mark = () => { if (markAct(`${l.id}:own`, v.sec / 60, 15)) floatXP(card.querySelector('[data-own-done]'), '+15 XP'); const b = card.querySelector('[data-own-done]'); b.textContent = '✓ Watched'; b.className = 'btn btn-sm btn-done'; };
+  card.querySelector('video').addEventListener('ended', mark);
+  card.querySelector('[data-own-done]').addEventListener('click', mark);
+  card.querySelector('[data-big]').addEventListener('click', () => toggleBig(card.querySelector('.video-frame')));
 }
 
 // Optional videos are clipped as well: topic sections where the video's chapter list is known,
