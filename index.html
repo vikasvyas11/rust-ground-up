@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>rust-ground-up · Learn Rust from zero</title>
+  <meta name="description" content="An interactive Rust course from zero: short lessons, video clips, quizzes, compiler-checked exercises, spaced review, a weekly planner and portfolio projects.">
+  <meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbf8f4" media="(prefers-color-scheme: light)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Set the theme before first paint to avoid a flash.
+    try {
+      const s = JSON.parse(localStorage.getItem('rust-ground-up:v1') || '{}');
+      const t = s.settings?.theme || 'system';
+      const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="#/"><span class="brand-mark">🦀</span><span>rust<b>ground</b>up</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-route=""><span>🏠</span>Home</a>
+      <a href="#/today" data-route="today"><span>☀️</span>Today</a>
+      <a href="#/learn" data-route="learn"><span>📚</span>Course</a>
+      <a href="#/plan" data-route="plan"><span>🗓️</span>Planner</a>
+      <a href="#/review" data-route="review"><span>🔁</span>Review<em id="review-badge" class="badge" hidden>0</em></a>
+      <a href="#/projects" data-route="projects"><span>🏗️</span>Projects</a>
+      <a href="#/play" data-route="play"><span>⌨️</span>Scratchpad</a>
+      <a href="#/career" data-route="career"><span>💼</span>Career</a>
+      <a href="#/science" data-route="science"><span>🧠</span>Science</a>
+      <a href="#/sources" data-route="sources"><span>📎</span>Sources</a>
+      <a href="#/settings" data-route="settings"><span>⚙️</span>Settings</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <a class="brand brand-mobile" href="#/"><span class="brand-mark">🦀</span></a>
+      <div class="hud">
+        <span id="hud-streak" class="pill" title="Day streak">🔥 0</span>
+        <span id="hud-level" class="pill" title="Level">Lv 1</span>
+        <span id="hud-xp" class="pill" title="Experience points">0 XP</span>
+      </div>
+      <button id="theme-toggle" class="icon-btn" aria-label="Toggle dark mode">🌙</button>
+    </header>
+    <main id="view" class="view" tabindex="-1"></main>
+    <footer class="foot muted small">Made for learning. Videos belong to their creators and play from YouTube. Code runs on the official <a href="https://play.rust-lang.org" target="_blank" rel="noopener">Rust Playground</a>. <a href="#/sources">Sources and credits</a>.</footer>
+  </div>
+  <nav class="tabbar" aria-label="Quick">
+    <a href="#/" data-route=""><span>🏠</span>Home</a>
+    <a href="#/today" data-route="today"><span>☀️</span>Today</a>
+    <a href="#/learn" data-route="learn"><span>📚</span>Course</a>
+    <a href="#/review" data-route="review"><span>🔁</span>Review</a>
+    <a href="#/plan" data-route="plan"><span>🗓️</span>Plan</a>
+  </nav>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/simple.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
