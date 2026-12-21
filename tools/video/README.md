@@ -30,3 +30,15 @@ Vector scenes render crisp at 1920x1080 (30 fps, H.264 CRF 18 + AAC 192k) with t
    then `node finish.mjs <name>` (copies to `videos/`, writes the `.vtt`).
 
 Scene drawings: `remotion/src/scenes.tsx`.
+
+## Render every lesson (phase 2)
+
+All 35 lessons have a script in `lessons/` (format: `SCRIPT-FORMAT.txt`; new scripts use the data-driven scene kinds in `remotion/src/generic.tsx`).
+From the repo root, with `KOKORO_DIR` set and `PYTHON` pointing at the venv's python if needed:
+
+    node tools/video/render-all.mjs --dry-run     # list scripts with no video yet
+    node tools/video/render-all.mjs               # render them all (or name a few: ... m00-l1 m05-l1)
+
+It skips lessons that already have `videos/<name>.mp4`, writes the MP4, `.vtt` captions and `.jpg` poster, then rebuilds the course data,
+so each lesson links its video automatically. Pull first, then commit `videos/` and `js/content/curriculum.js` and push.
+The generic scenes were type-checked in the cloud but have not been rendered yet, so watch the first one before running the rest.
