@@ -70,9 +70,9 @@ REQ = [
  ("7. Phase 2", "Lessons rewritten in my own words", "All 35 lessons: clearer text plus In real code, Common mistakes and Go deeper", "done", "254 code samples compiled in CI"),
  ("7. Phase 2", "A narration script per lesson for the PC to render", "34 new scripts in tools/video/lessons, checked for length and code", "done", "Videos appear in lessons once rendered and pushed"),
  ("7. Phase 2", "Render a 1080p video for every lesson", "PC render list handed over", "pending", "Needs the PC session"),
- ("8. Accounts", "Simple username and password sign-in so progress follows you across devices, with no email verification", "Optional accounts in Settings on Firebase's free Spark plan; progress synced through Firestore", "partial", "Switched on once the Firebase config is added to js/firebase-config.js"),
+ ("8. Accounts", "Simple username and password sign-in so progress follows you across devices, with no email verification", "Optional accounts in Settings on Firebase's free Spark plan; progress synced through Firestore", "done", "Switched on 21 Dec 2026 with the rust-ground-up Firebase project"),
  ("8. Accounts", "Warn people that a forgotten password cannot be restored", "Warning on the username sign-up form (with a tick box) and in Settings when signed in", "done", ""),
- ("8. Accounts", "Sign up with an email or a username", "Choice of email or username on sign-up; one sign-in field takes either; Forgot password emails a reset link for email accounts", "partial", "Firebase's own reset emails, free on Spark; switched on with the config"),
+ ("8. Accounts", "Sign up with an email or a username", "Choice of email or username on sign-up; one sign-in field takes either; Forgot password emails a reset link for email accounts", "done", "Firebase's own reset emails, free on Spark"),
  ("8. Accounts", "Everything free", "Firebase Spark plan, no card; the app works as before without an account", "done", ""),
 ]
 

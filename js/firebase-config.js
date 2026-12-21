@@ -7,12 +7,12 @@
 // While apiKey still starts with "PASTE", accounts stay switched off and the app
 // works exactly as before, with progress kept in this browser only.
 export const firebaseConfig = {
-  apiKey: 'PASTE_API_KEY_HERE',
-  authDomain: 'PASTE_PROJECT_ID.firebaseapp.com',
-  projectId: 'PASTE_PROJECT_ID',
-  storageBucket: 'PASTE_PROJECT_ID.appspot.com',
-  messagingSenderId: 'PASTE_SENDER_ID',
-  appId: 'PASTE_APP_ID',
+  apiKey: 'AIzaSyBRWPnQryG7lxysGpj0aTPLafBdv8dk3jM',
+  authDomain: 'rust-ground-up.firebaseapp.com',
+  projectId: 'rust-ground-up',
+  storageBucket: 'rust-ground-up.firebasestorage.app',
+  messagingSenderId: '466674623530',
+  appId: '1:466674623530:web:cd2d94ab63877d45a70f53',
 };
 
 // Each username becomes a private sign-in address that nobody ever sees or mails:
