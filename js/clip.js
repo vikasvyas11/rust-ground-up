@@ -72,7 +72,9 @@ export function mountClip(host, opts) {
     show(t);
   };
 
-  loadApi()
+  // ?plainvideo=1 forces YouTube's plain embed (it still honours start and end).
+  const plain = /[?&]plainvideo=1/.test(location.search);
+  (plain ? Promise.reject(new Error('plain')) : loadApi())
     .then((YT) => {
       if (destroyed) return;
       player = new YT.Player(q('.clip-target'), {
