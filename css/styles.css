@@ -500,3 +500,21 @@ th { font-weight: 700; color: var(--ink-2); background: var(--bg-2); }
 .opt-head { margin: 22px 0 8px; }
 .opt-head h3 { margin: 0 0 4px; }
 .video-card.optional { border-style: dashed; }
+
+/* ---------- Hide the sidebar ---------- */
+.nav-toggle { margin-right: .2rem; }
+body.nav-hidden { grid-template-columns: 0 1fr; }
+body.nav-hidden .sidebar { visibility: hidden; padding: 0; border: 0; width: 0; overflow: hidden; }
+@media (max-width: 900px) { .nav-toggle { display: none; } }
+
+/* ---------- Big in-app video player ---------- */
+.big-backdrop { position: fixed; inset: 0; background: rgba(8, 8, 14, .82); backdrop-filter: blur(4px); z-index: 900; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+body.big-video .big-backdrop { opacity: 1; pointer-events: auto; }
+body.big-video { overflow: hidden; }
+.video-frame.big {
+  position: fixed !important; z-index: 1000; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(96vw, max(72vw, 640px), calc((92vh - 40px) * 16 / 9));
+  aspect-ratio: auto !important; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+.video-frame.big::before { padding-top: calc(56.25% + 34px); }
+.video-frame.big .clip-bar { font-size: .85rem; padding: .45rem .7rem; }

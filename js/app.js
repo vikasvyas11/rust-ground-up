@@ -24,6 +24,17 @@ function applyTheme() {
   $('#theme-toggle').title = dark ? 'Switch to light mode' : 'Switch to dark mode';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+// Hide or show the sidebar on wide screens; the choice is remembered on this device.
+const NAV_KEY = 'rust-ground-up:nav-hidden';
+const setNav = (hidden) => {
+  document.body.classList.toggle('nav-hidden', hidden);
+  const b = $('#nav-toggle');
+  if (b) { b.setAttribute('aria-label', hidden ? 'Show the sidebar' : 'Hide the sidebar'); b.setAttribute('aria-pressed', String(hidden)); }
+  try { localStorage.setItem(NAV_KEY, hidden ? '1' : ''); } catch {}
+};
+setNav((() => { try { return localStorage.getItem(NAV_KEY) === '1'; } catch { return false; } })());
+$('#nav-toggle')?.addEventListener('click', () => setNav(!document.body.classList.contains('nav-hidden')));
+
 $('#theme-toggle').addEventListener('click', () => {
   const dark = document.documentElement.dataset.theme === 'dark';
   update((s) => { s.settings.theme = dark ? 'light' : 'dark'; });

@@ -38,6 +38,7 @@ export function mountClip(host, opts) {
         <span class="clip-time">0:00 / ${fmtTime(len)}</span>
         <button class="clip-btn" data-act="fwd" aria-label="Forward 10 seconds">10↷</button>
         <button class="clip-btn" data-act="speed" aria-label="Playback speed">1×</button>
+        <button class="clip-btn" data-big aria-label="Big player" title="Big player (Esc to close)">⤢</button>
       </div>
     </div>`;
   const q = (s) => host.querySelector(s);
@@ -53,7 +54,7 @@ export function mountClip(host, opts) {
     q('.clip-cover').hidden = true;
     // API unavailable: the plain embed still honours start and end.
     screen.insertAdjacentHTML('afterbegin', `<iframe src="${ytEmbed({ yt }, from, to)}&autoplay=${opts.autoplay ? 1 : 0}" title="${title || 'Video clip'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`);
-    q('.clip-bar').innerHTML = `<span class="clip-time">Clip ${fmtTime(from)} → ${fmtTime(to)} (${fmtTime(len)}); the player stops at the end.</span>`;
+    q('.clip-bar').innerHTML = `<span class="clip-time">Clip ${fmtTime(from)} → ${fmtTime(to)} (${fmtTime(len)}); the player stops at the end.</span><button class="clip-btn" data-big aria-label="Big player" title="Big player (Esc to close)">⤢</button>`;
   };
 
   const show = (t) => {
@@ -106,6 +107,9 @@ export function mountClip(host, opts) {
     })
     .catch(fallback);
 
+  // Big player: the same frame grows to most of the screen inside the app; playback carries on.
+  host.addEventListener('click', (e) => { if (e.target.closest('[data-big]')) toggleBig(host); });
+
   host.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act], .clip-replay, .clip-track');
     if (!b || !player?.getPlayerState) return;
@@ -124,5 +128,18 @@ export function mountClip(host, opts) {
     }
   });
 
-  return { destroy() { destroyed = true; clearInterval(timer); clearTimeout(readyTimer); player?.destroy?.(); } };
+  return { destroy() { destroyed = true; clearInterval(timer); clearTimeout(readyTimer); if (host.classList.contains('big')) toggleBig(host); player?.destroy?.(); } };
 }
+
+let bigHost = null;
+function toggleBig(host) {
+  const on = !host.classList.contains('big');
+  if (on && bigHost && bigHost !== host) toggleBig(bigHost);
+  host.classList.toggle('big', on);
+  document.body.classList.toggle('big-video', on);
+  host.querySelectorAll('[data-big]').forEach((b) => { b.textContent = on ? '✕' : '⤢'; b.setAttribute('aria-label', on ? 'Close big player' : 'Big player'); });
+  bigHost = on ? host : null;
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bigHost) toggleBig(bigHost); });
+document.addEventListener('click', (e) => { if (bigHost && e.target.classList?.contains('big-backdrop')) toggleBig(bigHost); });
+if (typeof document !== 'undefined' && !document.querySelector('.big-backdrop')) document.body?.insertAdjacentHTML('beforeend', '<div class="big-backdrop" aria-hidden="true"></div>');
