@@ -10,6 +10,7 @@ export const enabled = !!firebaseConfig.apiKey && !/^PASTE/i.test(firebaseConfig
 export const USERNAME_RULE = /^[a-z0-9_-]{3,24}$/;
 const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD = 8;
+export const MAX_NAME = 40;
 const DIRTY_KEY = 'rust-ground-up:sync-dirty';
 const MAX_DOC_CHARS = 900_000; // a Firestore document holds up to about 1 MB
 
@@ -25,7 +26,7 @@ const emit = () => listeners.forEach((fn) => fn(account()));
 export const onAccountChange = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 
 export function account() {
-  return { enabled, ready, signedIn: !!user, username: user ? displayName(user) : '', kind: user ? kindOf(user) : '', status: { ...status } };
+  return { enabled, ready, signedIn: !!user, username: user ? displayName(user) : '', name: user?.displayName || '', kind: user ? kindOf(user) : '', status: { ...status } };
 }
 
 // Username accounts sign in to Firebase with a private address on USERNAME_DOMAIN that is never mailed.
@@ -110,13 +111,28 @@ const MESSAGES = {
 };
 const friendly = (err) => MESSAGES[err?.code] || 'Something went wrong. Please try again.';
 
-export async function signUp(name, password) {
+/** Tidy a display name: single spaces, no control characters, at most MAX_NAME characters. */
+export const cleanName = (n) => String(n || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+
+/** Set or clear the name shown for this account. It lives on the Firebase account, so every device sees it. */
+export async function setName(name) {
+  if (!user) throw new Error('Sign in first.');
+  const { auth } = await load();
+  try { await auth.updateProfile(user, { displayName: cleanName(name) || null }); }
+  catch (err) { throw new Error(friendly(err)); }
+  emit();
+}
+
+export async function signUp(name, password, displayName = '') {
   const bad = checkId(name);
   if (bad) throw new Error(bad);
   if (String(password).length < MIN_PASSWORD) throw new Error(`Use a password of at least ${MIN_PASSWORD} characters.`);
   const { auth, authInst } = await load();
-  try { await auth.createUserWithEmailAndPassword(authInst, emailFor(name), password); }
+  let cred;
+  try { cred = await auth.createUserWithEmailAndPassword(authInst, emailFor(name), password); }
   catch (err) { throw new Error(friendly(err)); }
+  const n = cleanName(displayName);
+  if (n) { try { await auth.updateProfile(cred.user, { displayName: n }); emit(); } catch { /* the name can be added later in Settings */ } }
 }
 
 export async function signIn(name, password) {

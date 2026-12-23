@@ -10,7 +10,7 @@ import { mountClip } from './clip.js';
 import { createEditor } from './editor.js';
 import { runRust, playgroundUrl } from './runner.js';
 import { confetti, toast, floatXP } from './fx.js';
-import { enabled as accountsOn, account, initAccount, onAccountChange, signUp, signIn, signOutAccount, syncNow, resetPassword, checkId, isEmail, normaliseUsername, MIN_PASSWORD } from './account.js';
+import { enabled as accountsOn, account, initAccount, onAccountChange, signUp, signIn, signOutAccount, syncNow, resetPassword, setName, cleanName, MAX_NAME, checkId, isEmail, normaliseUsername, MIN_PASSWORD } from './account.js';
 import { esc, ytEmbed, ytLink, fmtDate, fmtMin, ring, toSec } from './ui.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -649,10 +649,22 @@ function renderAccount() {
       ? 'Reminder: this is a username account, so a forgotten password cannot be recovered or reset. Keep it written down or in a password manager.'
       : 'If you ever forget your password, use Forgot password on the sign-in form and we will email you a reset link.';
     box.innerHTML = `<h2>👤 Account</h2>
-      <p>Signed in as <strong>${esc(a.username)}</strong>. Your progress is saved to your account and follows you to any device where you sign in.</p>
+      <p>Signed in as <strong>${esc(a.name || a.username)}</strong>${a.name ? ` <span class="muted">(${esc(a.username)})</span>` : ''}. Your progress is saved to your account and follows you to any device where you sign in.</p>
+      <form id="acc-name" class="acc-form acc-name">
+        <label>Your name <span class="muted small">(optional, shown at the top right)</span><input name="displayname" autocomplete="name" maxlength="${MAX_NAME}" value="${esc(a.name)}" placeholder="e.g. Ferris Crab"></label>
+        <div class="ex-actions"><button class="btn btn-secondary btn-sm" type="submit">Save name</button><span class="small muted" id="acc-name-note" role="status"></span></div>
+      </form>
       <p class="small ${st.state === 'error' ? 'bad-text' : 'muted'}" id="account-status">${line}</p>
       <div class="ex-actions"><button class="btn btn-secondary" id="acc-sync">🔄 Sync now</button><button class="btn btn-ghost" id="acc-out">Sign out</button></div>
       <p class="small muted">Signing out keeps a copy of your progress on this device. ${reminder}</p>`;
+    $('#acc-name').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = e.target.displayname, note = $('#acc-name-note'), btn = e.target.querySelector('[type=submit]');
+      const n = cleanName(input.value);
+      btn.disabled = true;
+      try { await setName(n); toast(n ? `Name saved: ${n}` : 'Name removed', 'good'); document.activeElement?.blur(); renderAccount(); }
+      catch (ex) { if (note) note.textContent = ex.message; btn.disabled = false; }
+    };
     $('#acc-sync').onclick = () => syncNow();
     $('#acc-out').onclick = async () => { await signOutAccount(); toast('Signed out'); };
     return;
@@ -668,6 +680,7 @@ function renderAccount() {
            <p class="small muted">Used only to sign in and to send you a reset link if you forget your password. No newsletters, and no checking email needed.</p>`
         : `<label>Username<input name="ident" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24"></label>
            <p class="small muted">3 to 24 characters: letters, numbers, _ and -. Not case-sensitive. Avoid using your full name.</p>`}
+      <label>Your name <span class="muted small">(optional)</span><input name="displayname" autocomplete="name" maxlength="${MAX_NAME}" placeholder="Shown at the top right instead of your ${byEmail ? 'email' : 'username'}"></label>
       <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="${MIN_PASSWORD}"></label>
       <label>Password again<input name="password2" type="password" autocomplete="new-password" required></label>
       ${byEmail ? '' : `${NO_RECOVERY}
@@ -720,8 +733,9 @@ function renderAccount() {
         btn.disabled = false;
         return;
       }
-      await (up ? signUp(id, pw) : signIn(id, pw));
-      const shown = isEmail(id) ? id.toLowerCase() : normaliseUsername(id);
+      const nm = up ? cleanName(f.displayname?.value) : '';
+      await (up ? signUp(id, pw, nm) : signIn(id, pw));
+      const shown = nm || account().name || (isEmail(id) ? id.toLowerCase() : normaliseUsername(id));
       toast(up ? `Account created for ${shown}` : `Signed in as ${shown}`, 'good');
     } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
   };
@@ -732,9 +746,9 @@ function updateAccountChrome() {
   if (!pill || !accountsOn) return;
   const a = account();
   pill.hidden = !a.ready;
-  pill.textContent = a.signedIn ? `👤 ${a.username}${a.status.state === 'error' ? ' ⚠️' : ''}` : '👤 Sign in';
-  pill.title = a.signedIn ? `Signed in as ${a.username}` : 'Make an account or sign in to sync your progress';
-  if (a.signedIn && a.kind === 'email') pill.textContent = `👤 ${a.username.split('@')[0]}${a.status.state === 'error' ? ' ⚠️' : ''}`;
+  const label = a.name || (a.kind === 'email' ? a.username.split('@')[0] : a.username);
+  pill.textContent = a.signedIn ? `👤 ${label}${a.status.state === 'error' ? ' ⚠️' : ''}` : '👤 Sign in';
+  pill.title = a.signedIn ? `Signed in as ${a.name ? `${a.name} (${a.username})` : a.username}` : 'Make an account or sign in to sync your progress';
 }
 
 onAccountChange(() => {

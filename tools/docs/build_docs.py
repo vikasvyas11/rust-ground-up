@@ -73,6 +73,7 @@ REQ = [
  ("8. Accounts", "Simple username and password sign-in so progress follows you across devices, with no email verification", "Optional accounts in Settings on Firebase's free Spark plan; progress synced through Firestore", "done", "Switched on 21 Dec 2026 with the rust-ground-up Firebase project"),
  ("8. Accounts", "Warn people that a forgotten password cannot be restored", "Warning on the username sign-up form (with a tick box) and in Settings when signed in", "done", ""),
  ("8. Accounts", "Sign up with an email or a username", "Choice of email or username on sign-up; one sign-in field takes either; Forgot password emails a reset link for email accounts", "done", "Firebase's own reset emails, free on Spark"),
+ ("8. Accounts", "Let people add their name and show it at the top right", "Optional name on sign-up and in Settings; the top-right button shows it, falling back to the email or username", "done", "Stored on the Firebase account, so every device shows it"),
  ("8. Accounts", "Everything free", "Firebase Spark plan, no card; the app works as before without an account", "done", ""),
 ]
 
@@ -187,6 +188,7 @@ page("accounts.html", "Accounts", """
 <li><strong>Username accounts</strong> are 3 to 24 characters: letters, numbers, <code>_</code> and <code>-</code>, not case-sensitive. <strong>A forgotten password cannot be recovered or reset</strong>, because no email is attached, not even by the site owner. The sign-up form says this, suggests an email instead, and asks the learner to tick a box confirming they understand; Settings repeats it while signed in.</li>
 <li>On sign-in, the progress already on the device is merged into the account (nothing finished on either side is lost), then kept in sync: a few seconds after each change, when the app comes back into view, and when the connection returns.</li>
 <li>Plan settings follow the most recent edit: a device that changed its plan since the last sync pushes it; otherwise it takes the account's plan.</li>
+<li>Learners can add an optional name (up to 40 characters) when they sign up or later in Settings. The 👤 button at the top right shows the name, or the email or username when no name is set. The name is saved on the Firebase account (its display name), so every device shows it; clearing the box removes it.</li>
 <li>Signing out keeps a copy of the progress on that device. Using the app without an account works exactly as before, and the sync link and backup file still work for everyone.</li>
 </ul>
 

@@ -545,3 +545,6 @@ body.big-video { overflow: hidden; }
 .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .good-text { color: var(--good); }
 .good-text:empty { display: none; }
+.pill-link { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) { .pill-link { max-width: 8.5rem; } }
+.acc-name { margin: .6rem 0 .4rem; }
